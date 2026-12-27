@@ -1,16 +1,22 @@
 import QtQuick
+import Quickshell.Io
 import "leader.js" as Leader
 import "list.js" as List
 import "categories.js" as Categories
+import "notes.js" as Notes
 
 // Tasks: an array of { id, text, done, created, category } in todos.json, in the
-// plugin's own folder (JsonFile.qml). One in no category has none of that name.
-// Their categories (see categories.js) are { names, shown } in a file of their own.
+// plugin's own folder or the one the user chose (JsonFile.qml). One in no
+// category has none of that name. Their categories (see categories.js) are { names, shown } in a file of their own.
 Item {
     id: svc
 
     property alias lead: file.lead
-    required property string dir
+    required property string stateDir
+    property string home: ""             // the user's home folder
+    property string chosen: ""           // the user's folder for the tasks, if any
+    readonly property string dir: svc._dirOf(svc.chosen)
+    function _dirOf(typed) { return typed === "" ? svc.stateDir : Notes.folder(typed, svc.home); }
 
     property var items: []
     // those of the category shown, which is what the counts are about
@@ -29,6 +35,7 @@ Item {
     JsonFile {
         id: file
         dir: svc.dir
+        own: svc.dir === svc.stateDir
         name: "todos"
         what: "task file"
         value: svc.items
@@ -79,6 +86,50 @@ Item {
         return true;
     }
 
+    // ── another folder ──
+    // Takes the tasks to the folder the user typed, "" for the plugin's own, and
+    // calls done() with what went wrong, or "": then `chosen` is to be set. A
+    // list that is there already is used as it is, and this one stays behind.
+    property bool moving: false
+    function moveTo(typed, done) {
+        const from = svc.dir, to = svc._dirOf(typed);
+        if (svc.moving) { done("The tasks are being moved. Try again"); return; }
+        if (to === from) { done(""); return; }
+        const end = wrong => { svc.moving = false; done(wrong); };
+        svc.moving = true;
+        svc._run(["mkdir", "-p", "--", to], made => {
+            if (!made) { end("That folder can't be made"); return; }
+            // the folder itself is at depth 0, and listed if it can be written to
+            svc._run(["find", "-L", to, "-maxdepth", "1", "(", "-name", "todos.json", "-o", "-writable", ")", "-printf", "%d %f\\n"], (ok, text) => {
+                const found = text.split("\n");
+                if (!found.some(l => l.startsWith("0 "))) { end("That folder can't be written to"); return; }
+                if (found.indexOf("1 todos.json") >= 0) {
+                    Leader.state.undo = [];      // of the other list
+                    end("");
+                    svc.notice = "The task list that was already in " + to + " is now used. The one from before is still " + from + "/todos.json";
+                    return;
+                }
+                const move = (f, then) => {
+                    if (f.there) svc._run(["mv", "-n", "-T", "--", f.path, to + "/" + f.name + ".json"], then); else then(true);
+                };
+                move(file, moved => {
+                    if (!moved) end("The tasks can't be moved there");
+                    else move(names, () => end(""));
+                });
+            });
+        });
+    }
+    Component {
+        id: process
+        Process {
+            id: p
+            property var done
+            stdout: StdioCollector { id: out }
+            onExited: code => { p.done(code === 0, out.text); p.destroy(); }
+        }
+    }
+    function _run(command, done) { process.createObject(svc, { command: command, done: done }).running = true; }
+
     // ── categories ──
     property var listed: ({ names: [], shown: "" })
     // one that tasks are in is there, whatever its file says
@@ -89,6 +140,7 @@ Item {
         id: names
         lead: file.lead
         dir: svc.dir
+        own: svc.dir === svc.stateDir
         name: "todo-categories"
         what: "list of task categories"
         value: svc.listed

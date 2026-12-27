@@ -16,7 +16,8 @@ import "look.js" as Look
 //              setting is 0, which means automatic and is one step below `from`
 //     choice   options: [[value, label], ...]
 //     toggle
-//     text     placeholder; check(text) says what is wrong with it, or ""
+//     text     placeholder; check(text) says what is wrong with it, or "";
+//              apply(text, done) sets it instead, and calls done() with the same
 //   { label, type: "action", run }
 // Any row can be `hidden` and have a `note`. Rows are kept by number, so hide
 // one rather than leave it out.
@@ -277,8 +278,9 @@ FocusScope {
                 const typed = field.text.trim();
                 en.problem = en.row.check ? en.row.check(typed) : "";
                 if (en.problem !== "") return;
-                root.ctl.set(en.row.key, typed);
                 root.forceActiveFocus();
+                if (en.row.apply) en.row.apply(typed, wrong => { if (en) en.problem = wrong; });
+                else root.ctl.set(en.row.key, typed);
             }
             onActiveChanged: if (!field.active) { field.text = en.value; en.problem = ""; }
             onKey: event => { if (event.key === Qt.Key_Escape) { root.forceActiveFocus(); event.accepted = true; } }

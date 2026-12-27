@@ -23,9 +23,10 @@ QtObject {
     // closed first: opened by a key it holds the keyboard, which the Hub needs
     function openHub() { ctl.close(); ctl.svc.openHub(); }
     function set(key, value) { ctl.svc.set(ctl.drawerId + "/" + key, value); }
+    // how it looks and works, not where the user keeps things
     function resetSettings() {
         const d = ctl.svc.defaults.drawers[ctl.drawerId];
-        for (const k in d) ctl.set(k, d[k]);
+        for (const k in d) if (k !== "folder") ctl.set(k, d[k]);
     }
     function commit() { ctl.svc.commit(); }
 

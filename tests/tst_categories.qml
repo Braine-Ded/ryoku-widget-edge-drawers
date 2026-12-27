@@ -9,8 +9,8 @@ import "../service/categories.js" as Categories
 Item {
     id: stage
     width: 412; height: 500
-    FakeCtl { id: fakeCtl; own: ({ maxRows: 8, sort: "open-first", hideDone: false, showDates: true, dateFormat: "relative", confirmClear: false }) }
-    Component { id: stores; TaskStore { dir: "/s" } }
+    FakeCtl { id: fakeCtl; own: ({ folder: "", maxRows: 8, sort: "open-first", hideDone: false, showDates: true, dateFormat: "relative", confirmClear: false }) }
+    Component { id: stores; TaskStore { stateDir: "/s" } }
     Component { id: bodies; TodoBody { anchors.fill: parent; ctl: fakeCtl; live: true } }
     TestCase {
         id: t

@@ -81,6 +81,23 @@ ShellRoot {
             () => { out("whole", [files.read(root + "/-rf 2.md").text, files.read(root + "/-rf.md").text]); store.save(); out("saved", files.read(store.note.path).text); }
         ]);
     }
+    TaskStore { id: todo; stateDir: r.dir + "/state"; home: r.dir }
+    function texts() { return todo.items.map(t => t.text); }
+    function move(to) { r.told = null; todo.moveTo(to, wrong => { r.told = wrong; if (wrong === "") todo.chosen = to; }); }
+    property var told
+    function tasks() {
+        steps([
+            () => move("~/My $(x) 'tasks'/"),
+            () => { out("moved", [r.told, texts(), todo.categories, todo.add("new")]); move("~/locked"); },
+            () => { out("locked", [r.told, texts()]); move("~/has"); },
+            () => { out("has", [r.told, texts()]); move(""); },
+            () => { out("back", [r.told, texts()]); todo.chosen = "~/late"; },
+            () => { out("gone", [todo.add("x"), todo.notice.indexOf("/late") > 0]);
+                Quickshell.execDetached(["sh", "-c", 'mkdir "$1/late"; printf \'[{"id":"3","text":"late"}]\' > "$1/late/todos.json"', "sh", r.dir]); },
+            () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {},
+            () => out("found", texts())
+        ]);
+    }
     function locked() { type("x"); out("locked", store.saveTo("/proc/x.md")); out("text", store.note.text); Qt.quit(); }
     function full() {
         type("small"); out("small", store.save());

@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell.Io
 
-// One JSON file in the plugin's own folder (R8), watched, so every instance and
-// view sees the same. Nothing is written until it has been read, and a damaged
+// One JSON file, in the plugin's own folder or one the user chose, watched, so
+// every instance and view sees the same. Nothing is written until it has been read, and a damaged
 // one is copied aside before it is replaced.
 //
 // `read(text)` takes what the file holds, "" if there is none yet, and returns
@@ -12,23 +12,29 @@ Item {
     id: file
 
     required property string dir
+    // a folder of the user's own is waited for, not made: it may be on a drive
+    // that is not mounted yet, and a new one in its place would hide the tasks
+    property bool own: true
     required property string name       // without the .json
     required property string what       // as in "The task file is damaged"
     required property var read
     required property var value         // what to write again after a repair
     // only the leading service instance repairs a damaged file
     property bool lead: true
-    signal problem(string text)
+    signal problem(string text)         // "" when the last one is over
 
     readonly property string path: file.dir + "/" + file.name + ".json"
-    property bool ready: false
+    property string at: ""              // the folder that was found
+    readonly property bool ready: file.at !== ""
     property bool writable: false
+    property bool there: false          // whether there is a file yet
     property bool damaged: false
     property bool rechecked: false
 
     function save(value) {
         if (!file.writable) return false;
         view.setText(JSON.stringify(value, null, 2));
+        file.there = true;
         return true;
     }
 
@@ -65,21 +71,41 @@ Item {
         }
     }
 
+    // looked for a moment later, when `own` is about the new folder too
+    onDirChanged: { file.at = ""; file.writable = false; file.damaged = false; file.rechecked = false; Qt.callLater(finder.look); }
+    Component.onCompleted: finder.look()
     Process {
-        command: ["mkdir", "-p", file.dir]
-        running: true
-        onExited: file.ready = true
+        id: finder
+        property string asked: ""
+        property bool missing: false
+        // asked while it runs, it looks again after
+        function look() {
+            if (finder.running || file.dir === "") return;
+            finder.asked = file.dir;
+            finder.command = file.own ? ["mkdir", "-p", file.dir] : ["find", "-L", file.dir, "-maxdepth", "0"];
+            finder.running = true;
+        }
+        onExited: code => {
+            if (finder.asked !== file.dir) { Qt.callLater(finder.look); return; }
+            const gone = !file.own && code !== 0;
+            if (!gone) file.at = file.dir;
+            if (gone !== finder.missing) {
+                finder.missing = gone;
+                file.problem(gone ? "The folder " + file.dir + " is not there, so changes are not being saved" : "");
+            }
+        }
     }
+    Timer { interval: 3000; repeat: true; running: finder.missing; onTriggered: finder.look() }
     FileView {
         id: view
-        path: file.ready ? file.path : ""
+        path: file.ready ? file.at + "/" + file.name + ".json" : ""   // never one not looked for yet
         watchChanges: true
         atomicWrites: true
         printErrors: false
-        onLoaded: file._loaded(view.text())
+        onLoaded: if (file.ready) { file.there = true; file._loaded(view.text()); }
         onLoadFailed: error => {
             if (!file.ready) return;
-            if (error === FileViewError.FileNotFound) { file.read(""); file.damaged = false; file.writable = true; return; }
+            if (error === FileViewError.FileNotFound) { file.there = false; file.read(""); file.damaged = false; file.writable = true; return; }
             file.writable = false;
             file.problem("The " + file.what + " can't be read, so changes are not being saved: " + file.path);
         }

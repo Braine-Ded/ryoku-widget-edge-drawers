@@ -66,9 +66,21 @@ of tabs. The label button at the top makes the first one; until then there is no
 - If the task file is ever damaged, it is copied to a dated
   `todos.corrupt-*.json` beside it before anything is written, and the drawer
   says where.
-- To keep the task file somewhere else (a synced folder, say), replace
-  `todos.json` in the state folder with a symlink to it. The drawer writes
-  through the link.
+- The tasks are kept in the plugin's own folder, or in the one you choose under
+  "Where tasks are kept" in the gear (a synced folder, say). They move there when
+  you choose it. If that folder has a `todos.json` already, that list is used and
+  the one from before stays where it was. A chosen folder that is missing, on a
+  drive that is not mounted for example, is never made anew: the drawer says so and
+  goes on when it is back. "Reset" leaves the folder as it is.
+- The tasks are one JSON file, `todos.json`, not Markdown: a list of
+
+      { "id": "mj3k2x91a", "text": "Call the bank", "done": false,
+        "created": 1766830000000, "category": "Home" }
+
+  with the newest first. `created` is in milliseconds since 1970, and a task in no
+  category has no `category`. Another program may change the file: the drawer
+  shows it at once, and keeps fields it does not know. The names and order of the
+  categories are beside it in `todo-categories.json`.
 
 ## System drawer
 
@@ -253,7 +265,10 @@ The plugin's framePopout placement is the centred quick view.
   (an array of `{ id, text, done, created, category }`), `todo-categories.json`, `events.json` (an array of `{ id, date,
   time, endTime, text }`), `notes.json`
   (the open tabs, and the order of the categories), `drafts/`, `notes/`, and `tray.json` (the hidden tray apps).
-- Outside that folder it writes only notes, only where you put them: in the
+- When you choose a folder for the tasks: `mkdir -p` to make it, `find` to look in
+  it, and `mv -n` to move `todos.json` and `todo-categories.json` there. They are
+  then read and written in that folder, with any `todos.corrupt-*.json`.
+- Otherwise it writes outside its own folder only notes, only where you put them: in the
   folder chosen in the gear and its categories' folders, with Ctrl+Shift+S, or by
   saving or renaming a file you opened.
 - While the notes drawer is on an edge, runs `mkdir -p` for its folders, `find` to
@@ -276,5 +291,5 @@ shared and need nothing more.
 `tests/run` runs everything offscreen, or only the files named:
 `tests/run tst_drawer.qml`. Quickshell's types are stand-ins (`tests/stubs`).
 `tests/run-disk` checks the notes on a real disk: a full one, being killed while
-typing, the trash, moving notes between categories. `tests/run-vim` compares the vim keys with vim itself. They are
+typing, the trash, moving notes between categories, and moving the tasks to another folder. `tests/run-vim` compares the vim keys with vim itself. They are
 left out of `git archive`, so an install from an export skips them.

@@ -51,6 +51,20 @@ def folders():
     check("a move never goes over a file", g.get("over") is False and g.get("whole") == ["-n odd", "another"], g)
     check("the text is saved where the note is now", g.get("saved") == "-n odd, unsaved", g)
 
+def tasks():
+    d = folder("tasks")
+    for f in ("state", "has", "locked"): os.makedirs(f"{d}/{f}")
+    json.dump([{"id": "1", "text": "a"}], open(f"{d}/state/todos.json", "w"))
+    json.dump({"names": ["Work"]}, open(f"{d}/state/todo-categories.json", "w"))
+    json.dump([{"id": "2", "text": "b"}], open(f"{d}/has/todos.json", "w"))
+    os.chmod(f"{d}/locked", 0o555)
+    g = run("tasks", d)
+    check("tasks move to a new folder, their categories too", g.get("moved") == ["", ["a"], ["Work"], True], g)
+    check("a folder that can't be written to is refused", g.get("locked", ["", 0])[0] != "" and g["locked"][1] == ["new", "a"], g)
+    check("a list already there is used, the other left", g.get("has") == ["", ["b"]] and len(json.load(open(f"{d}/My $(x) 'tasks'/todos.json"))) == 2, g)
+    check("and back to the plugin's own folder, the list with it", g.get("back") == ["", ["b"]] and json.load(open(f"{d}/state/todos.json"))[0]["text"] == "b", g)
+    check("a folder that is gone is not made, and is found when it is back", g.get("gone") == [False, True] and g.get("found") == ["late"], g)
+
 def locked():
     g = run("locked", folder("locked"))
     check("a place that cannot be written keeps the text", g.get("locked") is False and g.get("text") == "x", g)
@@ -73,7 +87,7 @@ def killed(i):
 
 try:
     with ThreadPoolExecutor(3) as pool:
-        for job in [pool.submit(life), pool.submit(folders), pool.submit(locked), pool.submit(full), pool.submit(rebuilt)] + [pool.submit(killed, i) for i in range(5)]:
+        for job in [pool.submit(life), pool.submit(folders), pool.submit(locked), pool.submit(tasks), pool.submit(full), pool.submit(rebuilt)] + [pool.submit(killed, i) for i in range(5)]:
             job.result()
 finally:
     shutil.rmtree(work)

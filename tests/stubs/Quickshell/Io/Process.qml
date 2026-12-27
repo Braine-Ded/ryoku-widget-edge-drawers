@@ -10,7 +10,7 @@ QtObject {
         if (proc.running) { Fake.commands.push(proc.command); Fake.running.push(proc); }
         else {
             if (proc.stdout) { proc.stdout.text = Fake.output[proc.command[0]] || ""; proc.stdout.streamFinished(); }
-            proc.exited(0, 0);
+            proc.exited(Fake.codes[proc.command[0]] || 0, 0);
         }
     }
     onRunningChanged: proc._changed()

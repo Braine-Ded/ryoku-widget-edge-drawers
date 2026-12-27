@@ -88,7 +88,7 @@ Item {
         },
         drawers: {
             todo: Object.assign({}, svc.look, {
-                width: 440, maxRows: 14, sort: "open-first", hideDone: false, showDates: true, dateFormat: "relative", confirmClear: false
+                width: 440, maxRows: 14, sort: "open-first", hideDone: false, showDates: true, dateFormat: "relative", confirmClear: false, folder: ""
             }),
             system: Object.assign({}, svc.look, {
                 width: 340,
@@ -271,7 +271,7 @@ Item {
 
     // ── what the drawers keep ──
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ryoku/plugins/edge-drawers"
-    TaskStore { id: tasks; dir: svc.stateDir; lead: svc.isLeader }
+    TaskStore { id: tasks; stateDir: svc.stateDir; home: Quickshell.env("HOME"); chosen: todoCtl.cfg.folder; lead: svc.isLeader }
     readonly property alias todos: tasks
     EventStore { id: calendarEvents; dir: svc.stateDir; lead: svc.isLeader }
     NoteFiles { id: noteFiles }

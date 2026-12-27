@@ -159,6 +159,30 @@ Item {
             keyClick(Qt.Key_Home); keyClick("/"); keyClick(Qt.Key_Return); compare(d.cfg.folder, "/notes");
             keyClick(Qt.Key_Return); keyClick("x"); keyClick(Qt.Key_Escape); compare(d.cfg.folder, "/notes"); compare(d.page, "settings");
         }
+        function test_choosing_the_task_folder() {
+            const d = show("todo"); d.page = "settings"; wait(20);
+            const field = part("set-folder"), page = field.parent.parent.parent.parent;
+            page.current = field.item; keyClick(Qt.Key_Return); wait(0);
+            Fake.output.find = "0 t\n";
+            for (const c of "/t") keyClick(c);
+            keyClick(Qt.Key_Return); compare(d.cfg.folder, "");             // not before the tasks are there
+            for (let i = 0; i < 6; i++) Fake.finishAll();
+            compare(d.cfg.folder, "/t");
+            // saved at once: the tasks have moved already
+            const saved = Fake.ran("ryoku-plugins-place").filter(c => c[2] === "settings").map(c => JSON.parse(c[3]));
+            compare(saved[0].todo.folder, "/t");
+            // Reset is for how a drawer looks and works, not for where things are
+            mouseClick(part("reset")); compare(d.cfg.folder, "/t");
+        }
+        function test_a_task_folder_that_fails_says_why() {
+            const d = show("todo"); d.page = "settings"; wait(20);
+            const field = part("set-folder"), page = field.parent.parent.parent.parent;
+            page.current = field.item; keyClick(Qt.Key_Return); wait(0);
+            Fake.codes = { mkdir: 1 };
+            for (const c of "/t") keyClick(c);
+            keyClick(Qt.Key_Return); Fake.finishAll();
+            verify(field.item.problem !== ""); compare(d.cfg.folder, "");
+        }
         // a style says how things look, never where they are
         function test_a_style_moves_nothing_data() {
             const out = [];

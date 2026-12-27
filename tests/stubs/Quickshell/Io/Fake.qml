@@ -7,6 +7,8 @@ QtObject {
     property var files: ({})
     // what each program prints, by name
     property var output: ({})
+    // what each program exits with, by name; 0 unless told
+    property var codes: ({})
     property var views: []
     // the commands started so far whose program is `name`
     property var commands: []
@@ -16,5 +18,5 @@ QtObject {
         fake.files[path] = text;
         for (const v of fake.views) if (v.path === path) v.fileChanged();
     }
-    function reset() { fake.commands = []; fake.running = []; fake.files = {}; fake.output = {}; fake.views = []; }
+    function reset() { fake.commands = []; fake.running = []; fake.files = {}; fake.output = {}; fake.codes = {}; fake.views = []; }
 }
