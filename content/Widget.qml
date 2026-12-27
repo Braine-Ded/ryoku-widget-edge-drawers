@@ -38,6 +38,7 @@ Item {
         function arrange() { if (root.todo) { root.todo.arrange(); closer.running = true; } }
         function openHub() { if (root.service) { root.service.openHub(); closer.running = true; } }
         function resetSettings() { if (root.todo) root.todo.resetSettings(); }
+        function commit() { if (root.todo) root.todo.commit(); }
     }
     Process { id: closer; command: ["ryoku-shell", "plugin", "edge-drawers"] }
 
