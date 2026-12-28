@@ -38,7 +38,11 @@ FocusScope {
     // readings arrive. Learnt once per shell with one script run at load,
     // then kept up to date by live readings.
     property var shape: Leader.state.sysShape || null
-    function shapeOf(s) { return { gpu: s.gpu !== null, battery: s.battery !== null, disks: s.disks.length, net: s.net !== null }; }
+    // a reading that could not tell the disks changes nothing about them
+    function shapeOf(s) {
+        const disks = s.disks ? s.disks.length : root.shape ? root.shape.disks : 0;
+        return { gpu: s.gpu !== null, battery: s.battery !== null, disks: disks, net: s.net !== null };
+    }
     function learn(s) {
         const next = root.shapeOf(s);
         if (JSON.stringify(next) === JSON.stringify(root.shape)) return;
@@ -60,6 +64,7 @@ FocusScope {
             onStreamFinished: {
                 if (!root.live) return;
                 const s = Sys.parse(this.text);
+                if (!s.disks && root.snap) s.disks = root.snap.disks;
                 root.rates = Sys.diff(root.prev, s);
                 root.prev = s;
                 root.snap = s;
@@ -106,9 +111,9 @@ FocusScope {
     readonly property bool showGpu: root.cfg.showGpu && root.hw.gpu
     readonly property bool showBattery: root.cfg.showBattery && root.hw.battery
     readonly property bool showNet: root.cfg.showNet && root.hw.net
-    // before the first reading, one empty row per known disk, so the drawer
+    // until a reading tells the disks, one empty row per known disk, so the drawer
     // opens at its final size instead of growing as readings arrive
-    readonly property var disks: !root.cfg.showDisks ? [] : root.s ? root.s.disks : Array(root.hw.disks).fill(null)
+    readonly property var disks: !root.cfg.showDisks ? [] : root.s && root.s.disks ? root.s.disks : Array(root.hw.disks).fill(null)
     readonly property int diskRows: root.cfg.showDisks ? root.hw.disks : 0
     readonly property int rowCount: (root.cfg.showCpu ? 1 : 0) + (root.showGpu ? 1 : 0) + (root.cfg.showMem ? 1 : 0)
         + root.diskRows + (root.showNet ? 1 : 0) + (root.showBattery ? 1 : 0)

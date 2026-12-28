@@ -66,9 +66,10 @@ function _procs(sec, page) {
 }
 
 // one row per block device, at its shortest mount; boot partitions, network
-// shares, FUSE mounts, zram and loop devices left out
+// shares, FUSE mounts, zram and loop devices left out. Null when df took too
+// long and there is no section: not known, which is not the same as none
 function _disks(sec) {
-    if (!sec) return [];
+    if (!sec) return null;
     const byDev = {};
     for (const l of sec.lines) {
         const f = l.trim().split(/\s+/);

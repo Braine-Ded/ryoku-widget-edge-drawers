@@ -1,6 +1,9 @@
 import QtQuick
 import QtTest
+import Quickshell.Io
+import "../service"
 import "../service/sysinfo.js" as Sys
+import "../service/leader.js" as Leader
 import "fixtures/tigerlake.js" as Tiger
 
 // Turning bin/edge-drawers-sysinfo's text into readings. Expected values are
@@ -174,5 +177,54 @@ TestCase {
     function test_only_block_devices_are_disks() {
         const s = snap({ df: "/dev/nvme0n1p2 ext4 100 40 /\nserver:/share nfs4 900 100 /mnt/nas\nsshfs#me@host: fuse.sshfs 900 100 /mnt/ssh\n/dev/zram1 ext4 50 1 /tmp/z" });
         compare(s.disks.map(d => d.mount).join(" "), "/");
+    }
+
+    function test_no_df_section_means_the_disks_are_not_known() {
+        compare(snap({}).disks, null);
+        compare(snap({ df: "" }).disks, []);
+    }
+
+    // ── the drawer, when df took too long and the reading says nothing of disks ──
+    FakeCtl { id: fakeCtl; own: ({ showCpu: true, showGpu: true, showMem: true, showDisks: true, showNet: true, showBattery: true, showTop: true }) }
+    Component { id: viewType; SystemView { width: 360; ctl: fakeCtl } }
+    readonly property string twoDisks: "@df\n/dev/sda1 ext4 100 40 /\n/dev/sdb1 ext4 50 10 /mnt\n"
+    // what the script prints next, and the drawer has read it
+    function reads(view, text) {
+        Fake.output = { [view.script]: "@uptime 1.00\n" + text + "@end\n" };
+        Fake.finishAll();
+    }
+    function opened(first) {
+        Fake.reset(); Leader.state.sysShape = null;
+        const view = createTemporaryObject(viewType, this);
+        reads(view, first);                             // the one run at load
+        view.live = true;
+        next(view);
+        return view;
+    }
+    function next(view) { tryVerify(() => Fake.running.length === 1, 3000); }
+
+    function test_a_reading_without_disks_keeps_the_last_ones() {
+        const view = opened(twoDisks), height = view.implicitHeight;
+        reads(view, twoDisks); next(view);
+        reads(view, "");
+        compare(view.disks.map(d => d.mount), ["/", "/mnt"]);
+        compare(view.implicitHeight, height);
+        next(view); reads(view, "");                    // and the one after it
+        compare(view.disks.map(d => d.used), [40, 10]);
+        compare(Leader.state.sysShape.disks, 2);
+    }
+    function test_opened_without_disks_it_has_an_empty_row_for_each() {
+        const view = opened(twoDisks), height = view.implicitHeight;
+        reads(view, "");
+        compare(view.disks, [null, null]);
+        compare(view.implicitHeight, height);
+        next(view); reads(view, twoDisks);
+        compare(view.disks.map(d => d.mount), ["/", "/mnt"]);
+    }
+    function test_disks_not_known_at_load_are_learnt_later() {
+        const view = opened(""), height = view.implicitHeight;
+        compare(view.disks, []);
+        reads(view, twoDisks);
+        compare(view.implicitHeight, height + 2 * view.rowH);
     }
 }

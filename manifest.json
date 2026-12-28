@@ -109,8 +109,6 @@
       "find",
       "getconf",
       "gio",
-      "grep",
-      "head",
       "mkdir",
       "mv",
       "nvidia-smi",
@@ -118,7 +116,7 @@
       "rmdir",
       "ryoku-plugins-place",
       "ryoku-shell",
-      "tail"
+      "timeout"
     ]
   },
   "metadata": {
