@@ -2,9 +2,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "layout.js" as Layout
 import "drag.js" as Drag
+import "look.js" as Look
 
 // The Arrange view (ADR-0004): every edge's drawers and separators drawn at
 // their real places, and the drawers that are off. Edits go through layout.js
@@ -24,6 +25,8 @@ PanelWindow {
     WlrLayershell.namespace: "edge-drawers-arrange"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    readonly property string style: view.svc.cfg.shared.stripStyle
+    readonly property real corner: Math.min(6, Look.of(view.style).inner)
     readonly property var layout: view.svc.layout
     readonly property var fit: view.svc.fit(view.width, view.height)
     function lengthOf(edge) { return Layout.vertical(edge) ? view.height : view.width; }
@@ -285,11 +288,17 @@ PanelWindow {
         anchors.centerIn: parent
         width: 520
         height: help.implicitHeight + 40 + tray.height
-        radius: 16
-        color: Theme.cardTop
+        color: "transparent"
+        Plate { anchors.fill: parent; style: view.style; part: "panel" }
         readonly property bool wanted: view.drag !== null && view.drag.target === ""
-        border.width: card.wanted ? 2 : 1
-        border.color: card.wanted ? Theme.accent : Theme.hair
+        Rectangle {
+            visible: card.wanted
+            anchors.fill: parent
+            radius: Look.of(view.style).radius
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.accent
+        }
         Column {
             id: help
             x: 20; y: 20
@@ -337,7 +346,7 @@ PanelWindow {
             || Math.abs(landing.r.x - view.dragRect.x) > 2 || Math.abs(landing.r.y - view.dragRect.y) > 2)
         x: landing.r ? landing.r.x : 0; y: landing.r ? landing.r.y : 0
         width: landing.r ? landing.r.w : 0; height: landing.r ? landing.r.h : 0
-        radius: 6
+        radius: view.corner
         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
         border.width: 2
         border.color: Theme.accent
@@ -385,11 +394,11 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.margins: -3 * (index + 1)
                     anchors.topMargin: -3 * index
-                    radius: 6 + 3 * (index + 1)
+                    radius: view.corner + 3 * (index + 1)
                     color: Qt.rgba(0, 0, 0, 0.09)
                 }
             }
-            radius: 6
+            radius: view.corner
             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, view.selected.key === block.key ? 0.9 : 0.55)
             border.width: view.selected.key === block.key ? 2 : 0
             border.color: Theme.bright

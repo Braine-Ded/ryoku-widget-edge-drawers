@@ -1,5 +1,5 @@
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 
 // A symbol to click, as in a drawer's header.
 Text {
@@ -10,7 +10,7 @@ Text {
     readonly property alias hovered: area.containsMouse
     signal clicked()
 
-    font.family: "Material Symbols Rounded"
+    font.family: Theme.icons
     font.pixelSize: button.fs + 5
     color: button.hovered || button.on ? Theme.accent : Theme.dim
     MouseArea {

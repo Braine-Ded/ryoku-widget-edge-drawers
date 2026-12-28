@@ -1,5 +1,5 @@
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 
 // A tray app's icon: the first of `sources` that loads, or a symbol.
 Item {
@@ -31,7 +31,7 @@ Item {
         visible: icon.at >= icon.sources.length
         text: icon.symbol
         color: icon.ink
-        font.family: "Material Symbols Rounded"
+        font.family: Theme.icons
         font.pixelSize: icon.size
     }
 }

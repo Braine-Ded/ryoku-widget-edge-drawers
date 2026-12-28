@@ -1,5 +1,5 @@
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "look.js" as Look
 
 // The calendar strip's face (Strip.qml): the date and the time on one line,

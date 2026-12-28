@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Ryoku.PluginKit.Singletons
 import "../service"
+import "../service/kit" as Own
 import "../service/leader.js" as Leader
 import "../service/layout.js" as Layout
 
@@ -35,6 +36,44 @@ Item {
         }
         function saved() {
             return Fake.ran("ryoku-plugins-place").filter(c => c[2] === "settings").map(c => JSON.parse(c[3]));
+        }
+
+        // ── one set of drawers, whatever happens to the copy that drew them ──
+        function test_another_copy_takes_over() {
+            start({});
+            const second = service.createObject(top), third = service.createObject(top);
+            compare([svc.isLeader, second.isLeader, third.isLeader], [true, false, false]);
+            svc.destroy(); svc = null;
+            tryCompare(second, "isLeader", true); compare(third.isLeader, false);
+            second.destroy(); tryCompare(third, "isLeader", true);
+            third.destroy(); wait(0); compare(Leader.owner, null);
+        }
+        function test_a_copy_that_goes_first_is_not_asked() {
+            start({});
+            const second = service.createObject(top);
+            second.destroy(); wait(0); svc.destroy(); svc = null; wait(20);
+            compare(Leader.owner, null); compare(Leader.waiting, []);
+        }
+        function test_all_going_at_once_leaves_none() {
+            start({});
+            const second = service.createObject(top);
+            svc.destroy(); second.destroy(); svc = null; wait(20);
+            compare(Leader.owner, null);
+        }
+
+        // ── Ryoku's own style ──
+        function test_the_colours_follow_the_style() {
+            start({ stripStyle: "tab" });
+            const plain = String(Own.Theme.accent);
+            svc.pluginApi.pluginSettings = { stripStyle: "ryoku" }; tryCompare(Own.Theme, "follows", true); verify(String(Own.Theme.accent) !== plain);
+            svc.pluginApi.pluginSettings = { stripStyle: "line" }; tryCompare(Own.Theme, "follows", false); compare(String(Own.Theme.accent), plain);
+        }
+        function test_without_ryokus_library_it_is_drawn_as_tab() {
+            const had = Own.Theme.ryoku; Own.Theme.ryoku = null;
+            start({ stripStyle: "ryoku" });
+            compare(svc.cfg.shared.stripStyle, "tab"); compare(svc.drawer("todo").cfg.stripStyle, "tab");
+            Own.Theme.ryoku = had;
+            compare(svc.cfg.shared.stripStyle, "ryoku");
         }
 
         // ── the Hub's Arrange switch ──

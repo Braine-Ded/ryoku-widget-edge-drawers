@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import Ryoku.PluginKit.Singletons
+import "kit"
 
 // The keys and mouse actions of a drawer: its own, then those they all have.
 // F1 or Ctrl+/ opens it; so does the `?` button. Up and Down scroll it.

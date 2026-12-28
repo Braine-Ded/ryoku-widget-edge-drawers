@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # One snapshot of the machine for the system drawer, as tagged sections that
 # service/sysinfo.js parses. Reads /proc and /sys; runs df, and nvidia-smi only
 # when the NVIDIA GPU is already awake, so a sleeping GPU stays asleep.

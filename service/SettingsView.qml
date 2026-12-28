@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "layout.js" as Layout
 import "look.js" as Look
 
@@ -127,14 +127,14 @@ FocusScope {
                     required property int index
                     width: cell.index === 1 ? root.fs * 5 : root.fs * 2
                     height: root.fs * 1.9
-                    Plate { visible: cell.index !== 1; anchors.fill: parent; style: root.cfg.stripStyle; part: "chip"; hovered: cma.containsMouse }
+                    Plate { id: key; visible: cell.index !== 1; anchors.fill: parent; style: root.cfg.stripStyle; part: "chip"; hovered: cma.containsMouse }
                     RowLabel { visible: cell.index === 1; anchors.centerIn: parent; text: st.isAuto ? "Auto" : st.value + (st.row.suffix || "") }
                     Text {
                         visible: cell.index !== 1
                         anchors.centerIn: parent
                         text: cell.modelData
-                        color: Theme.dim
-                        font.family: "Material Symbols Rounded"
+                        color: key.ink
+                        font.family: Theme.icons
                         font.pixelSize: root.fs + 3
                     }
                     MouseArea {
@@ -178,13 +178,13 @@ FocusScope {
                     readonly property bool sel: ch.value === chip.modelData[0]
                     width: chipText.implicitWidth + root.fs * 1.4
                     height: root.fs * 1.9
-                    Plate { anchors.fill: parent; style: root.cfg.stripStyle; part: "chip"; chosen: chip.sel; hovered: chma.containsMouse }
+                    Plate { id: back; anchors.fill: parent; style: root.cfg.stripStyle; part: "chip"; chosen: chip.sel; hovered: chma.containsMouse }
                     RowLabel {
                         id: chipText
                         anchors.centerIn: parent
                         fs: root.fs - 1
                         text: chip.modelData[1]
-                        color: chip.sel ? Theme.bright : Theme.dim
+                        color: back.ink
                     }
                     MouseArea {
                         id: chma
@@ -223,28 +223,45 @@ FocusScope {
         height: root.fs * 2.4
         Mark { visible: root.current === tg }
         RowLabel { anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: tg.row.label; width: parent.width - sw.width - 14 }
-        Rectangle {
+        Item {
             id: sw
+            readonly property bool own: root.cfg.stripStyle === "ryoku"
+            // Ryoku's is as large as its style says, unless the row is too low for it
+            readonly property real fit: picture.item ? Math.min(1, (tg.height - 2) / picture.item.height) : 1
             anchors.right: parent.right
             anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
-            width: root.fs * 3.2
-            height: root.fs * 1.7
-            radius: root.round ? height / 2 : 0
-            color: tg.value ? Theme.accent : Theme.tileBg
-            border.width: 1
-            border.color: tg.value ? Theme.accent : Theme.hair
+            width: picture.item ? picture.item.width * sw.fit : root.fs * 3.2
+            height: picture.item ? picture.item.height * sw.fit : root.fs * 1.7
+            Loader {
+                id: picture
+                scale: sw.fit
+                transformOrigin: Item.TopLeft
+                function show() { if (sw.own) picture.setSource("kit/RyokuSwitch.qml", { row: tg, hot: Qt.binding(() => flip.containsMouse) }); else picture.source = ""; }
+                Component.onCompleted: picture.show()
+            }
+            onOwnChanged: picture.show()
             Rectangle {
-                width: parent.height - 6
-                height: width
-                radius: root.round ? width / 2 : 0
-                y: 3
-                x: tg.value ? parent.width - width - 3 : 3
-                color: tg.value ? Theme.cardTop : Theme.dim
-                Behavior on x { NumberAnimation { duration: 120 } }
+                visible: !sw.own
+                anchors.fill: parent
+                radius: root.round ? height / 2 : 0
+                color: tg.value ? Theme.accent : Theme.tileBg
+                border.width: 1
+                border.color: tg.value ? Theme.accent : Theme.hair
+                Rectangle {
+                    width: parent.height - 6
+                    height: width
+                    radius: root.round ? width / 2 : 0
+                    y: 3
+                    x: tg.value ? parent.width - width - 3 : 3
+                    color: tg.value ? Theme.cardTop : Theme.dim
+                    Behavior on x { NumberAnimation { duration: 120 } }
+                }
             }
             MouseArea {
+                id: flip
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: tg.pick(!tg.value)
             }

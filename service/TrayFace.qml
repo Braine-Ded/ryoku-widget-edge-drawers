@@ -1,5 +1,5 @@
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 
 // The tray strip's face (Strip.qml): the apps' icons, only to look at. They
 // stand upright on every edge.

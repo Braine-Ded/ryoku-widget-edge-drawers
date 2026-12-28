@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import Quickshell.Io
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "sysinfo.js" as Sys
 import "leader.js" as Leader
 import "look.js" as Look
@@ -16,6 +16,7 @@ FocusScope {
 
     required property var ctl
     property bool live: false
+    readonly property bool showing: root.live
 
     readonly property var cfg: root.ctl.cfg
     readonly property real fs: root.cfg.fontSize
@@ -77,7 +78,7 @@ FocusScope {
         interval: 1000
         repeat: true
         triggeredOnStart: true
-        running: root.live
+        running: root.showing
         onTriggered: if (!reader.running) reader.running = true
     }
     onLiveChanged: if (!root.live) {

@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "categories.js" as Categories
 
 // The categories of a drawer as a row of tabs: all, each of them, and one to add

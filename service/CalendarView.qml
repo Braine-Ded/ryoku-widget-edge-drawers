@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "calendar.js" as Cal
 import "list.js" as List
 import "look.js" as Look
@@ -19,7 +19,7 @@ Item {
 
     readonly property var cfg: root.ctl.cfg
     readonly property var look: Look.of(root.cfg.stripStyle)
-    readonly property color inkOnToday: root.look.solid ? Theme.cardTop : Theme.accent
+    readonly property color inkOnToday: root.look.solid ? Theme.accentInk : Theme.accent
     readonly property real fs: root.cfg.fontSize
     readonly property real rowH: Math.round(root.fs * 2.5)
     readonly property real cellH: Math.round(root.fs * 2.3)

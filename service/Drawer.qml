@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "layout.js" as Layout
 import "look.js" as Look
 

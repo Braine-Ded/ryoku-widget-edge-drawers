@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "look.js" as Look
 
 // A small menu over a drawer's page. It fills the page: a click beside it closes
@@ -49,11 +49,11 @@ FocusScope {
     Plate {
         id: plate
         style: menu.cfg.stripStyle
-        part: "field"
+        part: "menu"
         width: Math.min(220, menu.width)
         height: Math.min(menu.rows.length * menu.rowH + 12, menu.height)
-        // the page must not shine through
-        Rectangle { anchors.fill: parent; anchors.margins: 4; z: -1; radius: Math.max(0, Look.of(menu.cfg.stripStyle).radius - 4); color: Theme.cardTop }
+        // the page must not shine through; Ryoku's own menu is solid
+        Rectangle { visible: menu.cfg.stripStyle !== "ryoku"; anchors.fill: parent; anchors.margins: 4; z: -1; radius: Math.max(0, Look.of(menu.cfg.stripStyle).radius - 4); color: Theme.cardTop }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         ListView {
             id: list
@@ -89,7 +89,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.on ? "check" : ""
                     color: Theme.accent
-                    font.family: "Material Symbols Rounded"
+                    font.family: Theme.icons
                     font.pixelSize: menu.fs + 2
                 }
                 MouseArea { id: area; anchors.fill: parent; enabled: row.can; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: menu.pick(row.modelData) }

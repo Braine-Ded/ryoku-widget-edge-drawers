@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "look.js" as Look
 
 // A line to type in. `key` comes before the field acts on a key, and keeps it
@@ -31,7 +31,7 @@ Item {
         visible: field.icon !== ""
         text: field.icon
         color: Theme.accent
-        font.family: "Material Symbols Rounded"
+        font.family: Theme.icons
         font.pixelSize: field.fs + 5
     }
     TextField {

@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "tray.js" as Tray
 
 // The tray drawer's page: the apps, or in their place one app's menu, a level

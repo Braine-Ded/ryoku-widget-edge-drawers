@@ -46,7 +46,7 @@ Item {
         // side by side on an edge, strips of different depths look like a mistake
         function test_every_strip_is_as_deep_as_the_others_data() {
             const out = [];
-            for (const style of ["tab", "cyber", "bracket"]) for (const edge of ["top", "right", "bottom", "left"]) out.push({ tag: style + " " + edge, style: style, edge: edge });
+            for (const style of ["ryoku", "tab", "cyber", "bracket"]) for (const edge of ["top", "right", "bottom", "left"]) out.push({ tag: style + " " + edge, style: style, edge: edge });
             return out;
         }
         function test_every_strip_is_as_deep_as_the_others(row) {
@@ -186,7 +186,7 @@ Item {
         // a style says how things look, never where they are
         function test_a_style_moves_nothing_data() {
             const out = [];
-            for (const row of each_data()) for (const style of ["cyber", "line", "bracket"]) out.push({ tag: row.tag + " " + style, id: row.tag, style: style });
+            for (const row of each_data()) for (const style of ["ryoku", "cyber", "line", "bracket"]) out.push({ tag: row.tag + " " + style, id: row.tag, style: style });
             return out;
         }
         function test_a_style_moves_nothing(row) {
@@ -195,6 +195,32 @@ Item {
             compare(d.cfg.stripStyle, row.style);
             fuzzyCompare(slot.item.restHeight, rest, 3);
             for (const page of ["settings", "help"]) { d.page = page; wait(20); }
+        }
+        // the library throws on a part it does not have (tests/stubs/Lithic)
+        function shapes(item) {
+            let n = item.objectName === "ryoku-shape" ? 1 : 0;
+            for (const c of item.children) n += shapes(c);
+            return n;
+        }
+        function test_only_the_ryoku_style_is_drawn_by_ryoku_data() { return each_data(); }
+        function test_only_the_ryoku_style_is_drawn_by_ryoku(row) {
+            const d = show(row.tag), layout = svc.pluginApi.pluginSettings.layout;
+            d.page = "settings"; wait(20);
+            compare(shapes(slot.item), 0);
+            svc.pluginApi.pluginSettings = { stripStyle: "ryoku", layout: layout }; wait(20);
+            verify(shapes(slot.item) > 0);
+            // and back, with nothing of it left
+            svc.pluginApi.pluginSettings = { stripStyle: "tab", layout: layout }; wait(20);
+            compare(shapes(slot.item), 0); verify(!findChild(slot.item, "ryoku-switch"));
+        }
+        function test_ryokus_switch_shows_and_flips_the_setting() {
+            const layout = svc.pluginApi.pluginSettings.layout, d = show("system");
+            svc.pluginApi.pluginSettings = { stripStyle: "ryoku", layout: layout }; d.page = "settings"; wait(20);
+            const row = part("set-showCpu"), sw = findChild(row, "ryoku-switch");
+            verify(sw); compare(sw.checked, true);
+            row.parent.parent.parent.contentY = row.y; wait(20);
+            mouseClick(sw); compare(d.cfg.showCpu, false); compare(sw.checked, false);
+            mouseClick(sw); compare(d.cfg.showCpu, true); compare(sw.checked, true);
         }
         // the layout goes by the height at rest, so settings may not change it
         function test_settings_and_help_move_no_other_drawer_data() { return each_data(); }

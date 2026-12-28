@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "list.js" as List
 import "look.js" as Look
 
@@ -206,7 +206,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.done ? "check_circle" : "radio_button_unchecked"
                     color: row.modelData.done ? Theme.accent : Theme.dim
-                    font.family: "Material Symbols Rounded"
+                    font.family: Theme.icons
                     font.pixelSize: root.fs + 5
                     MouseArea {
                         anchors.fill: parent
@@ -279,7 +279,7 @@ Item {
                     opacity: hover.hovered ? 1 : 0
                     text: "close"
                     color: delMa.containsMouse ? Theme.accent : Theme.dim
-                    font.family: "Material Symbols Rounded"
+                    font.family: Theme.icons
                     font.pixelSize: root.fs + 3
                     MouseArea {
                         id: delMa

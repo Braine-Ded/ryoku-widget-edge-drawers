@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Ryoku.PluginKit.Singletons
 import "../service"
 
 // The centred quick view (`ryoku-shell plugin edge-drawers`): the todo

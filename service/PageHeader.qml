@@ -1,5 +1,5 @@
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 
 // The top line of a drawer's settings and help: back, and the page's title.
 Item {

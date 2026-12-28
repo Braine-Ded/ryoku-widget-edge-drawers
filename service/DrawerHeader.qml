@@ -1,5 +1,5 @@
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 
 // The top line of every drawer: its title, whatever it adds, and the buttons
 // they all have.

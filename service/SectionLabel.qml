@@ -1,5 +1,5 @@
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 
 // The name of a group of rows.
 PlainLabel {
@@ -7,6 +7,6 @@ PlainLabel {
     fs: label.cfg.fontSize - 2
     strong: true
     color: Theme.accent
-    font.capitalization: Font.AllUppercase
-    font.letterSpacing: 1
+    font.capitalization: label.look.shout ? Font.AllUppercase : Font.MixedCase
+    font.letterSpacing: label.look.shout ? 1 : 0
 }

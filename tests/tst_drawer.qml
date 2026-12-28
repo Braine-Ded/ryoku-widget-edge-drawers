@@ -108,7 +108,7 @@ Item {
 
         function test_hovering_anywhere_along_the_drawer_opens_it_data() {
             const out = [];
-            for (const style of ["tab", "cyber", "line", "bracket"])
+            for (const style of ["ryoku", "tab", "cyber", "line", "bracket"])
                 for (const edge of ["top", "right", "bottom", "left"])
                     for (const along of [402, 500, 598])
                         out.push({ tag: style + " " + edge + " " + along, style: style, edge: edge, along: along });
@@ -213,7 +213,7 @@ Item {
         }
 
         function test_hovering_beside_the_drawer_does_nothing_data() {
-            return ["tab", "cyber", "line", "bracket"].map(s => ({ tag: s, style: s }));
+            return ["ryoku", "tab", "cyber", "line", "bracket"].map(s => ({ tag: s, style: s }));
         }
         function test_hovering_beside_the_drawer_does_nothing(data) {
             start("right", { stripStyle: data.style });
@@ -336,7 +336,7 @@ Item {
         // the same in every style, so that another style moves nothing
         function test_the_shortest_strip_fits_what_is_on_it() {
             const least = {};
-            for (const style of ["tab", "cyber", "line", "bracket"]) {
+            for (const style of ["ryoku", "tab", "cyber", "line", "bracket"]) {
                 start("right", { stripStyle: style, stripLabel: false }); wait(20);
                 const bare = fakeCtl.stripLeast; fakeCtl.face = clock; wait(20);
                 const face = fakeCtl.stripLeast; cleanup();

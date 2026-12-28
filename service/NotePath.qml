@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "notes.js" as Notes
 
 // Asks for a path: of a note to open, or, `placing`, of where to keep this one.

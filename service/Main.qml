@@ -4,7 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-import Ryoku.PluginKit.Singletons
+import Ryoku.PluginKit.Singletons as Kit
+import "kit"
 import "leader.js" as Leader
 import "settings.js" as Settings
 import "layout.js" as Layout
@@ -105,6 +106,8 @@ Item {
     onHandedChanged: if (svc.isLeader) placement.ask()
     property var read: null
     readonly property var stored: svc.read || svc.handed
+    // without Ryoku's library its style can't be drawn; what is stored stays as it is
+    readonly property var usable: svc.stored.stripStyle === "ryoku" && Theme.ryoku === null ? Object.assign({}, svc.stored, { stripStyle: "tab" }) : svc.stored
     // an edit shows at once; the stored copy catches up when plugins.json
     // reloads, which drops the edits it now carries
     property var pending: Leader.state.pending
@@ -116,7 +119,8 @@ Item {
         const left = Settings.settle(svc.stored, svc.pending);
         if (Object.keys(left).length !== Object.keys(svc.pending).length) svc.pending = left;
     }
-    readonly property var cfg: Settings.resolve(svc.defaults, svc.stored, svc.pending)
+    readonly property var cfg: Settings.resolve(svc.defaults, svc.usable, svc.pending)
+    Binding { target: Theme; property: "style"; value: svc.cfg.shared.stripStyle; restoreMode: Binding.RestoreNone }
 
     // Edits apply live and are saved by commit(), when a settings page is left
     // or a drawer closes: saving rewrites plugins.json, which makes Ryoku
@@ -173,7 +177,7 @@ Item {
     // how far a drawer on `edge` reaches over reserved space (layout.js). Only
     // Hyprland tells what is reserved; on other compositors this is 0.
     function rimOn(screen, edge) {
-        const rails = Config.normalizedFrameBars ? Config.normalizedFrameBars.rails : null;
+        const rails = Kit.Config.normalizedFrameBars ? Kit.Config.normalizedFrameBars.rails : null;
         return Layout.rim(svc.reservedOn(screen), edge, rails ? rails[edge] : null);
     }
     // px on the left, top, right and bottom, or null
@@ -188,7 +192,7 @@ Item {
     function askReserved() { askTimer.restart(); }
     Timer { id: askTimer; interval: 500; running: svc.isLeader; onTriggered: Hyprland.refreshMonitors() }
     Connections {
-        target: Config
+        target: Kit.Config
         function onNormalizedFrameBarsChanged() { svc.askReserved(); }
     }
     // counts the times the frame's window opened: on a new monitor, or when
@@ -198,7 +202,7 @@ Item {
         target: Hyprland
         enabled: svc.isLeader
         function onRawEvent(event) {
-            if (event.name === "activewindow") { svc.hubInFront = event.data.startsWith("ryoku-hub,"); return; }
+            if (event.name === "activewindow") { svc.hubShown = event.data.startsWith("ryoku-hub,"); return; }
             if (["openlayer", "closelayer", "configreloaded"].indexOf(event.name) < 0) return;
             svc.askReserved();
             if (event.name === "openlayer" && event.data === "ryoku-frame") svc.frameOpened++;
@@ -242,9 +246,9 @@ Item {
     //
     // Only the Hub changes these from outside, so they are asked for while its
     // window is in front, and once more when it no longer is.
-    property bool hubInFront: false
-    onHubInFrontChanged: placement.ask()
-    Timer { interval: 1000; repeat: true; running: svc.hubInFront; onTriggered: placement.ask() }
+    property bool hubShown: false
+    onHubShownChanged: placement.ask()
+    Timer { interval: 1000; repeat: true; running: svc.hubShown; onTriggered: placement.ask() }
     Process {
         id: placement
         property bool again: false
@@ -308,15 +312,12 @@ Item {
 
     // ── one set of drawers per shell ──
     property bool isLeader: false
-    Component.onCompleted: svc.isLeader = Leader.claim(svc)
+    // asked again when the one that leads is gone (leader.js)
+    function lead() { svc.isLeader = Leader.claim(svc); }
+    function leaderLeft() { Qt.callLater(svc.lead); }
+    Component.onCompleted: svc.lead()
     onIsLeaderChanged: if (svc.isLeader && svc.pluginApi) placement.ask()
     Component.onDestruction: Leader.release(svc)
-    Timer {
-        interval: 300
-        repeat: true
-        running: !svc.isLeader
-        onTriggered: svc.isLeader = Leader.claim(svc)
-    }
 
     Loader {
         active: svc.isLeader

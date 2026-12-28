@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "layout.js" as Layout
 import "look.js" as Look
 
@@ -13,6 +13,7 @@ import "look.js" as Look
 //   cyber    hard diagonal ends, slashes, a circuit line alongside
 //   line     a faint hairline just off the edge, with a faint name beside it
 //   bracket  two corner marks and the name
+//   ryoku    a button in the desktop's own style, with the name
 //
 // A drawer can give a live `face` in place of its name, such as the time, which
 // shows in every style. It is an Item with `style`, `ink` (its colour), `outlined`
@@ -33,6 +34,7 @@ Item {
     readonly property bool vertical: Layout.vertical(strip.edge)
     // what each style is: its view, how bright it is at rest, and how far it reaches past its body
     readonly property var styles: ({
+        ryoku: { view: ryoku, rest: 1, past: 0 },
         tab: { view: tab, rest: 1, past: 0 },
         cyber: { view: cyber, rest: 1, past: strip.circuitGap + 1 },
         // barely there until hovered
@@ -85,7 +87,7 @@ Item {
         visible: strip.named
         rotation: strip.vertical ? -90 : 0
         text: strip.label
-        color: Theme.cardTop
+        color: Theme.accentInk
         font.family: Look.font(strip.style, Theme.font)
         font.pixelSize: 11
         font.weight: Font.Bold
@@ -118,8 +120,16 @@ Item {
                 f.style = Qt.binding(() => strip.style);
                 f.vertical = Qt.binding(() => strip.vertical);
                 f.outlined = Qt.binding(() => !Look.of(strip.style).solid);
-                f.ink = Qt.binding(() => Look.of(strip.style).solid ? Theme.cardTop : Theme.accent);
+                f.ink = Qt.binding(() => Look.of(strip.style).solid ? Theme.accentInk : Theme.accent);
             }
+        }
+    }
+
+    Component {
+        id: ryoku
+        Item {
+            Loader { anchors.fill: parent; Component.onCompleted: setSource("kit/RyokuStrip.qml", { strip: strip }) }
+            Name {}
         }
     }
 

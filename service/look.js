@@ -7,12 +7,16 @@
 //   mono    text is in the code font
 //   caps    titles are in capitals; the user's own words never are
 //   light   text is thin
+//   shout   the names of groups of rows are in capitals
 //   radius  the corners of a panel or a field, and of what is in one
+// "ryoku" is drawn by Ryoku's own library (kit/), in the style the desktop is in; its
+// numbers here are for the few small shapes that are no part of Ryoku's.
 var STYLES = {
-    tab: { solid: true, mono: false, caps: false, light: false, radius: 16, inner: 10 },
-    cyber: { solid: true, mono: true, caps: true, light: false, radius: 0, inner: 0 },
-    line: { solid: false, mono: false, caps: false, light: true, radius: 0, inner: 0 },
-    bracket: { solid: false, mono: true, caps: false, light: false, radius: 0, inner: 0 }
+    ryoku: { solid: true, mono: false, caps: false, light: false, shout: false, radius: 8, inner: 4 },
+    tab: { solid: true, mono: false, caps: false, light: false, shout: true, radius: 16, inner: 10 },
+    cyber: { solid: true, mono: true, caps: true, light: false, shout: true, radius: 0, inner: 0 },
+    line: { solid: false, mono: false, caps: false, light: true, shout: true, radius: 0, inner: 0 },
+    bracket: { solid: false, mono: true, caps: false, light: false, shout: true, radius: 0, inner: 0 }
 };
 function known(style) { return STYLES[style] ? style : "tab"; }
 function of(style) { return STYLES[known(style)]; }

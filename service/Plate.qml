@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "look.js" as Look
 
 // The shape behind a part of a drawer, in the style in force. Cyber's panel
@@ -10,7 +10,7 @@ Item {
     id: plate
 
     required property string style
-    required property string part    // panel | field | chip | row | day
+    required property string part    // panel | menu | field | chip | row | day
     property bool filled: false      // today
     property bool chosen: false      // selected, or has the keyboard
     property bool hovered: false
@@ -18,21 +18,37 @@ Item {
 
     readonly property var look: Look.of(plate.style)
     readonly property bool panel: plate.part === "panel"
+    readonly property bool well: plate.part === "field" || plate.part === "menu"
     // these have an edge at rest; rows and days show nothing until used
-    readonly property bool boxed: plate.panel || plate.part === "field" || plate.part === "chip"
+    readonly property bool boxed: plate.panel || plate.well || plate.part === "chip"
     readonly property bool solid: plate.filled && plate.look.solid
     readonly property color base: plate.panel ? plate.tint(Theme.cardTop, plate.cover)
         : plate.solid ? Theme.accent
         : plate.part === "chip" && plate.chosen ? plate.tint(Theme.accent, 0.22)
-        : plate.part === "field" || (plate.part === "chip" && !plate.hovered) ? Theme.tileBg
+        : plate.well || (plate.part === "chip" && !plate.hovered) ? Theme.tileBg
         : plate.chosen || plate.hovered ? Theme.sheen : "transparent"
+    // for what is written on a chip or a day
+    readonly property color ink: plate.solid ? Theme.accentInk
+        : plate.part !== "chip" ? Theme.bright
+        : Theme.follows ? (plate.chosen ? Theme.ryoku.chipOnInk : Theme.ryoku.chipInk)
+        : plate.chosen ? Theme.bright : Theme.dim
+    // most days and rows have nothing behind them
+    readonly property bool drawn: plate.boxed || plate.solid || plate.chosen || plate.hovered
     function tint(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
 
     Loader {
         anchors.fill: parent
-        // most days and rows have nothing behind them
-        active: plate.boxed || plate.solid || plate.chosen || plate.hovered
-        sourceComponent: ({ tab: tab, cyber: cyber, line: line, bracket: bracket })[Look.known(plate.style)]
+        active: plate.drawn && plate.style !== "ryoku"
+        sourceComponent: ({ tab: tab, cyber: cyber, line: line, bracket: bracket })[Look.known(plate.style)] || null
+    }
+    // by file name: it needs Ryoku's library
+    Loader {
+        id: own
+        anchors.fill: parent
+        readonly property bool on: plate.drawn && plate.style === "ryoku"
+        function show() { if (own.on) own.setSource("kit/RyokuPlate.qml", { plate: plate }); else own.source = ""; }
+        onOnChanged: own.show()
+        Component.onCompleted: own.show()
     }
 
     Component {

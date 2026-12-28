@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import Ryoku.PluginKit.Singletons
+import "kit"
 import "look.js" as Look
 
 // Changes a name or a line where it stands. Enter gives it to `done`; Escape, or
