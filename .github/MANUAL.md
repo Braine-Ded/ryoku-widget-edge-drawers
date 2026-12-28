@@ -137,11 +137,11 @@ Notes in tabs, each a `.md` or `.txt` file of its own.
   Ctrl+Shift+S keeps one somewhere else, and Ctrl+O opens any `.md` or `.txt` file.
 - Ctrl+L and Ctrl+H go to the next open note, or the one before. Ctrl+J and Ctrl+K
   scroll the note.
-- Ctrl+Shift+L lists every note. Deleting moves a note to the trash, and Ctrl+Z
+- Ctrl+I lists every note. Deleting moves a note to the trash, and Ctrl+Z
   brings it back. A file that is not text stays in the trash: take it back from there.
 - A file another program changed is never written over: yours is saved beside
   it as "(mine)".
-- Ctrl+R shows the note as Markdown.
+- Ctrl+U shows the note as Markdown.
 - Vim keys are off until you turn them on with "Vim" or in the gear. They are an
   imitation of the everyday ones, not vim itself.
 

@@ -29,10 +29,10 @@ DrawerBody {
             ["Ctrl+N", "new note, in the category shown"],
             ["F2, double click its tab", "name it; until then it goes by its first line"],
             ["Ctrl+O", "open a .md or .txt file"],
-            ["Ctrl+Shift+L", "all notes; Up / Down or Ctrl+K / Ctrl+J select, Delete deletes one"],
+            ["Ctrl+I", "all notes; Up / Down or Ctrl+K / Ctrl+J select, Delete deletes one"],
             ["Ctrl+Shift+D", "delete this note, to the trash"],
             ["Ctrl+Z", "undo; right after deleting, bring it back"],
-            ["Ctrl+R", "read it as Markdown, or write"]
+            ["Ctrl+U", "read it as Markdown, or write"]
         ]],
         ["Tabs", [
             ["Ctrl+L / Ctrl+H", "the next open note, or the one before"],

@@ -105,8 +105,14 @@ Item {
         function test_the_list_opens_a_closed_note() {
             type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_W);
             compare(store.note.text, "");
-            both(Qt.Key_L); keyClick(Qt.Key_Return); wait(0);
+            ctrl(Qt.Key_I); keyClick(Qt.Key_Return); wait(0);
             compare(store.note.text, "first");
+        }
+        function test_ctrl_i_shows_the_list_and_goes_back() {
+            type("one"); ctrl(Qt.Key_I); compare(body.view.page, "list"); ctrl(Qt.Key_I); compare(body.view.page, "note");
+            type("!"); compare(store.note.text, "one!");
+            // clearing the line of a path does not leave it
+            ctrl(Qt.Key_O); compare(body.view.page, "path"); ctrl(Qt.Key_U); compare(body.view.page, "path"); compare(body.view.reading, false);
         }
         function test_ctrl_tab_is_for_categories() {
             type("one"); ctrl(Qt.Key_Tab); both(Qt.Key_Backtab); compare(store.note.text, "one");     // none yet, and no tab typed
@@ -115,21 +121,21 @@ Item {
             both(Qt.Key_Backtab); wait(20); compare(store.category, "");
         }
         function test_ctrl_l_goes_on_while_reading() {
-            type("one"); ctrl(Qt.Key_N); type("two"); ctrl(Qt.Key_R); ctrl(Qt.Key_L); compare(store.note.text, "one"); compare(body.view.reading, true);
+            type("one"); ctrl(Qt.Key_N); type("two"); ctrl(Qt.Key_U); ctrl(Qt.Key_L); compare(store.note.text, "one"); compare(body.view.reading, true);
         }
         function test_ctrl_j_and_k_scroll_the_note_data() { return [{ tag: "writing" }, { tag: "vim's normal mode", vim: true }, { tag: "reading", reading: true }]; }
         function test_ctrl_j_and_k_scroll_the_note(row) {
             store.edit(store.current, Array(200).fill("line").join("\n\n")); store.addTab(store.make({ text: "other" })); ctrl(Qt.Key_L); wait(20);
             const long = store.note.text; verify(long.length > 500);
             if (row.vim) vimOn();
-            if (row.reading) ctrl(Qt.Key_R);
+            if (row.reading) ctrl(Qt.Key_U);
             wait(20); const text = findChild(row.reading ? body : body.view.editor, row.reading ? "rendered" : "editor"), page = text.parent.parent;
             for (let i = 0; i < 300; i++) keyClick(Qt.Key_K, Qt.ControlModifier);
             compare(page.contentY, 0); ctrl(Qt.Key_J); compare(page.contentY, 40); ctrl(Qt.Key_K); compare(page.contentY, 0); ctrl(Qt.Key_K); compare(page.contentY, 0);
             compare(store.note.text, long);
         }
         function test_ctrl_j_and_k_move_in_the_list() {
-            type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_N); type("second"); ctrl(Qt.Key_S); both(Qt.Key_L);
+            type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_N); type("second"); ctrl(Qt.Key_S); ctrl(Qt.Key_I);
             const list = findChild(body, "notes"), at = list.currentIndex, there = at === 0 ? Qt.Key_J : Qt.Key_K, back = at === 0 ? Qt.Key_K : Qt.Key_J;
             ctrl(there); compare(list.currentIndex, 1 - at); ctrl(back); compare(list.currentIndex, at);
         }
@@ -137,7 +143,7 @@ Item {
         function test_deleting_from_the_list() {
             type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_W);
             type("second"); ctrl(Qt.Key_S);
-            both(Qt.Key_L); compare(titles().sort(), ["first", "second"]);
+            ctrl(Qt.Key_I); compare(titles().sort(), ["first", "second"]);
             // one that is not open, with its button
             const b = findChild(body, "delete-first"); mouseMove(b.parent, 20, 10); mouseClick(b); wait(0);
             compare(titles(), ["second"]); compare(disk.disk["/s/notes/first.md"], undefined); compare(body.view.page, "list");
@@ -151,16 +157,16 @@ Item {
         }
         function findListIndex() { return findChild(body, "notes").currentIndex; }
         function test_deleting_a_closed_unsaved_note_from_the_list() {
-            type("draft only"); ctrl(Qt.Key_W); both(Qt.Key_L);
+            type("draft only"); ctrl(Qt.Key_W); ctrl(Qt.Key_I);
             compare(store.entries[0].uid !== undefined, true);
             keyClick(Qt.Key_Delete); wait(0); compare(titles(), []); compare(store.notes.length, 1);
             ctrl(Qt.Key_Z); compare(titles(), ["draft only"]);
         }
         function test_reading_mode() {
-            type("# Hi"); ctrl(Qt.Key_R);
+            type("# Hi"); ctrl(Qt.Key_U);
             verify(findChild(body, "rendered").visible);
             type("x"); compare(store.note.text, "# Hi");
-            ctrl(Qt.Key_R); type("!"); compare(store.note.text, "# Hi!");
+            ctrl(Qt.Key_U); type("!"); compare(store.note.text, "# Hi!");
         }
         function test_vim_is_off_until_its_button_is_clicked() {
             type("dd"); compare(store.note.text, "dd"); verify(!findChild(body, "mode").visible);
@@ -225,7 +231,7 @@ Item {
             keyClick(Qt.Key_F2); wait(20); type("List"); keyClick(Qt.Key_Return); wait(20); compare(store.note.path, "/s/notes/List.md");
         }
         function test_F2_in_the_list() {
-            type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_W); both(Qt.Key_L); keyClick(Qt.Key_F2); wait(20); type("Other"); keyClick(Qt.Key_Return); wait(20);
+            type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_W); ctrl(Qt.Key_I); keyClick(Qt.Key_F2); wait(20); type("Other"); keyClick(Qt.Key_Return); wait(20);
             compare(titles(), ["Other"]); compare(body.view.page, "list"); keyClick(Qt.Key_Return); wait(20); compare(store.note.text, "first");
         }
         function test_the_menu_on_a_tab() {
@@ -244,7 +250,7 @@ Item {
             body.live = false; disk.disk["/s/notes/Home/a.md"] = "a"; body.live = true; wait(20); verify(part("category-Home").visible);
         }
         function test_escape_steps_back_then_closes() {
-            both(Qt.Key_L); keyClick(Qt.Key_Escape); wait(0);
+            ctrl(Qt.Key_I); keyClick(Qt.Key_Escape); wait(0);
             compare(body.view.page, "note"); compare(fakeCtl.calls.length, 0);
             keyClick(Qt.Key_Escape); compare(fakeCtl.calls.length, 1);
         }
