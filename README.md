@@ -1,6 +1,11 @@
 # Edge drawers
 
-![Edge drawers](assets/preview-widget.png)
+![Four drawers open over a terminal, in the Cyber style](assets/screenshots/drawers-cyber.webp)
+
+| | |
+|---|---|
+| ![Todo, Tab style](assets/screenshots/todo-tab.webp) | ![Notes and calendar, Ryoku style](assets/screenshots/notes-calendar-ryoku.webp) |
+| ![System and todo, Bracket style](assets/screenshots/system-todo-bracket.webp) | ![Arranging the drawers, Line style](assets/screenshots/arrange-line.webp) |
 
 ## What it does
 
