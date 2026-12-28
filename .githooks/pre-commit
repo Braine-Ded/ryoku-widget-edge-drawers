@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Runs the tests and `ryoku plugin validate` before a commit, on a copy of what
+# is staged, so that edits left out of the commit are not judged. To turn it on:
+#   git config core.hooksPath .githooks
+set -uo pipefail
+out="$(mktemp -d)" || exit 1
+trap 'rm -rf "$out"' EXIT
+copy="$out/edge-drawers"
+git checkout-index --all --prefix="$copy/" || exit 1
+# git points a hook at this repo's index, which is no business of what runs below
+# shellcheck disable=SC2046  # one name a word
+unset $(git rev-parse --local-env-vars)
+
+tests='' check=''
+if [ -x /usr/lib/qt6/bin/qmltestrunner ]; then
+	"$copy/tests/run" >"$out/tests" 2>&1 &
+	tests=$!
+else
+	echo "pre-commit: no qmltestrunner, so the tests are skipped" >&2
+fi
+if command -v ryoku >/dev/null; then
+	ryoku plugin validate "$copy" >"$out/findings" 2>"$out/errors" &
+	check=$!
+else
+	echo "pre-commit: no ryoku, so its check is skipped" >&2
+fi
+
+status=0
+if [ -n "$tests" ] && ! wait "$tests"; then
+	status=1
+	echo "pre-commit: the tests fail" >&2
+	# each failure and the indented lines that tell more; one that crashed or ran
+	# out of time has none
+	awk '/^FAIL!/ || (on && /^ /) { print; on = any = 1; next } { on = 0 } END { exit !any }' "$out/tests" >&2 ||
+		tail -n 20 "$out/tests" >&2
+fi
+if [ -n "$check" ] && ! wait "$check"; then
+	status=1
+	echo "pre-commit: ryoku plugin validate objects" >&2
+	# the blocking findings come first, and the last line starts with how many
+	blocking="$(tail -n 1 "$out/findings" | grep -oE '^[0-9]+')"
+	head -n "${blocking:-0}" "$out/findings" >&2
+	cat "$out/errors" >&2
+fi
+exit $status
