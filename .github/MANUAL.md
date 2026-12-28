@@ -22,8 +22,13 @@ keys and mouse actions, and the gear its own settings.
 | Ctrl+, | settings: Up/Down or Tab move, Left/Right change (or close and open "Look"), Enter or Space flip or type |
 | Ctrl+P | pin the drawer, or let it go |
 | Up / Down, or Ctrl+K / Ctrl+J | move through a list, or scroll (calendar: Ctrl+K / Ctrl+J choose the event) |
+| Ctrl+H / Ctrl+L | left and right: the category of tasks, the open note, the day, or into an app's menu and back |
+| Ctrl+Shift+H / Ctrl+Shift+L | one level up: the category of tasks or notes, or the month |
 | Ctrl+N | a new task, note or event |
-| Ctrl+M | what right click does: the menu of the selected task, the note or the selected app |
+| Ctrl+D, twice | delete the selected task, note or event, or hide the app. Any other key in between calls it off |
+| Ctrl+Shift+D | delete the category shown, which asks what to do with what is in it; in the calendar, twice deletes the day's events |
+| Ctrl+M | what right click does: the menu of the selected task, event or app, or of the note |
+| Ctrl+Shift+M | the menu of the category or the day |
 | Escape | go back from settings or keys, then close the drawer |
 
 ## Categories
@@ -47,9 +52,9 @@ of tabs. The label button at the top makes the first one; until then there is no
 
   | Key | Does |
   | --- | --- |
-  | Ctrl+Shift+Tab / Ctrl+Tab, or Ctrl+PgUp / Ctrl+PgDn | the category before, or the next |
+  | Ctrl+Shift+H / Ctrl+Shift+L, Ctrl+Shift+Tab / Ctrl+Tab, or Ctrl+PgUp / Ctrl+PgDn | the category before, or the next |
   | Ctrl+1 to Ctrl+9 | a category by its place; 1 is All |
-  | Ctrl+M | move the selected task, or the note |
+  | Ctrl+M | the menu of the selected task, or the note, to move it and more |
   | Ctrl+Shift+N | a new category; Enter without a name makes none |
   | Ctrl+Shift+M | the menu of the category shown |
 
@@ -71,8 +76,8 @@ of tabs. The label button at the top makes the first one; until then there is no
   | Up / Down, or Ctrl+K / Ctrl+J | select a task |
   | Enter | add what you typed, or tick the selected task if the field is empty |
   | Ctrl+E | edit the selected task |
-  | Ctrl+D | delete the selected task |
-  | Ctrl+Shift+D | clear done tasks (asks again if "Confirm before clearing" is on) |
+  | Ctrl+D, twice | delete the selected task |
+  | Ctrl+Shift+M | a menu with "Clear done" (it asks if "Confirm before clearing" is on) |
   | Ctrl+Z | undo the last delete or clear (up to 20, until the shell restarts) |
   | Escape | clear the field, then close the drawer |
 
@@ -120,8 +125,11 @@ also show a text instead.
 - The arrows choose a day, Page Up/Down or the wheel change the month, Home goes
   back to today.
 - Type `14:00 dentist`, `14:00-15:00 dentist`, or just `dentist` for all day, and
-  press Enter. Ctrl+J / Ctrl+K select an event, Ctrl+D deletes it and Ctrl+Z
-  brings it back.
+  press Enter. Ctrl+J / Ctrl+K select an event, Ctrl+E or a double click changes it,
+  Ctrl+D twice deletes it and Ctrl+Z brings it back.
+- Ctrl+H / Ctrl+L go by day and Ctrl+Shift+H / Ctrl+Shift+L by month. Right click an
+  event or a day for its menu. Ctrl+Shift+D twice deletes the day's events; one Ctrl+Z
+  brings them all back.
 - The events are this drawer's own; they are not shared with any other calendar.
 
 ## Notes drawer
@@ -156,8 +164,8 @@ The apps in the system tray, for a desktop without a bar.
   its menu.
 - The drawer closes once you have opened an app or chosen from a menu, unless it is
   pinned.
-- Ctrl+H, or the eye on a row, hides an app. "Hidden" at the bottom lists the hidden
-  ones, to bring them back.
+- Ctrl+D twice, or the eye on a row, hides an app. Ctrl+I, or "Hidden" at the bottom, lists
+  the hidden ones, to bring them back.
 - The strip shows the apps' icons, or the drawer's name if you prefer that.
 - It works beside a bar's own tray. One thing to know: if Ryoku's background program
   (`ryoku-shell`) ever crashes while this drawer is on, tray icons may be missing

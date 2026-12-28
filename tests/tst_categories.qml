@@ -209,9 +209,38 @@ Item {
             if (row.key) { keyClick(Qt.Key_Down); keyClick(Qt.Key_M, Qt.ControlModifier); }
             else mouseClick(part("task-1"), 80, 10, Qt.RightButton);
             wait(20); verify(body.busy);
-            keyClick(Qt.Key_Down); keyClick(Qt.Key_Return); wait(20);
+            keyClick(Qt.Key_Down); keyClick(Qt.Key_Down);     // past Edit and No category
+            keyClick(Qt.Key_Return); wait(20);
             compare(store.items[0].category, "Work"); compare(texts(), ["old"]);
             type("y"); keyClick(Qt.Key_Return); compare(store.items.length, 2);
+        }
+        function test_the_menu_edits_and_deletes() {
+            show(); const ask = () => { mouseClick(part("task-1"), 80, 10, Qt.RightButton); wait(20); };
+            ask(); mouseClick(part("pick-Edit")); wait(20); type("new"); keyClick(Qt.Key_Return); wait(20); compare(texts(), ["new"]);
+            ask(); mouseClick(part("pick-Delete")); wait(20); compare(texts(), []); keyClick(Qt.Key_Z, Qt.ControlModifier); compare(texts(), ["new"]);
+        }
+        function test_ctrl_d_deletes_on_the_second_press() {
+            show(); const d = () => keyClick(Qt.Key_D, Qt.ControlModifier);
+            d(); d(); compare(texts(), ["old"]);                // nothing is selected
+            keyClick(Qt.Key_Down); d(); compare(texts(), ["old"]); compare(part("hint").text, "Press again to delete it"); d(); compare(texts(), []);
+        }
+        function test_moving_between_categories_by_key() {
+            make("Work", "Home"); show(); const both_ = Qt.ControlModifier | Qt.ShiftModifier;
+            for (const [k, m, want] of [[Qt.Key_L, Qt.ControlModifier, "Work"], [Qt.Key_L, both_, "Home"], [Qt.Key_H, both_, "Work"], [Qt.Key_H, Qt.ControlModifier, ""], [Qt.Key_Right, 0, "Work"], [Qt.Key_Left, 0, ""]]) { keyClick(k, m); compare(store.category, want); }
+            type("ab"); keyClick(Qt.Key_Left); compare(store.category, "");      // in the text now
+        }
+        function test_ctrl_shift_d_is_about_the_category() {
+            make("Work"); store.toggle("1"); show(); both(Qt.Key_D); compare(texts(), ["old"]); compare(part("menu").visible, false);
+            store.showCategory("Work"); store.add("in"); both(Qt.Key_D); verify(part("menu").visible); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Work"]);   // Enter keeps it
+            both(Qt.Key_D); mouseClick(part("pick-Delete category and its tasks")); wait(20); compare(store.categories, []); compare(texts(), ["old"]);
+        }
+        function test_clearing_done_from_the_menu_data() { return [{ tag: "with categories", cats: true, ask: false }, { tag: "without", cats: false, ask: false }, { tag: "asking first", cats: false, ask: true }]; }
+        function test_clearing_done_from_the_menu(row) {
+            if (row.cats) make("Work"); store.toggle("1"); fakeCtl.set("confirmClear", row.ask); show(); both(Qt.Key_M); verify(part("menu").visible);
+            if (row.cats) { keyClick(Qt.Key_Return); wait(20); compare(texts(), ["old"]); keyClick(Qt.Key_Escape); wait(20); both(Qt.Key_M); }   // Enter at once clears nothing
+            mouseClick(part("pick-Clear done (1)")); wait(20);
+            if (row.ask) { compare(texts(), ["old"]); mouseClick(part("pick-Clear them")); wait(20); }
+            compare(texts(), []); type("x"); keyClick(Qt.Key_Return); compare(texts(), ["x"]);
         }
         function test_the_menu_makes_a_new_one() {
             show(); mouseClick(part("task-1"), 80, 10, Qt.RightButton); wait(20); mouseClick(part("pick-New category…")); wait(20);

@@ -1,7 +1,7 @@
 {
   "id": "edge-drawers",
   "name": "Edge drawers",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "author": "Braine-Ded <236178851+Braine-Ded@users.noreply.github.com>",
   "description": "Slide-out drawers on the screen edges that share an edge without overlapping: a todo list, a system monitor, a calendar with events, notes, and the system tray. All with full keyboard control.",
   "license": "MIT",
@@ -63,6 +63,7 @@
     "service/TrayItems.qml",
     "service/TrayMenu.qml",
     "service/TrayView.qml",
+    "service/Twice.qml",
     "service/Vim.qml",
     "service/kit/RyokuLook.qml",
     "service/kit/RyokuPlate.qml",

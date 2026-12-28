@@ -110,7 +110,7 @@ Item {
             wait(1100); keyClick("z"); compare(at(), "Messages");
         }
         function test_nothing_selected_does_nothing() {
-            keyClick(Qt.Key_Return); keyClick(Qt.Key_Right); keyClick(Qt.Key_H, Qt.ControlModifier); keyClick(Qt.Key_PageUp);
+            keyClick(Qt.Key_Return); keyClick(Qt.Key_Right); for (const k of [Qt.Key_D, Qt.Key_D, Qt.Key_H, Qt.Key_L]) keyClick(k, Qt.ControlModifier); keyClick(Qt.Key_PageUp);
             compare([].concat(chat.calls, music.calls, sync.calls), []); compare(ctl.calls, []);
         }
 
@@ -128,6 +128,10 @@ Item {
             const m = () => { keyClick(Qt.Key_M, Qt.ControlModifier); wait(20); };
             m(); verify(!body.view.inMenu);                       // nothing is selected
             keyClick("c"); m(); verify(body.view.inMenu); m(); verify(!body.view.inMenu); compare(at(), "Chat");
+        }
+        function test_ctrl_l_and_h_are_right_and_left() {
+            keyClick("c"); keyClick(Qt.Key_L, Qt.ControlModifier); wait(20); verify(body.view.inMenu);
+            keyClick(Qt.Key_H, Qt.ControlModifier); wait(20); verify(!body.view.inMenu); compare(tray.shown.length, 3);
         }
         function test_into_a_submenu_and_back() {
             menu(); keyClick(Qt.Key_Down); keyClick(Qt.Key_Right);
@@ -158,11 +162,11 @@ Item {
 
         // ── hiding ──
         function test_hidden_apps_can_come_back() {
-            keyClick("m"); keyClick(Qt.Key_H, Qt.ControlModifier);
+            keyClick("m"); keyClick(Qt.Key_D, Qt.ControlModifier); compare(tray.shown.length, 3); keyClick(Qt.Key_D, Qt.ControlModifier);
             compare(names(), ["Chat", "Sync"]); compare(at(), "Sync"); compare(part("hidden").text, "Hidden (1)");
             compare(JSON.parse(Fake.files["/s/tray.json"]), ["music"]);
-            keyClick(Qt.Key_H, Qt.ControlModifier | Qt.ShiftModifier); compare(names(), ["Chat", "Music player", "Sync"]);
-            keyClick("m"); keyClick(Qt.Key_H, Qt.ControlModifier); compare(tray.shown.length, 3); compare(part("hidden").visible, false);
+            keyClick(Qt.Key_I, Qt.ControlModifier); compare(names(), ["Chat", "Music player", "Sync"]);
+            keyClick("m"); keyClick(Qt.Key_D, Qt.ControlModifier); compare(tray.shown.length, 3); compare(part("hidden").visible, false);
         }
         function test_hidden_survives_a_restart() { start('["chat"]'); compare(names(), ["Music player", "Sync"]); }
         function test_all_hidden() { start('["chat","music","sync"]'); compare(names(), []); compare(part("empty").text, "All hidden"); }

@@ -29,11 +29,13 @@ Item {
     // the menu that puts a task in a category, at a point of `item`
     function askCategory(task, item, x, y) {
         const p = item.mapToItem(root, x, y);
-        menu.open(categories.menuRows(task.category || "", name => root.todos.place(task.id, name)), p.x, p.y);
+        menu.open([{ name: "Edit", run: () => { root.selectedId = task.id; root.editSelected(); } }]
+            .concat(categories.menuRows(task.category || "", name => root.todos.place(task.id, name)))
+            .concat([{ name: "Delete", run: () => root.removed(root.todos.remove(task.id)) }]), p.x, p.y);
     }
 
     // a question of the tabs, just under the one it is about
-    function askTab(rows, tab) { const p = tab.mapToItem(root, 0, tab.height + 4); menu.open(rows, p.x, p.y); }
+    function askTab(rows, tab) { const at = tab.visible ? tab : field, p = at.mapToItem(root, 0, at.height + 4); menu.open(rows, p.x, p.y); }
 
     // ── selection ──
     // by id, so it stays on its task when the list changes elsewhere
@@ -66,11 +68,17 @@ Item {
         footer.armed = false;
         root.removed(root.todos.clearDone());
     }
+    // the same from the menu, where asking is another menu
+    function askClear() {
+        const clear = () => root.removed(root.todos.clearDone());
+        if (!root.cfg.confirmClear) { clear(); return; }
+        root.askTab([{ heading: "Clear the done tasks?" }, { name: "Keep them", run: () => {} }, { name: "Clear them", run: clear }], field);
+    }
+    Twice { id: sure }
     function handleKey(event) {
+        sure.seen(event);
         const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
-        const ctrlShift = (event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && !(event.modifiers & Qt.AltModifier);
         if (categories.handleKey(event)) { event.accepted = true; return; }
-        if (ctrlShift && event.key === Qt.Key_D) { root.clearDone(); event.accepted = true; return; }
         if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.move(1);
         else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) root.move(-1);
         else if (ctrl && event.key === Qt.Key_N) { root.select(-1); root.focusInput(); }    // Enter adds again
@@ -79,7 +87,11 @@ Item {
             const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
             if (row) root.askCategory(row.modelData, row, 30, row.height);
         }
-        else if (ctrl && event.key === Qt.Key_D) root.removed(root.act(id => root.todos.remove(id)));
+        else if (ctrl && event.key === Qt.Key_D) {
+            if (root.selectedIndex >= 0 && sure.press(root.selectedId, event)) root.removed(root.act(id => root.todos.remove(id)));
+        }
+        else if (ctrl && (event.key === Qt.Key_L || event.key === Qt.Key_H)) categories.step(event.key === Qt.Key_L ? 1 : -1);
+        else if (field.text.length === 0 && event.modifiers === Qt.NoModifier && (event.key === Qt.Key_Right || event.key === Qt.Key_Left)) categories.step(event.key === Qt.Key_Right ? 1 : -1);
         else if (ctrl && event.key === Qt.Key_Z && field.text.length === 0) { if (root.todos.undo()) root.undoHint = false; }
         else if (event.key === Qt.Key_Escape && field.text.length > 0) field.text = "";
         else return;
@@ -145,6 +157,7 @@ Item {
             cfg: root.cfg
             store: root.todos
             kind: "tasks"
+            extra: root.todos && root.todos.doneCount > 0 ? [{ name: "Clear done (" + root.todos.doneCount + ")", run: root.askClear }] : []
             onFinished: root.focusInput()
             onAsked: (rows, tab) => root.askTab(rows, tab)
             onEmptied: ok => root.removed(ok)
@@ -322,8 +335,8 @@ Item {
                 anchors.right: clearLabel.visible ? clearLabel.left : parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.undoHint ? "Ctrl+Z to undo"
-                    : root.selectedIndex >= 0 ? "Enter tick, Ctrl+E edit, Ctrl+M move, Ctrl+D delete"
+                text: sure.waiting !== "" ? "Press again to delete it" : root.undoHint ? "Ctrl+Z to undo"
+                    : root.selectedIndex >= 0 ? "Enter tick, Ctrl+E edit, Ctrl+D delete, Ctrl+M more"
                     : "Up and Down to select, F1 for keys"
                 color: Theme.faint
                 fs: root.fs - 2

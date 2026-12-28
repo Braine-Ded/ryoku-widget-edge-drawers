@@ -88,7 +88,8 @@ FocusScope {
     function askNote(e, item, x, y) {
         const at = item.mapToItem(root, x, y), n = root.store.noteOf(e);
         menu.open([{ name: "Rename", run: () => root.rename(e) }]
-            .concat(categories.menuRows(n ? root.store.categoryOf(n) : root.store.categoryAt(e.path), name => root.store.place(e, name))), at.x, at.y);
+            .concat(categories.menuRows(n ? root.store.categoryOf(n) : root.store.categoryAt(e.path), name => root.store.place(e, name)))
+            .concat([{ name: "Delete", run: () => root.store.removeEntry(e) }]), at.x, at.y);
     }
     // a question of the tabs, just under the one it is about
     function askTab(rows, tab) { const p = tab.mapToItem(root, 0, tab.height + 4); menu.open(rows, p.x, p.y); }
@@ -121,7 +122,13 @@ FocusScope {
         else s.say("There is no :" + line);
     }
 
+    Twice { id: sure }
+    function bin(event) {
+        const e = root.chosen().e;
+        if (e && sure.press(root.keyOf(e), event)) root.store.removeEntry(e);
+    }
     function handleKey(event) {
+        sure.seen(event);
         const mods = event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier);
         const ctrl = mods === Qt.ControlModifier, both = mods === (Qt.ControlModifier | Qt.ShiftModifier);
         const s = root.store, k = event.key;
@@ -134,9 +141,10 @@ FocusScope {
         else if (ctrl && k === Qt.Key_N) root.create();
         else if (ctrl && k === Qt.Key_I) root.toggleList();
         else if (ctrl && k === Qt.Key_W) s.closeTab(s.current);
+        else if (root.page === "list" && ctrl && (k === Qt.Key_L || k === Qt.Key_H)) categories.step(k === Qt.Key_L ? 1 : -1);
         else if (root.page === "note" && ctrl && (k === Qt.Key_L || k === Qt.Key_H)) s.step(k === Qt.Key_L ? 1 : -1);
         else if (root.page === "note" && ctrl && (k === Qt.Key_J || k === Qt.Key_K)) { const p = root.reading ? reader : root.editor; if (p) p.scroll(k === Qt.Key_J ? 40 : -40); }
-        else if (both && k === Qt.Key_D) s.remove();
+        else if (root.page !== "path" && ctrl && k === Qt.Key_D) root.bin(event);
         else if (root.page !== "path" && ctrl && k === Qt.Key_U) root.toggleReading();
         else if (ctrl && k === Qt.Key_Z && s.deleted) s.undoDelete();
         else if (k === Qt.Key_Escape && root.page !== "note") root.show("note");
@@ -295,6 +303,7 @@ FocusScope {
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Down) reader.scroll(40);
                 else if (event.key === Qt.Key_Up) reader.scroll(-40);
+                else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left) root.store.step(event.key === Qt.Key_Right ? 1 : -1);
                 else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) reader.scroll(reader.height * 0.9);
                 else if (event.key === Qt.Key_PageUp) reader.scroll(-reader.height * 0.9);
                 else return;
@@ -327,12 +336,12 @@ FocusScope {
             model: root.store.entries
             readonly property var current: root.store.entries[listView.currentIndex]
             Keys.onPressed: event => {
-                const both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
                 const ctrl = event.modifiers === Qt.ControlModifier;
                 if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) listView.incrementCurrentIndex();
                 else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) listView.decrementCurrentIndex();
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.openEntry(listView.current);
-                else if (event.key === Qt.Key_Delete || (both && event.key === Qt.Key_D)) root.store.removeEntry(listView.current);
+                else if (event.key === Qt.Key_Delete) root.bin(event);
+                else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left) categories.step(event.key === Qt.Key_Right ? 1 : -1);
                 else return;
                 event.accepted = true;
             }
@@ -469,10 +478,10 @@ FocusScope {
             anchors.rightMargin: 8
             readonly property string where: !root.note ? "" : root.note.path ? root.store.short(root.note.path)
                 : root.note.unsaved ? "Not saved yet" : "Ctrl+I lists your notes, F1 for keys"
-            text: root.store.message || (root.page === "path" ? "Tab completes, Enter " + (pathBox.placing ? "saves" : "opens")
-                : root.page === "list" ? "Enter opens, F2 renames, Ctrl+M moves, Delete deletes" : where)
+            text: sure.waiting !== "" ? "Press again to delete it" : root.store.message || (root.page === "path" ? "Tab completes, Enter " + (pathBox.placing ? "saves" : "opens")
+                : root.page === "list" ? "Enter opens, F2 renames, Ctrl+D deletes, Ctrl+M more" : where)
             elide: root.store.message ? Text.ElideRight : Text.ElideMiddle
-            color: root.store.message ? Theme.bright : Theme.faint
+            color: root.store.message || sure.waiting !== "" ? Theme.bright : Theme.faint
         }
         Row {
             id: actions

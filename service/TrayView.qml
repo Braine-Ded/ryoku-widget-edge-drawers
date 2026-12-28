@@ -90,19 +90,24 @@ FocusScope {
         if (!row || root.inMenu || !root.tray.setHidden(row.key, !row.hidden)) return;
         if (root.index < 0 && at >= 0) root.select(Math.min(at, root.apps.length - 1));
     }
+    Twice { id: sure }
     Keys.onPressed: event => {
+        sure.seen(event);
         const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier);
         const ctrl = mods === Qt.ControlModifier, enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
         if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.select(Tray.step(root.rows, root.index, 1));
         else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) root.select(root.index < 0 ? -1 : Tray.step(root.rows, root.index, -1));
         else if (enter && mods === Qt.ShiftModifier) root.useSecond(root.current);
         else if (enter) root.use(root.index, true);
-        else if (event.key === Qt.Key_Right) { if (!root.inMenu) root.openMenu(root.current, true); else if (root.current && root.current.more) root.use(root.index, true); }
-        else if (root.inMenu && [Qt.Key_Left, Qt.Key_Backspace, Qt.Key_Escape].indexOf(event.key) >= 0) root.back(true);
+        else if (event.key === Qt.Key_Right || (ctrl && event.key === Qt.Key_L)) { if (!root.inMenu) root.openMenu(root.current, true); else if (root.current && root.current.more) root.use(root.index, true); }
+        else if (root.inMenu && [Qt.Key_Left, Qt.Key_Backspace, Qt.Key_Escape].indexOf(event.key) >= 0 || root.inMenu && ctrl && event.key === Qt.Key_H) root.back(true);
         else if (!root.inMenu && root.current && (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)) root.tray.scroll(root.current.key, event.key === Qt.Key_PageUp ? 1 : -1);
         else if (ctrl && event.key === Qt.Key_M) { if (root.inMenu) root.openKey = ""; else root.openMenu(root.current, true); }
-        else if (ctrl && event.key === Qt.Key_H) root.hide(root.current);
-        else if (mods === (Qt.ControlModifier | Qt.ShiftModifier) && event.key === Qt.Key_H) root.showHidden = !root.showHidden && root.hiddenCount > 0;
+        else if (ctrl && event.key === Qt.Key_D) {
+            const app = root.inMenu ? null : root.current;
+            if (app && (app.hidden || sure.press(app.key, event))) root.hide(app);
+        }
+        else if (ctrl && event.key === Qt.Key_I) root.showHidden = !root.showHidden && root.hiddenCount > 0;
         else if ((mods & ~Qt.ShiftModifier) === 0 && event.text.trim() !== "" && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Backspace && event.key !== Qt.Key_Delete) {
             root.typed += event.text; typing.restart();
             root.select(Tray.find(root.rows, root.typed, root.index));
@@ -279,8 +284,8 @@ FocusScope {
                 anchors.right: hiddenLabel.visible ? hiddenLabel.left : parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.inMenu ? "Enter to choose, Left to go back"
-                    : root.current ? "Enter open, Right menu, Ctrl+H hide"
+                text: sure.waiting !== "" ? "Press again to hide it" : root.inMenu ? "Enter to choose, Left to go back"
+                    : root.current ? "Enter open, Ctrl+M menu, Ctrl+D hide"
                     : "Type a name to select, F1 for keys"
                 color: Theme.faint
                 fs: root.fs - 2

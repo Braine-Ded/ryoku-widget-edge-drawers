@@ -23,14 +23,14 @@ Item {
     readonly property real fs: root.cfg.fontSize
     readonly property real rowH: Math.round(root.fs * 2.5)
     readonly property real cellH: Math.round(root.fs * 2.3)
-    readonly property bool busy: field.text.length > 0
+    readonly property bool busy: field.text.length > 0 || menu.visible
     function focusInput() { field.take(); }
 
     // ── the chosen day ──
     readonly property string today: Cal.key(root.now)
     property string day: root.today
-    onLiveChanged: { root.day = Qt.binding(() => root.today); root.selectedId = ""; root.undoHint = false; }
-    function choose(day) { root.day = day; root.selectedId = ""; }
+    onLiveChanged: { root.stopEdit(); root.day = Qt.binding(() => root.today); root.selectedId = ""; root.undoHint = false; }
+    function choose(day) { root.stopEdit(); root.day = day; root.selectedId = ""; }
     readonly property date date: Cal.date(root.day)
     readonly property int firstDay: root.cfg.weekStart === "monday" ? 1 : root.cfg.weekStart === "sunday" ? 0 : Qt.locale().firstDayOfWeek % 7
     readonly property var days: Cal.month(root.day, root.firstDay)
@@ -44,15 +44,55 @@ Item {
         root.selectedId = index >= 0 && index < root.agenda.length ? root.agenda[index].id : "";
         if (root.selectedIndex >= 0) listView.positionViewAtIndex(root.selectedIndex, ListView.Contain);
     }
+    // ── changing one ──
+    // its line is in the field again; Enter puts it back
+    property string editingId: ""
+    function edit(id) {
+        const e = root.agenda.find(x => x.id === id);
+        if (!e) return;
+        root.selectedId = id;
+        root.editingId = id;
+        field.text = Cal.entryLine(e);
+        root.focusInput();
+    }
+    function stopEdit() { if (root.editingId !== "") { root.editingId = ""; field.text = ""; } }
+    function enter() {
+        if (root.editingId === "") { if (root.events.add(root.day, field.text)) field.text = ""; }
+        else if (field.text.trim() === "" || root.events.change(root.editingId, field.text)) root.stopEdit();
+    }
+    function fresh() { root.stopEdit(); root.select(-1); root.focusInput(); }
+
+    // ── menus ──
+    function askEvent(e, item, x, y) {
+        const p = item.mapToItem(root, x, y);
+        menu.open([{ heading: e.text }, { name: "Edit", run: () => root.edit(e.id) }, { name: "Delete", run: () => root.remove(e.id) }], p.x, p.y);
+    }
+    // of the chosen day, under it
+    function askDay() {
+        const at = root.days.findIndex(d => d.key === root.day), n = root.agenda.length, day = root.day;
+        const p = cells.itemAt(at).mapToItem(root, 0, root.cellH);
+        menu.open([{ heading: Qt.formatDate(root.date, "dddd d MMMM") }, { name: "New event", run: root.fresh }]
+            .concat(day !== root.today ? [{ name: "Go to today", run: () => root.choose(root.today) }] : [])
+            .concat(n > 0 ? [{ name: n === 1 ? "Delete its event" : "Delete its " + n + " events", run: () => root.removeDay(day) }] : []), p.x, p.y);
+    }
+
     property bool undoHint: false
     Timer { id: undoHintTimer; interval: 5000; onTriggered: root.undoHint = false }
     function remove(id) {
         const at = root.selectedIndex;
         if (!root.events.remove(id)) return;
+        if (id === root.editingId) root.stopEdit();
         root.select(Math.min(at, root.agenda.length - 1));
-        root.undoHint = true;
-        undoHintTimer.restart();
+        root.removed();
     }
+    function removeDay(day) {
+        if (!root.events.removeDay(day)) return;
+        root.stopEdit();
+        root.selectedId = "";
+        root.removed();
+    }
+    function removed() { root.undoHint = true; undoHintTimer.restart(); }
+    Twice { id: sure }
     function undo() {
         const back = root.events.undo();
         if (!back) return;
@@ -61,13 +101,24 @@ Item {
     }
 
     function handleKey(event) {
+        sure.seen(event);
+        const both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
         const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
         const empty = field.text.length === 0;
         const k = event.key;
         if (ctrl && k === Qt.Key_J) root.select(List.step(root.selectedIndex, 1, root.agenda.length));
         else if (ctrl && k === Qt.Key_K) root.select(List.step(root.selectedIndex, -1, root.agenda.length));
-        else if (ctrl && k === Qt.Key_N) { root.select(-1); root.focusInput(); }
-        else if (ctrl && k === Qt.Key_D) root.remove(root.selectedId);
+        else if (ctrl && k === Qt.Key_N) root.fresh();
+        else if (ctrl && k === Qt.Key_E) root.edit(root.selectedId);
+        else if (ctrl && k === Qt.Key_M) {
+            const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
+            if (row) root.askEvent(row.modelData, row, 30, row.height);
+        }
+        else if (both && k === Qt.Key_M) root.askDay();
+        else if (ctrl && k === Qt.Key_D) { if (root.selectedIndex >= 0 && sure.press(root.selectedId, event)) root.remove(root.selectedId); }
+        else if (both && k === Qt.Key_D) { if (root.agenda.length > 0 && sure.press("day " + root.day, event)) root.removeDay(root.day); }
+        else if (ctrl && (k === Qt.Key_L || k === Qt.Key_H)) root.choose(Cal.addDays(root.day, k === Qt.Key_L ? 1 : -1));
+        else if (both && (k === Qt.Key_L || k === Qt.Key_H)) root.choose(Cal.addMonths(root.day, k === Qt.Key_L ? 1 : -1));
         else if (ctrl && k === Qt.Key_Z && empty) root.undo();
         else if (k === Qt.Key_PageDown) root.choose(Cal.addMonths(root.day, 1));
         else if (k === Qt.Key_PageUp) root.choose(Cal.addMonths(root.day, -1));
@@ -76,6 +127,7 @@ Item {
         else if (empty && k === Qt.Key_Right) root.choose(Cal.addDays(root.day, 1));
         else if (empty && k === Qt.Key_Left) root.choose(Cal.addDays(root.day, -1));
         else if (empty && k === Qt.Key_Home) root.choose(root.today);
+        else if (k === Qt.Key_Escape && root.editingId !== "") root.stopEdit();
         else if (k === Qt.Key_Escape && !empty) field.text = "";
         else return;
         event.accepted = true;
@@ -156,6 +208,7 @@ Item {
                         }
                     }
                     Repeater {
+                        id: cells
                         model: 42
                         Item {
                             id: cell
@@ -199,7 +252,12 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { root.choose(cell.d.key); root.focusInput(); }
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: mouse => {
+                                    root.choose(cell.d.key);
+                                    root.focusInput();
+                                    if (mouse.button === Qt.RightButton) root.askDay();
+                                }
                             }
                         }
                     }
@@ -241,7 +299,17 @@ Item {
                     required property int index
                     width: listView.width
                     height: root.rowH
+                    objectName: "event-" + row.modelData.text
                     HoverHandler { id: hover }
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton) root.askEvent(row.modelData, row, mouse.x, mouse.y);
+                            else { root.selectedId = row.modelData.id; root.focusInput(); }
+                        }
+                        onDoubleClicked: root.edit(row.modelData.id)
+                    }
                     RowPlate { cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.modelData.id === root.selectedId }
                     PlainLabel {
                         id: when
@@ -296,7 +364,7 @@ Item {
             cfg: root.cfg
             icon: "add"
             placeholder: "Add an event, like 14:00 dentist"
-            onAccepted: if (root.events.add(root.day, field.text)) field.text = ""
+            onAccepted: root.enter()
             onKey: event => root.handleKey(event)
         }
         PlainLabel {
@@ -306,10 +374,14 @@ Item {
             verticalAlignment: Text.AlignVCenter
             cfg: root.cfg
             fs: root.fs - 2
-            text: root.undoHint ? "Ctrl+Z to undo"
-                : root.selectedIndex >= 0 ? "Ctrl+D to delete"
+            text: sure.waiting !== "" ? (sure.waiting === root.selectedId ? "Press again to delete it" : root.agenda.length === 1 ? "Press again to delete the day's event" : "Press again to delete all " + root.agenda.length + " of the day")
+                : root.editingId !== "" ? "Enter changes it, Escape leaves it as it was"
+                : root.undoHint ? "Ctrl+Z to undo"
+                : root.selectedIndex >= 0 ? "Ctrl+E edit, Ctrl+D delete, Ctrl+M more"
                 : "Arrows to choose a day, F1 for keys"
             color: Theme.faint
         }
     }
+
+    PickMenu { id: menu; cfg: root.cfg; onClosed: root.focusInput() }
 }

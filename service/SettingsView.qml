@@ -99,7 +99,7 @@ FocusScope {
         const k = event.key;
         if (k === Qt.Key_Down || k === Qt.Key_Tab || (ctrl && k === Qt.Key_J)) root.moveBy(1);
         else if (k === Qt.Key_Up || k === Qt.Key_Backtab || (ctrl && k === Qt.Key_K)) root.moveBy(-1);
-        else if (root.current && (k === Qt.Key_Left || k === Qt.Key_Right)) root.current.nudge(k === Qt.Key_Right ? 1 : -1);
+        else if (root.current && (k === Qt.Key_Left || k === Qt.Key_Right || (ctrl && (k === Qt.Key_H || k === Qt.Key_L)))) root.current.nudge(k === Qt.Key_Right || k === Qt.Key_L ? 1 : -1);
         else if (root.current && (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space)) root.current.activate();
         else return;
         event.accepted = true;

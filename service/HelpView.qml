@@ -25,7 +25,7 @@ FocusScope {
         ]],
         ["Settings", [
             ["Up / Down, Tab, Ctrl+K / Ctrl+J", "move between settings"],
-            ["Left / Right", "change the setting"],
+            ["Left / Right, Ctrl+H / Ctrl+L", "change the setting"],
             ["Enter, Space", "flip a switch, the next choice, or type"]
         ]]
     ])

@@ -54,8 +54,17 @@ Item {
         if (p.text === "") return false;
         return svc._commit(svc.events.concat([{ id: List.newId(), date: day, time: p.time, endTime: p.endTime, text: p.text }]));
     }
-    function remove(id) {
-        const r = List.take(svc.events, e => e.id === id);
+    // the same line again for one there is
+    function change(id, line) {
+        const p = Cal.parseEntry(line);
+        if (p.text === "" || !svc.events.some(e => e.id === id)) return false;
+        return svc._commit(svc.events.map(e => e.id === id ? Object.assign({}, e, { time: p.time, endTime: p.endTime, text: p.text }) : e));
+    }
+    function remove(id) { return svc._remove(e => e.id === id); }
+    // every event of a day, which one undo brings back
+    function removeDay(day) { return svc._remove(e => e.date === day); }
+    function _remove(which) {
+        const r = List.take(svc.events, which);
         if (r.taken.length === 0 || !svc._commit(r.kept)) return false;
         Leader.state.undoEvents = Leader.state.undoEvents.concat([r.taken]).slice(-20);
         return true;

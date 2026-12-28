@@ -22,6 +22,7 @@ Item {
         Keys.onEscapePressed: ctl.close()   // as Drawer.qml does
     }
 
+    Component { id: twiceC; Twice {} }
     TestCase {
         name: "CalendarBody"
         when: windowShown
@@ -74,12 +75,70 @@ Item {
             // all-day first, then by time
             compare(list.forDate("2026-12-23").map(e => e.text), ["lunch", "run"]);
             keyClick(Qt.Key_J, Qt.ControlModifier); keyClick(Qt.Key_J, Qt.ControlModifier);
-            keyClick(Qt.Key_D, Qt.ControlModifier);
+            twice(Qt.Key_D, Qt.ControlModifier);
             compare(list.forDate("2026-12-23").map(e => e.text), ["lunch"]);
             keyClick(Qt.Key_Z, Qt.ControlModifier);
             compare(list.forDate("2026-12-23").map(e => e.text), ["lunch", "run"]);
             // and it is all in the file
             compare(JSON.parse(Fake.files["/s/events.json"]).length, 2);
+        }
+        function twice(key, mods) { keyClick(key, mods); keyClick(key, mods); }
+        readonly property int ctrl: Qt.ControlModifier
+        readonly property int both: Qt.ControlModifier | Qt.ShiftModifier
+        function put(...lines) { for (const l of lines) { type(l); keyClick(Qt.Key_Return); } }
+        function on(day) { return list.forDate(day).map(e => (e.time ? e.time + " " : "") + e.text); }
+        function part(name) { const p = findChild(body, name); verify(p, name); return p; }
+        function test_ctrl_h_and_l_go_by_day_and_with_shift_by_month() {
+            keyClick(Qt.Key_L, ctrl); compare(body.view.day, "2026-12-24"); keyClick(Qt.Key_H, ctrl); compare(body.view.day, "2026-12-23");
+            keyClick(Qt.Key_L, both); compare(body.view.day, "2027-01-23"); keyClick(Qt.Key_H, both); compare(body.view.day, "2026-12-23");
+        }
+        function test_another_key_in_between_calls_it_off_data() {
+            return [{ tag: "another event", key: Qt.Key_J, mods: ctrl }, { tag: "a letter", key: Qt.Key_X, mods: 0 }, { tag: "the letter d", key: Qt.Key_D, mods: 0 }, { tag: "the whole day", key: Qt.Key_D, mods: both }];
+        }
+        function test_another_key_in_between_calls_it_off(row) {
+            put("a", "b"); keyClick(Qt.Key_J, ctrl); keyClick(Qt.Key_D, ctrl); keyClick(row.key, row.mods); keyClick(Qt.Key_D, ctrl);
+            compare(list.events.length, 2);
+            keyClick(Qt.Key_D, ctrl); compare(list.events.length, 1);
+        }
+        function test_only_a_new_press_confirms() {
+            const t = createTemporaryObject(twiceC, stage);
+            const down = { isAutoRepeat: false }, held = { isAutoRepeat: true };
+            verify(!t.press("a", down)); for (let i = 0; i < 9; i++) verify(!t.press("a", held));
+            verify(!t.press("b", down)); verify(!t.press("a", down)); verify(t.press("a", down)); verify(!t.press("a", down));
+            tryCompare(t, "waiting", "", 5000);
+        }
+        function test_a_whole_day_goes_and_comes_back() {
+            put("a", "9:00 b"); keyClick(Qt.Key_L, ctrl); put("c"); keyClick(Qt.Key_H, ctrl);
+            keyClick(Qt.Key_D, both); compare(list.events.length, 3); keyClick(Qt.Key_D, both);
+            compare(on("2026-12-23"), []); compare(on("2026-12-24"), ["c"]);
+            keyClick(Qt.Key_Z, ctrl); compare(on("2026-12-23"), ["a", "09:00 b"]);
+            compare(JSON.parse(Fake.files["/s/events.json"]).length, 3);
+        }
+        function test_changing_an_event() {
+            put("9:00-10:30 run", "lunch"); const id = list.forDate("2026-12-23")[1].id;
+            keyClick(Qt.Key_J, ctrl); keyClick(Qt.Key_J, ctrl); keyClick(Qt.Key_E, ctrl);
+            type("ning"); keyClick(Qt.Key_Return); compare(on("2026-12-23"), ["lunch", "09:00 running"]);
+            const e = list.forDate("2026-12-23")[1]; compare([e.id, e.endTime], [id, "10:30"]); verify(!body.busy);
+            // Escape, an empty line and another day all leave it as it was
+            for (const leave of [() => keyClick(Qt.Key_Escape), () => { keyClick(Qt.Key_A, ctrl); keyClick(Qt.Key_Backspace); keyClick(Qt.Key_Return); }, () => { keyClick(Qt.Key_L, ctrl); keyClick(Qt.Key_H, ctrl); }]) {
+                keyClick(Qt.Key_J, ctrl); keyClick(Qt.Key_J, ctrl); keyClick(Qt.Key_E, ctrl); type("x"); leave();
+                verify(!body.busy); compare(on("2026-12-23"), ["lunch", "09:00 running"]);
+                body.view.select(-1);
+            }
+            put("new"); compare(list.events.length, 3); compare(ctl.calls, []);
+        }
+        function test_the_menu_of_an_event_data() { return [{ tag: "right click", key: false }, { tag: "Ctrl+M", key: true }]; }
+        function test_the_menu_of_an_event(row) {
+            const ask = () => { if (row.key) { body.view.select(0); keyClick(Qt.Key_M, ctrl); } else mouseClick(part("event-run"), 60, 10, Qt.RightButton); wait(20); };
+            put("run"); ask(); mouseClick(part("pick-Edit")); wait(20); type("s"); keyClick(Qt.Key_Return); compare(on("2026-12-23"), ["runs"]);
+            list.events = []; put("run"); ask(); mouseClick(part("pick-Delete")); wait(20); compare(list.events, []);
+            put("x"); compare(list.events.length, 1);       // the field has the keyboard
+        }
+        function test_the_menu_of_a_day_data() { return [{ tag: "right click", key: false }, { tag: "Ctrl+Shift+M", key: true }]; }
+        function test_the_menu_of_a_day(row) {
+            keyClick(Qt.Key_L, ctrl); put("a", "b"); if (row.key) keyClick(Qt.Key_M, both); else { keyClick(Qt.Key_H, ctrl); mouseClick(part("day-2026-12-24"), 10, 10, Qt.RightButton); }
+            wait(20); mouseClick(part("pick-Delete its 2 events")); wait(20); compare(list.events, []); compare(body.view.day, "2026-12-24");
+            keyClick(Qt.Key_M, both); wait(20); mouseClick(part("pick-Go to today")); compare(body.view.day, "2026-12-23");
         }
         function test_escape_clears_the_text_then_closes() {
             type("x"); keyClick(Qt.Key_Escape);
@@ -118,7 +177,7 @@ Item {
         }
         function test_undo_goes_to_the_day_of_the_event() {
             type("lunch"); keyClick(Qt.Key_Return);
-            keyClick(Qt.Key_J, Qt.ControlModifier); keyClick(Qt.Key_D, Qt.ControlModifier);
+            keyClick(Qt.Key_J, Qt.ControlModifier); twice(Qt.Key_D, Qt.ControlModifier);
             keyClick(Qt.Key_PageDown); keyClick(Qt.Key_Z, Qt.ControlModifier);
             compare(body.view.day, "2026-12-23");
             compare(list.events.length, 1);

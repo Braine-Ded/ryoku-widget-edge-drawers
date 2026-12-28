@@ -21,11 +21,12 @@ FocusScope {
 
     // the help of drawers with categories (CategoryRow.qml)
     readonly property var categoryHelp: ["Categories", [
-        ["Ctrl+M, right click", "move to a category, or to a new one"],
-        ["Ctrl+Tab", "the next category; with Shift, the one before"],
+        ["Ctrl+M, right click", "its menu: move it to a category, and more"],
+        ["Ctrl+Shift+L / Ctrl+Shift+H, Ctrl+Tab", "the next category, or the one before"],
         ["Ctrl+1 to 9", "a category by its place; 1 is all"],
         ["Ctrl+Shift+N", "a new category"],
         ["Ctrl+Shift+M, right click its tab", "rename, move or delete the one shown, or add another"],
+        ["Ctrl+Shift+D", "delete the one shown, with or without what is in it"],
         ["Double click, drag", "rename one, or change the order"]
     ]]
 

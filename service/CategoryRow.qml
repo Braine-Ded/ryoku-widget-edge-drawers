@@ -13,6 +13,7 @@ Item {
     required property var cfg
     required property var store
     required property string kind        // what is in them, such as "tasks"
+    property var extra: []               // more for the menu of the one shown
     signal finished()
     signal emptied(bool ok)              // one was deleted with what was in it
     signal asked(var rows, Item tab)     // a question for the drawer's menu, about this tab
@@ -72,20 +73,31 @@ Item {
         const name = tab.name, at = root.names.indexOf(name);
         const more = { name: "New category…", run: () => root.add() };
         const to = place => () => root.store.orderCategories(Categories.moved(root.names, name, place));
-        root.asked(name === "" ? [more] : [{ heading: name }, { name: "Rename", run: () => root.rename(name) }]
+        const extra = tab.here ? root.extra : [];     // never first, where Enter is
+        root.asked(name === "" ? [more].concat(extra) : [{ heading: name }, { name: "Rename", run: () => root.rename(name) }]
             .concat(at > 0 ? [{ name: "Move left", run: to(at - 1) }] : [])
             .concat(at < root.names.length - 1 ? [{ name: "Move right", run: to(at + 2) }] : [])
-            .concat([more, { name: "Delete…", run: () => root.asked(root.dropRows(name), tab) }]), tab);
+            .concat([more]).concat(extra).concat([{ name: "Delete…", run: () => root.asked(root.dropRows(name), tab) }]), tab);
     }
     function rename(name) { root.adding = false; root.problem = ""; root.renaming = name; }
 
-    // Ctrl+Shift+N: a new one. Ctrl+Shift+M: the menu of the one shown. Ctrl+Tab, Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
+    function tabShown() { return tabs.itemAt(root.names.indexOf(root.store.category)) || all; }
+
+    // Ctrl+Shift+N: a new one. Ctrl+Shift+M: the menu of the one shown. Ctrl+Shift+D: delete
+    // it, which asks. Ctrl+Shift+H/L, Ctrl+Tab, Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
     function handleKey(event) {
         const k = event.key, both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
         if (both && k === Qt.Key_M) {
-            if (root.names.length > 0) root.askAbout(tabs.itemAt(root.names.indexOf(root.store.category)) || all);
+            if (root.names.length > 0) root.askAbout(root.tabShown());
+            else if (root.extra.length > 0) root.asked(root.extra, root);
             return true;
         }
+        if (both && k === Qt.Key_D) {
+            const name = root.store.category;
+            if (name !== "") root.asked(root.dropRows(name), root.tabShown());
+            return true;
+        }
+        if (both && (k === Qt.Key_L || k === Qt.Key_H)) { root.step(k === Qt.Key_L ? 1 : -1); return true; }
         if (both && k === Qt.Key_N) { if (!root.adding) root.add(); return true; }
         // taken without categories too, or a note would get a tab
         if (both && (k === Qt.Key_Backtab || k === Qt.Key_Tab)) { root.step(-1); return true; }

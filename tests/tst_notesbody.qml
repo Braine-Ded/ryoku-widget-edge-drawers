@@ -49,13 +49,13 @@ Item {
             ctrl(Qt.Key_H); compare(store.note.text, "two");
         }
         function test_delete_then_undo() {
-            type("gone"); ctrl(Qt.Key_S); both(Qt.Key_D);
+            type("gone"); ctrl(Qt.Key_S); ctrl(Qt.Key_D); compare(store.note.text, "gone"); ctrl(Qt.Key_D);
             compare(store.note.text, "");
             ctrl(Qt.Key_Z);
             compare(store.note.text, "gone");
         }
         function test_undo_is_the_editors_again_once_you_type() {
-            type("gone"); ctrl(Qt.Key_S); both(Qt.Key_D);
+            type("gone"); ctrl(Qt.Key_S); ctrl(Qt.Key_D); compare(store.note.text, "gone"); ctrl(Qt.Key_D);
             type("x"); ctrl(Qt.Key_Z);
             compare(store.note.text, "");
         }
@@ -114,6 +114,19 @@ Item {
             // clearing the line of a path does not leave it
             ctrl(Qt.Key_O); compare(body.view.page, "path"); ctrl(Qt.Key_U); compare(body.view.page, "path"); compare(body.view.reading, false);
         }
+        function test_deleting_the_category_shown_asks_what_to_do_data() { return [{ tag: "keep it", pick: "Keep it", left: 1 }, { tag: "its notes stay", pick: "Delete category", left: 0 }]; }
+        function test_deleting_the_category_shown_asks_what_to_do(row) {
+            type("keep"); ctrl(Qt.Key_S); both(Qt.Key_D); compare(store.note.text, "keep");       // All is no category
+            store.addCategory("Work", () => {}); wait(20); both(Qt.Key_L); wait(20); compare(store.category, "Work");
+            type("in"); ctrl(Qt.Key_S); both(Qt.Key_D); wait(20); mouseClick(part("pick-" + row.pick)); wait(20);
+            compare(store.categories.length, row.left);
+            verify(Object.keys(disk.disk).some(p => p.endsWith("/in.md")));
+        }
+        function test_h_and_l_in_the_list_go_through_categories() {
+            store.addCategory("Work", () => {}); wait(20); ctrl(Qt.Key_I); ctrl(Qt.Key_L); wait(20); compare(store.category, "Work");
+            if (body.view.page !== "list") ctrl(Qt.Key_I);
+            keyClick(Qt.Key_Left); wait(20); compare(store.category, "");
+        }
         function test_ctrl_tab_is_for_categories() {
             type("one"); ctrl(Qt.Key_Tab); both(Qt.Key_Backtab); compare(store.note.text, "one");     // none yet, and no tab typed
             store.addCategory("Work", () => {}); wait(20);
@@ -151,7 +164,7 @@ Item {
             compare(disk.disk["/s/notes/first.md"], "first"); compare(store.tabs.count, 1); compare(store.note.text, "second");
             // the open one, with the key
             while (store.entries[findListIndex()].title !== "second") keyClick(Qt.Key_Down);
-            keyClick(Qt.Key_Delete); wait(0);
+            keyClick(Qt.Key_Delete); keyClick(Qt.Key_Delete); wait(0);
             compare(titles(), ["first"]); compare(store.note.text, "");
             ctrl(Qt.Key_Z); compare(store.note.text, "second");
         }
@@ -159,7 +172,7 @@ Item {
         function test_deleting_a_closed_unsaved_note_from_the_list() {
             type("draft only"); ctrl(Qt.Key_W); ctrl(Qt.Key_I);
             compare(store.entries[0].uid !== undefined, true);
-            keyClick(Qt.Key_Delete); wait(0); compare(titles(), []); compare(store.notes.length, 1);
+            keyClick(Qt.Key_Delete); keyClick(Qt.Key_Delete); wait(0); compare(titles(), []); compare(store.notes.length, 1);
             ctrl(Qt.Key_Z); compare(titles(), ["draft only"]);
         }
         function test_reading_mode() {

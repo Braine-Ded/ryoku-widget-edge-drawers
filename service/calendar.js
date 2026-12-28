@@ -39,6 +39,9 @@ function month(day, firstDay) {
     return out;
 }
 
+// what parseEntry would read as this event
+function entryLine(e) { return (e.time ? e.time + (e.endTime ? "-" + e.endTime : "") + " " : "") + e.text; }
+
 // "14:00 dentist", "14:00-15:00 dentist" or just "dentist" (all day)
 function parseEntry(line) {
     const s = line.trim();
