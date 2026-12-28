@@ -109,7 +109,7 @@ TestCase {
         compare(JSON.stringify(Settings.changes(stored, pending)), JSON.stringify({ arrangeNow: false }));
     }
 
-    // ── the quick view: Ryoku's placement map may move it; it belongs in the centre ──
+    // ── the quick view, when placed as a popout: Ryoku's placement map may move it; it belongs in the centre ──
     function test_quick_view_moved_data() {
         const on = place => JSON.stringify([{ id: "other" }, { id: "edge-drawers", placement: place }]);
         return [

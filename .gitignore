@@ -1,4 +1,6 @@
+# worktrees and local settings of Claude Code
+.claude/
+
 .DS_Store
 *.log
 *.tmp
-.claude/

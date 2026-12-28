@@ -5,8 +5,8 @@ import "../service"
 import "../content"
 import "../service/leader.js" as Leader
 
-// The centred quick view shows the todo drawer's content through a stand-in for
-// its DrawerCtl, which has to do what the real one does.
+// Nothing on the desktop. Placed as a popout, it is the quick view: the todo drawer's
+// content through a stand-in for its DrawerCtl, which has to do what the real one does.
 Item {
     id: top
     width: 440; height: 560

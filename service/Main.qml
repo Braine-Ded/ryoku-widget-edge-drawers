@@ -11,13 +11,14 @@ import "settings.js" as Settings
 import "layout.js" as Layout
 
 // The plugin's logic: every drawer's settings and state, and the layout of each
-// screen edge. Ryoku's frame-popout host cannot keep an edge popout open under
-// the pointer, so the drawers are drawn here, once per shell (the first service
-// instance to load wins; see leader.js), on every screen.
+// screen edge. None of Ryoku's own places for a plugin can hold a drawer, so they
+// are drawn here, once per shell (the first service instance to load wins; see
+// leader.js), on every screen. The plugin is placed on the desktop only so that
+// Ryoku loads this at login (content/Widget.qml).
 //
 // Settings live in plugins.json like every plugin's: the layout of the four
 // edges (layout.js, ADR-0004), edited in the Arrange view; what every drawer
-// shares (its strip, how it opens and closes), edited in Ryoku Hub > Add-ons;
+// shares (its strip, how it opens and closes), edited in Ryoku Settings;
 // and each drawer's own settings, one object under its id, edited in the
 // drawer.
 Item {
@@ -100,8 +101,8 @@ Item {
             tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 })
         }
     })
-    // Not every Ryoku host hands over later changes: the centred one gives its
-    // copy once. So the stored settings are read here too (`placement`).
+    // Not every Ryoku host hands over later changes: a popout gets its copy
+    // once. So the stored settings are read here too (`placement`).
     readonly property var handed: (svc.pluginApi && svc.pluginApi.pluginSettings) ? svc.pluginApi.pluginSettings : ({})
     onHandedChanged: if (svc.isLeader) placement.ask()
     property var read: null
@@ -240,9 +241,9 @@ Item {
     Process { id: hub; command: ["ryoku-shell", "hub", "open", "addons"] }
 
     // ── what Ryoku has stored for the plugin ──
-    // Its settings, and where the quick view is. Ryoku shows a placement map
-    // for every popout plugin, but here only the quick view would move, onto a
-    // hover zone of its own. It belongs in the centre, so it is put back there.
+    // Its settings, and where it is placed. When a user has placed it as a
+    // popout, that is the quick view, and Ryoku's placement map could move it
+    // onto a hover zone of its own. It belongs in the centre, so it is put back.
     //
     // Only the Hub changes these from outside, so they are asked for while its
     // window is in front, and once more when it no longer is.

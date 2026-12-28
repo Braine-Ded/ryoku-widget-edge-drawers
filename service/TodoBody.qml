@@ -1,8 +1,8 @@
 import QtQuick
 import "notes.js" as Notes
 
-// The todo drawer's content. The edge drawer (Drawer.qml) and the centred quick
-// view both show it.
+// The todo drawer's content. The edge drawer (Drawer.qml) shows it, and so does the
+// quick view, if the plugin is placed as a popout (content/Widget.qml).
 DrawerBody {
     id: body
 

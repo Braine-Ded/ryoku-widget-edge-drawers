@@ -138,7 +138,7 @@ Item {
         }
 
         // ── settings changed in the Hub ──
-        // Ryoku's centred host hands the settings over once, at the start, and
+        // Ryoku's popout host hands the settings over once, at the start, and
         // never again, so its copy stays as it was in all of these.
         function hubWrites(settings) {
             Fake.output["bash"] = JSON.stringify([{ id: "edge-drawers", placement: { settings: settings, framePopout: { edge: "center" } } }]);
@@ -180,7 +180,7 @@ Item {
             compare(saved(), [{ todo: { width: 400 } }]);
         }
 
-        // ── the quick view ──
+        // ── the quick view, when placed as a popout ──
         function placed(edge) {
             Fake.output["bash"] = JSON.stringify([{ id: "edge-drawers", placement: { framePopout: { edge: edge } } }]);
         }
