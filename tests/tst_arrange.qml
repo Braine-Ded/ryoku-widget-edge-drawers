@@ -458,7 +458,7 @@ Item {
             verify(words() <= 45, words() + " words: " + said(findChild(win.contentItem, "card")));
             verify(!findChild(win.contentItem, "anchor-start").visible);
             const at = middle("more"), done = middle("done"), before = words();
-            click("more"); verify(words() > before); verify(findChild(win.contentItem, "anchor-start").visible);
+            click("more"); verify(words() > before); verify(said(findChild(win.contentItem, "card")).indexOf("Anchor") >= 0); verify(findChild(win.contentItem, "anchor-start").visible);
             // both buttons stay under the pointer
             compare(middle("more").y, at.y); compare(middle("done").y, done.y);
             click("more"); compare(words(), before);

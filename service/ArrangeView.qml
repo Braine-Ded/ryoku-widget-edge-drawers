@@ -287,8 +287,8 @@ PanelWindow {
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     rightPadding: 6
-                    text: view.selected.edge === "" ? "Click a drawer on an edge to choose which way it grows."
-                        : "Drawers on the " + view.selected.edge + " edge grow"
+                    text: view.selected.edge === "" ? "Anchor: click a drawer on an edge to choose which way it grows."
+                        : "Anchor: drawers on the " + view.selected.edge + " edge grow"
                 }
                 Repeater {
                     model: Layout.ANCHORS
@@ -310,7 +310,7 @@ PanelWindow {
                 rowSpacing: 6
                 Repeater {
                     model: [["Tab", "select the next"], ["Arrows", "move (Ctrl: 1 px)"], ["Shift + arrows", "swap places"], ["Alt + arrows", "send to an edge"],
-                        ["+  \u2212", "resize"], ["X", "turn off"], ["A", "grow another way"], ["Enter", "done"]]
+                        ["+  \u2212", "resize"], ["X", "turn off"], ["A", "change the anchor"], ["Enter", "done"]]
                     delegate: Hint {}
                 }
             }
