@@ -22,14 +22,16 @@ Item {
     FakeDrawer { id: drawerA; drawerId: "a" }
     FakeDrawer { id: drawerB; drawerId: "b" }
     FakeDrawer { id: drawerC; drawerId: "c" }
+    FakeDrawer { id: drawerD; drawerId: "d" }
+    FakeDrawer { id: drawerE; drawerId: "e" }
     QtObject {
         id: fakeSvc
         property var layout
         readonly property var cfg: ({ shared: { stripStyle: "tab" } })
         property var sizes: ({ side: 100, flat: 200 })
-        readonly property var drawers: [drawerA, drawerB, drawerC]
+        property var drawers: [drawerA, drawerB, drawerC]
         function drawer(id) { return fakeSvc.drawers.find(d => d.drawerId === id); }
-        function setLayout(l) { fakeSvc.layout = Layout.normalize(l, ["a", "b", "c"]); }
+        function setLayout(l) { fakeSvc.layout = Layout.normalize(l, fakeSvc.drawers.map(d => d.drawerId)); }
         function size(edge, id) { return fakeSvc.drawer(id).own || (Layout.vertical(edge) ? fakeSvc.sizes.side : fakeSvc.sizes.flat); }
         function segmentsOn(edge, length) {
             const e = fakeSvc.layout[edge];
@@ -413,23 +415,56 @@ Item {
             compare(fakeSvc.ended, 0); compare(at("right"), "a400 c800");
         }
         function test_the_anchor_can_be_clicked() {
-            start(three); mouseClick(win.contentItem, 1890, 650);
+            start(three); mouseClick(win.contentItem, 1890, 650); click("more");
             for (const a of ["start", "center", "end"]) { click("anchor-" + a); compare(fakeSvc.layout.right.anchor, a); }
             compare(fakeSvc.ended, 0);
         }
         function test_the_anchor_is_that_of_the_selected_edge() {
             start({ right: edge("end", ["a"], [24, 24]), top: edge("end", ["b"], [24, 24]) });
-            const b = rect("b"); mouseClick(win.contentItem, b[0] + 100, b[1] + 20);
+            const b = rect("b"); mouseClick(win.contentItem, b[0] + 100, b[1] + 20); click("more");
             click("anchor-center"); compare(fakeSvc.layout.top.anchor, "center"); compare(fakeSvc.layout.right.anchor, "end");
         }
         // a drawer that is off has no edge; the card keeps its size, so Done stays put
         function test_a_drawer_that_is_off_has_no_anchor() {
-            start({ right: edge("end", ["a"], [24, 24]) }); mouseClick(win.contentItem, 1890, rect("a")[1] + 50);
+            start({ right: edge("end", ["a"], [24, 24]) }); mouseClick(win.contentItem, 1890, rect("a")[1] + 50); click("more");
             const was = middle("done"), r = rect("b"); mouseClick(win.contentItem, r[0] + 20, r[1] + 10);
             verify(!findChild(win.contentItem, "anchor-start").visible); compare(middle("done").y, was.y);
         }
+        // every text that can be seen on the card
+        function said(item) {
+            if (!item.visible) return "";
+            let out = typeof item.text === "string" ? item.text + "\n" : "";
+            for (const c of item.children) out += said(c);
+            return out;
+        }
+        function test_the_card_says_little_until_asked() {
+            start(three);
+            const words = () => said(findChild(win.contentItem, "card")).split(/\s+/).filter(w => w).length;
+            verify(words() <= 30, words() + " words: " + said(findChild(win.contentItem, "card")));
+            verify(!findChild(win.contentItem, "anchor-start").visible);
+            const at = middle("more"), done = middle("done"), before = words();
+            click("more"); verify(words() > before); verify(findChild(win.contentItem, "anchor-start").visible);
+            // both buttons stay under the pointer
+            compare(middle("more").y, at.y); compare(middle("done").y, done.y);
+            click("more"); compare(words(), before);
+        }
+        function test_the_ends_are_named_as_they_lie() {
+            start({ right: edge("end", ["a"], [24, 24]), top: edge("end", ["b"], [24, 24]) }); click("more");
+            const names = () => ["start", "center", "end"].map(a => findChild(win.contentItem, "anchor-" + a).text).join(" ");
+            let r = rect("a"); mouseClick(win.contentItem, r[0] + 20, r[1] + 50); compare(names(), "Top Middle Bottom");
+            r = rect("b"); mouseClick(win.contentItem, r[0] + 100, r[1] + 20); compare(names(), "Left Middle Right");
+        }
+        function test_every_drawer_that_is_off_fits_on_the_card() {
+            fakeSvc.drawers = [drawerA, drawerB, drawerC, drawerD, drawerE];
+            start({}); const c = findChild(win.contentItem, "card");
+            for (const id of ["a", "b", "c", "d", "e"]) {
+                const r = rect(id);
+                verify(r[0] >= c.x && r[0] + r[2] <= c.x + c.width && r[1] >= c.y && r[1] + r[3] <= c.y + c.height, id);
+            }
+            fakeSvc.drawers = [drawerA, drawerB, drawerC];
+        }
         function test_the_keys_work_after_a_click() {
-            start(three); click("anchor-center"); keyClick(Qt.Key_A); compare(fakeSvc.layout.right.anchor, "end");
+            start(three); click("more"); click("anchor-center"); keyClick(Qt.Key_A); compare(fakeSvc.layout.right.anchor, "end");
             keyClick(Qt.Key_Return); compare(fakeSvc.ended, 1);
         }
 

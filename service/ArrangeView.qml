@@ -67,13 +67,6 @@ PanelWindow {
         if (!view.stretch(id, side, by, now)) view.stretch(id, -side, by, now);
     }
 
-    // where the selected drawer is held, if that is not its edge's anchor
-    function heldNote(s) {
-        const e = view.layout[s.edge], end = Layout.holdsTo(e, s.id);
-        if (end === e.anchor) return "";
-        return "; held at the " + (Layout.vertical(s.edge) ? (end === "start" ? "top" : "bottom") : (end === "start" ? "left" : "right"));
-    }
-
     // ── selection ──
     // every stop in Tab order: each edge's separators and drawers from its
     // start, then the drawers that are off. Kept by key: "d:<id>", "s:<edge>:<k>".
@@ -276,9 +269,9 @@ PanelWindow {
                     border.color: view.selected.key === sep.key ? Theme.accent : Theme.hair
                     Label {
                         anchors.centerIn: parent
-                        visible: sep.span.len > 40
+                        visible: sep.span.len > 40 && !sep.fills && view.selected.key === sep.key
                         rotation: Layout.vertical(sep.edge) ? -90 : 0
-                        text: sep.fills ? "fills" : Math.round(view.layout[sep.edge].separators[sep.index] || 0) + " px"
+                        text: Math.round(view.layout[sep.edge].separators[sep.index] || 0) + " px"
                         color: Theme.dim
                     }
                     TapHandler { onTapped: view.selKey = sep.key }
@@ -295,12 +288,23 @@ PanelWindow {
         }
     }
 
-    // ── the middle: the drawers that are off, and the keys ──
+    // ── the middle: the drawers that are off; the rest is under More ──
+    property bool more: false
+    // an edge's ends as they lie on the screen
+    function endName(edge, anchor) {
+        const i = Layout.ANCHORS.indexOf(anchor);
+        return (Layout.vertical(edge) ? ["Top", "Middle", "Bottom"] : ["Left", "Middle", "Right"])[i];
+    }
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: 520
-        height: help.implicitHeight + 40 + tray.height
+        objectName: "card"
+        // More opens downward, so what is above it stays under the pointer
+        readonly property real least: 148
+        x: Math.round((view.width - card.width) / 2)
+        y: Math.round((view.height - card.least) / 2)
+        // room for every drawer to be off
+        width: Math.max(520, 40 + view.svc.drawers.length * (Drag.CHIP.w + 12) - 12)
+        height: card.least + (view.more ? extra.implicitHeight + 20 : 0)
         color: "transparent"
         Plate { anchors.fill: parent; style: view.style; part: "panel" }
         readonly property bool wanted: view.drag !== null && view.drag.target === ""
@@ -312,64 +316,67 @@ PanelWindow {
             border.width: 2
             border.color: Theme.accent
         }
+        Label { x: 20; y: 20; text: "Arrange drawers"; font.pixelSize: 16; font.weight: Font.Bold }
+        Row {
+            anchors { top: parent.top; right: parent.right; margins: 16 }
+            spacing: 8
+            Choice { objectName: "more"; width: 64; height: 30; text: view.more ? "Less" : "More"; onClicked: view.more = !view.more }
+            Choice { objectName: "done"; width: 84; height: 30; part: "button"; text: "Done"; onClicked: view.svc.endArrange() }
+        }
+        Label { x: 20; y: 54; color: Theme.dim; text: "Drag a drawer to move it, or its ends to resize it." + (view.offIds.length > 0 ? " These are off:" : "") }
+        Label { x: 20; y: 108; visible: view.offIds.length === 0; color: Theme.dim; text: "Drop a drawer here to turn it off." }
+
         Column {
-            id: help
-            x: 20; y: 20
+            id: extra
+            visible: view.more
+            x: 20; y: card.least
             width: card.width - 40
-            spacing: 6
-            Label { text: "Arrange drawers"; font.pixelSize: 16; font.weight: Font.Bold }
-            Label {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                color: Theme.dim
-                text: {
-                    const s = view.selected;
-                    if (!s) return "";
-                    if (s.kind === "separator") return "Separator on the " + s.edge + " edge" + (view.stretches(s.edge, s.k) ? ": fills what is left (anchor " + view.layout[s.edge].anchor + ")" : "");
-                    const d = view.svc.drawer(s.id), strip = s.edge ? view.segs[s.edge][s.id] : null;
-                    return d.label + (s.edge ? " on the " + s.edge + " edge, anchor " + view.layout[s.edge].anchor + view.heldNote(s) : ": off")
-                        + (strip ? "; " + Math.round(strip.len) + " px long" : "");
-                }
-            }
-            // the anchor of that edge. Its place stays when there is none, so the card
-            // does not move under the pointer
+            spacing: 10
+            Rectangle { width: parent.width; height: 1; color: Theme.hair }
+            // the anchor of the selected edge
             Row {
                 spacing: 6
                 height: 26
-                Label { visible: view.selected.edge !== ""; anchors.verticalCenter: parent.verticalCenter; text: "Anchor of the " + view.selected.edge + " edge"; rightPadding: 6 }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    rightPadding: 6
+                    text: view.selected.edge === "" ? "Click a drawer on an edge to see its options."
+                        : "If a drawer on the " + view.selected.edge + " edge changes size, keep this end still:"
+                }
                 Repeater {
                     model: Layout.ANCHORS
                     delegate: Choice {
                         required property string modelData
                         objectName: "anchor-" + modelData
                         visible: view.selected.edge !== ""
-                        text: modelData
+                        text: view.endName(view.selected.edge, modelData)
                         chosen: visible && view.layout[view.selected.edge].anchor === modelData
                         onClicked: view.apply(Layout.setAnchor(view.layout, view.selected.edge, modelData, view.fit))
                     }
                 }
             }
-            Item { width: 1; height: 4 }
-            Label { width: parent.width; wrapMode: Text.WordWrap; text: "Tab  next      Arrows along the edge  move a drawer or resize a separator (Ctrl: 1 px)" }
-            Label { width: parent.width; wrapMode: Text.WordWrap; text: "Shift+Arrow  swap with a neighbour      Alt+Arrow  send to that edge" }
-            Label { width: parent.width; wrapMode: Text.WordWrap; text: "A  anchor: start, center, end      X or Delete  turn off      + / -  longer or shorter      Enter or Esc  done" }
-            Label { width: parent.width; wrapMode: Text.WordWrap; color: Theme.dim; text: "Mouse: drag a drawer along its edge, or pull it off and drop it anywhere: it goes to the closest edge, or off if dropped here. Esc puts it back. Drag a separator, or either end of a drawer, to resize it. Click either one to choose its edge's anchor above. A drawer opens at its full size from the middle of its strip." }
+            Rectangle { width: parent.width; height: 1; color: Theme.hair }
+            Grid {
+                columns: 2
+                columnSpacing: 24
+                rowSpacing: 6
+                Repeater {
+                    model: [["Tab", "select the next"], ["Arrows", "move (Ctrl: 1 px)"], ["Shift + arrows", "swap places"], ["Alt + arrows", "send to an edge"],
+                        ["+  \u2212", "resize"], ["X", "turn off"], ["A", "keep another end still"], ["Enter", "done"]]
+                    delegate: Row {
+                        id: hint
+                        required property var modelData
+                        Label { width: 100; text: hint.modelData[0] }
+                        Label { width: 130; color: Theme.dim; text: hint.modelData[1] }
+                    }
+                }
+            }
         }
-        // in the corner, clear of the drawers that are off
-        Choice {
-            objectName: "done"
-            anchors { top: parent.top; right: parent.right; margins: 16 }
-            width: 84; height: 30
-            part: "button"
-            text: "Done"
-            onClicked: view.svc.endArrange()
-        }
-        Item { id: tray; anchors.bottom: parent.bottom; width: parent.width; height: view.offIds.length > 0 ? 64 : 0 }
     }
 
     // where a drawer that is off lies in the tray
     function trayRect(id) {
-        return { x: card.x + 20 + view.offIds.indexOf(id) * 132, y: card.y + card.height - 52, w: Drag.CHIP.w, h: Drag.CHIP.h };
+        return { x: card.x + 20 + view.offIds.indexOf(id) * (Drag.CHIP.w + 12), y: card.y + card.least - 52, w: Drag.CHIP.w, h: Drag.CHIP.h };
     }
 
     // where the dragged drawer lands
