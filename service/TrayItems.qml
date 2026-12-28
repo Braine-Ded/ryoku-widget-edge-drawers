@@ -16,9 +16,9 @@ Item {
     // ── the apps ──
     // each app's icon when it last wanted nothing; only ever changed in place,
     // so nothing is worked out again because of it
-    readonly property var usual: ({})
+    readonly property var usual: Object.create(null)
     readonly property var entries: {
-        const seen = {};
+        const seen = Object.create(null);    // an app may call itself "__proto__", which can't be set on a plain {}
         return Tray.sorted(SystemTray.items.values.map(item => {
             const name = Tray.name(item), identity = Tray.identity(item);
             const n = seen[identity] = (seen[identity] || 0) + 1;
@@ -94,7 +94,7 @@ Item {
         function look(names) { finder.asked = names; finder.command = ["ryoku-shell", "icons"].concat(names); finder.running = true; }
         stdout: StdioCollector {
             onStreamFinished: {
-                // an app may call its icon "__proto__", which can't be set on a plain {}
+                // no plain {}, for names such as "__proto__"
                 const lines = this.text.split("\n"), next = Object.assign(Object.create(null), tray.found);
                 finder.asked.forEach((n, i) => next[n] = lines[i] || "");
                 if (JSON.stringify(next) !== JSON.stringify(tray.found)) tray.found = next;

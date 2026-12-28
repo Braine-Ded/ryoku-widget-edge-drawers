@@ -222,6 +222,13 @@ Item {
             Fake.finishAll(); wait(5);
             compare(names(), ["Bad", "Good"]); compare(tray.entries.map(e => e.icon), [[], ["file:///t/mail.svg"]]);
         }
+        // nor does what an app calls itself, which is its own choice too
+        function test_an_odd_id_costs_no_app_its_place() {
+            const ids = ["__proto__", "constructor", "good", "toString"];
+            put(ids.map(id => item({ id: id, title: id })));
+            compare(tray.entries.map(e => e.key).sort(), ids.slice().sort());
+            verify(tray.setHidden("__proto__", true)); compare(tray.shown.length, 3);
+        }
         // `ryoku-shell icons` as it answers: a line for each name, blank for one it does not know
         function answer(theme) {
             Object.defineProperty(Fake.output, "ryoku-shell", { configurable: true, get: () =>
