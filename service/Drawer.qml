@@ -34,7 +34,7 @@ PanelWindow {
     Component.onCompleted: {
         win.reveal = win.shown ? 1 : 0;
         win.animate = true;
-        if (win.shown) rebuiltTimer.start();
+        if (win.shown) { rebuiltTimer.start(); opening.restart(); }
     }
 
     // ── which edge ──
@@ -62,7 +62,7 @@ PanelWindow {
     readonly property bool forward: (win.shown || win.reveal > 0.001) && !win.ctl.covered && (win.ctl.mode !== "pinned" || win.ctl.covers)
     WlrLayershell.layer: win.forward ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.namespace: "edge-drawers-" + win.ctl.drawerId
-    WlrLayershell.keyboardFocus: !win.shown ? WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: !win.shown || win.letGo ? WlrKeyboardFocus.None
         : (win.ctl.mode === "key" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
 
     mask: Region {
@@ -154,7 +154,7 @@ PanelWindow {
         onClicked: win.svc.closeInUse("")
     }
     onShownChanged: {
-        if (win.shown) win.opened = body.item ? win.along : 0;
+        if (win.shown) { win.opened = body.item ? win.along : 0; opening.restart(); }
         win.reveal = win.shown ? 1 : 0;
         if (win.shown && win.ctl.mode === "key") focusTimer.restart();
         if (!win.shown) closeTimer.stop();
@@ -180,6 +180,30 @@ PanelWindow {
         onTriggered: if (!win.pointerIn && win.cfg.closeOnLeave) closeTimer.restart()
     }
     Timer { id: focusTimer; interval: 80; onTriggered: if (body.item) body.item.focusInput() }
+
+    // ── the keyboard ──
+    // Hyprland gives it to nobody when another window that held it, like the Arrange
+    // view or a launcher, closes just as this one opens. So a drawer opened by a key that
+    // did not get it lets go and asks again; only while it opens, since later
+    // it may be another window's by right.
+    property bool letGo: false
+    readonly property bool deaf: win.shown && win.ctl.mode === "key" && !scope.Window.active
+    Timer { id: opening; interval: 1200 }
+    Timer { interval: 150; running: win.deaf && opening.running && !win.letGo; onTriggered: { win.letGo = true; askAgain.start(); } }
+    Timer { id: askAgain; interval: 50; onTriggered: win.letGo = false }
+    // Inside the window something on the page has it, never just what is around the
+    // page: a click beside the field gives it to the window alone, and a name that was being
+    // changed takes it along when it goes.
+    readonly property bool astray: win.shown && scope.Window.active && body.item !== null
+        && win.isAround(scope.Window.activeFocusItem)
+    // a list too, when what was in one of its rows is gone: a page whose list has the
+    // keyboard by right gives it back to the list
+    function isAround(item) {
+        return [null, win.contentItem, scope, body, body.item, body.item.view || null].indexOf(item) >= 0
+            || item instanceof ListView || item instanceof Loader;
+    }
+    onAstrayChanged: if (win.astray) Qt.callLater(win.settle)
+    function settle() { if (win.astray) body.item.focusInput(); }
 
     // edge hot zone; keeps its size while open, so a pointer resting on it
     // neither loses the drawer nor triggers it again
@@ -236,6 +260,7 @@ PanelWindow {
         Plate { anchors.fill: parent; style: win.cfg.stripStyle; part: "panel"; cover: win.cfg.opacity / 100 }
         HoverHandler { id: panelHover }
         FocusScope {
+            id: scope
             anchors.fill: parent
             anchors.margins: win.pad
             focus: true

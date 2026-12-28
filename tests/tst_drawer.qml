@@ -53,14 +53,19 @@ Item {
         property bool covers: false
         property int fronts: 0
         function toFront() { fronts++; }
+        property string typed: ""
         property Component body: Component {
-            Item {
+            FocusScope {
+                id: page
                 property bool live: false
                 property bool busy: false
                 property real restHeight: 172
                 property real maxHeight: 172
                 implicitHeight: 172
-                function focusInput() {}
+                function focusInput() { input.forceActiveFocus(); }
+                TextInput { id: input; objectName: "input"; y: 80; width: 50; height: 20; onTextEdited: fakeCtl.typed = text }
+                // a row with a name being changed, which goes away with it
+                Loader { id: row; objectName: "row"; active: false; sourceComponent: Component { TextInput { Component.onCompleted: forceActiveFocus() } } }
                 // keeps presses to itself, as buttons and fields do
                 MouseArea { width: parent.width; height: 60; hoverEnabled: true }
             }
@@ -81,6 +86,8 @@ Item {
     }
     Component { id: drawer; Drawer { ctl: fakeCtl; svc: fakeSvc; modelData: ({ name: "TEST-1", width: 1000, height: 1000 }) } }
 
+    Component { id: holder; Window { width: 50; height: 50; visible: true } }
+
     TestCase {
         name: "Drawer"
         when: windowShown
@@ -96,6 +103,36 @@ Item {
             mouseMove(win.contentItem, win.width / 2, win.height / 2);
         }
         function cleanup() { fakeSvc.rims = {}; fakeSvc.reserved = null; fakeSvc.places = { todo: top.segment }; fakeCtl.covered = fakeCtl.covers = false; fakeCtl.fronts = 0; if (win) win.destroy(); win = null; }
+
+        // ── the keyboard ──
+        // here the window that takes clicks elsewhere gets activated too, unlike on a desktop
+        function activate() { win.requestActivate(); wait(150); }
+        // opened by hovering, the drawer gets the keyboard with a click, wherever that is
+        function test_a_click_beside_the_field_still_types_in_it() {
+            start("right", {}); fakeCtl.typed = ""; win.requestActivate(); fakeCtl.open("TEST-1", "hover"); wait(300);
+            click("right", 450, 150); activate(); keyClick("x"); compare(fakeCtl.typed, "x");
+        }
+        function test_the_field_has_the_keyboard_after_what_had_it_is_gone() {
+            start("right", {}); fakeCtl.typed = ""; win.requestActivate(); fakeCtl.open("TEST-1", "key"); wait(300);
+            const row = findChild(win.contentItem, "row"); row.active = true; activate(); compare(findChild(win.contentItem, "input").activeFocus, false);
+            row.active = false; wait(150); keyClick("y"); compare(fakeCtl.typed, "y");
+        }
+        // Hyprland can leave it with nobody when the window that had it closes
+        function test_a_drawer_that_did_not_get_the_keyboard_asks_again() {
+            start("right", {}); const other = holder.createObject(null); other.requestActivate(); wait(100);
+            let asked = 0, was = false;
+            fakeCtl.open("TEST-1", "key"); other.requestActivate();
+            for (let i = 0; i < 80; i++) { other.requestActivate(); wait(10); if (win.letGo && !was) asked++; was = win.letGo; }
+            verify(asked > 0); wait(1200); asked = 0; was = win.letGo;
+            for (let i = 0; i < 40; i++) { wait(10); if (win.letGo) asked++; }
+            compare(asked, 0);                    // later it may be another window's by right
+            activate(); compare(win.letGo, false); other.destroy();
+        }
+        function test_a_drawer_rebuilt_while_open_can_be_typed_in() {
+            start("right", {}); fakeCtl.typed = ""; fakeCtl.open("TEST-1", "key"); wait(300);
+            win.destroy(); wait(0); win = drawer.createObject(null); waitForRendering(win.contentItem); win.requestActivate(); wait(300);
+            keyClick("z"); compare(fakeCtl.typed, "z");
+        }
 
         // the point `along` the edge, `off` px in from it
         function at(edge, along, off) {
