@@ -90,6 +90,8 @@ FocusScope {
         menu.open([{ name: "Rename", run: () => root.rename(e) }]
             .concat(categories.menuRows(n ? root.store.categoryOf(n) : root.store.categoryAt(e.path), name => root.store.place(e, name))), at.x, at.y);
     }
+    // a question of the tabs, just under the one it is about
+    function askTab(rows, tab) { const p = tab.mapToItem(root, 0, tab.height + 4); menu.open(rows, p.x, p.y); }
     // the note the keys are about: the one marked in the list, or the one shown
     function chosen() {
         if (root.page === "list") return { e: listView.current, item: listView.currentItem };
@@ -160,7 +162,9 @@ FocusScope {
         anchors.topMargin: categories.shown ? 6 : 0
         cfg: root.cfg
         store: root.store
+        kind: "notes"
         onFinished: root.refocus()
+        onAsked: (rows, tab) => root.askTab(rows, tab)
     }
 
     // ── tabs ──

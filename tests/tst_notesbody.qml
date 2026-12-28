@@ -174,6 +174,14 @@ Item {
             type("yy"); ctrl(Qt.Key_Tab); type("p"); compare(store.note.text, "one\ntwo");
         }
         // ── names and categories ──
+        function test_deleting_a_category_keeps_its_notes() {
+            store.addCategory("Work"); store.showCategory("Work"); wait(20); body.focusInput(); type("report"); ctrl(Qt.Key_S); wait(20);
+            mouseMove(findChild(body, "category-Work"), 10, 10); wait(20); const x = findChild(body, "drop-Work");
+            mouseClick(x); mouseClick(x); wait(20); compare(store.categories, ["Work"]);
+            mouseMove(findChild(body, "category-Work"), 12, 10); wait(20); mouseClick(x); wait(20);
+            mouseClick(findChild(body, "pick-Delete category")); wait(20);
+            compare(store.categories, []); compare(disk.disk["/s/notes/report.md"], "report");
+        }
         function part(name) { const p = findChild(body, name); verify(p, name); return p; }
         function test_double_click_or_F2_names_a_note() {
             type("milk"); mouseDoubleClickSequence(part("tab-" + store.current), 20, 10); wait(20); verify(body.busy);

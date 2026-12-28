@@ -111,9 +111,28 @@ Item {
             make("Work"); show(); const tab = part("category-Work"); mouseDoubleClickSequence(tab, 20, 10); wait(20);
             keyClick(Qt.Key_A, Qt.ControlModifier); type("Office"); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Office"]);
         }
-        function test_the_cross_asks_first() {
-            make("Work"); show(); const tab = part("category-Work"); mouseMove(tab, 10, 10); wait(20);
-            mouseClick(part("drop-Work")); compare(store.categories, ["Work"]); mouseClick(part("drop-Work")); compare(store.categories, []);
+        // a stray click, or two, must not be the end of it
+        function cross(name) { mouseMove(part("category-" + name), 10, 10); wait(20); return part("drop-" + name); }
+        function test_the_cross_asks_away_from_the_pointer() {
+            make("Work"); store.place("1", "Work"); show(); const x = cross("Work");
+            mouseClick(x); wait(20);
+            verify(Math.abs(part("menu").mapToItem(stage, 0, 0).x - part("category-Work").mapToItem(stage, 0, 0).x) < 10);
+            compare(store.categories, ["Work"]); verify(part("menu").visible); verify(body.busy);
+            verify(part("menu").mapToItem(stage, 0, 0).y > x.mapToItem(stage, 0, x.height).y);
+            mouseClick(part("pick-Delete category")); wait(20);
+            compare(store.categories, []); compare(texts(), ["old"]);
+            type("y"); keyClick(Qt.Key_Return); compare(store.items.length, 2);         // the keyboard is back
+        }
+        function test_not_deleting_after_all_data() { return ["double click", "escape", "enter", "beside it", "keep it"].map(how => ({ tag: how })); }
+        function test_not_deleting_after_all(row) {
+            make("Work"); show(); const x = cross("Work");
+            mouseClick(x); if (row.tag !== "double click") wait(20);
+            if (row.tag === "double click") mouseClick(x);
+            else if (row.tag === "escape") keyClick(Qt.Key_Escape);
+            else if (row.tag === "enter") keyClick(Qt.Key_Return);
+            else if (row.tag === "beside it") mouseClick(body, 5, body.height - 5);
+            else mouseClick(part("pick-Keep it"));
+            wait(20); compare(store.categories, ["Work"]); compare(part("menu").visible, false);
         }
         function test_dragging_reorders() {
             make("Aa", "Bb", "Cc"); show(); const a = part("category-Aa"), c = part("category-Cc");

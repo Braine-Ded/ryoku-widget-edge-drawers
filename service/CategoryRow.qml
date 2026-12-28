@@ -12,7 +12,9 @@ Item {
 
     required property var cfg
     required property var store
+    required property string kind        // what is in them, such as "tasks"
     signal finished()
+    signal asked(var rows, Item tab)     // a question for the drawer's menu, about this tab
 
     readonly property real fs: root.cfg.fontSize
     readonly property var names: root.store ? root.store.categories : []
@@ -22,7 +24,6 @@ Item {
     property var then: null              // once the new one is there
     property string renaming: ""
     property string problem: ""
-    property string armed: ""            // asked to go once
     width: parent ? parent.width : 0
     height: root.shown ? Math.round(root.fs * 2.5) : 0
     visible: root.shown
@@ -53,13 +54,12 @@ Item {
         root.problem = "";
         root.finished();
     }
-    // the first press only asks
-    function drop(name) {
-        if (root.armed !== name) { root.armed = name; disarm.restart(); return; }
-        root.armed = "";
-        root.store.dropCategory(name);
+    // Asked in the menu, which opens under the tab: a second click in the same place
+    // is beside it, and closes it. Enter at once keeps the category.
+    function dropRows(name) {
+        return [{ heading: "Delete \"" + name + "\"?" }, { heading: "Its " + root.kind + " stay, under All" },
+            { name: "Keep it", run: () => {} }, { name: "Delete category", run: () => root.store.dropCategory(name) }];
     }
-    Timer { id: disarm; interval: 2500; onTriggered: root.armed = "" }
 
     // Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
     function handleKey(event) {
@@ -147,11 +147,10 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
-            visible: tab.name !== "" && !tab.editing && (hover.hovered || on)
+            visible: tab.name !== "" && !tab.editing && hover.hovered
             fs: root.fs - 4
-            on: root.armed === tab.name && tab.name !== ""
-            text: on ? "delete" : "close"
-            onClicked: root.drop(tab.name)
+            text: "close"
+            onClicked: root.asked(root.dropRows(tab.name), tab)
         }
     }
 
@@ -230,7 +229,7 @@ Item {
         visible: text !== ""
         cfg: root.cfg
         fs: root.fs - 2
-        text: root.problem || (root.armed ? "Again to delete it" : "")
+        text: root.problem
         color: Theme.accent
     }
 }

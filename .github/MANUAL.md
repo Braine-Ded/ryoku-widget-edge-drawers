@@ -32,7 +32,8 @@ of tabs. The label button at the top makes the first one; until then there is no
 - Right click a task or a note, or press Ctrl+M, to move it to a category or to a
   new one.
 - Double-click a category to rename it, drag it to change the order, and click its
-  cross twice to delete it. That deletes no task or note: they are still under All.
+  cross to delete it, which asks first. That deletes no task or note: they are
+  still under All.
 
   | Key | Does |
   | --- | --- |

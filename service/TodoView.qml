@@ -32,6 +32,9 @@ Item {
         menu.open(categories.menuRows(task.category || "", name => root.todos.place(task.id, name)), p.x, p.y);
     }
 
+    // a question of the tabs, just under the one it is about
+    function askTab(rows, tab) { const p = tab.mapToItem(root, 0, tab.height + 4); menu.open(rows, p.x, p.y); }
+
     // ── selection ──
     // by id, so it stays on its task when the list changes elsewhere
     property string selectedId: ""
@@ -140,7 +143,9 @@ Item {
             id: categories
             cfg: root.cfg
             store: root.todos
+            kind: "tasks"
             onFinished: root.focusInput()
+            onAsked: (rows, tab) => root.askTab(rows, tab)
         }
 
         Notice {
