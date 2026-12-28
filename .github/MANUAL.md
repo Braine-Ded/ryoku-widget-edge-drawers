@@ -234,8 +234,8 @@ to that edge; A cycles the edge's anchor; X or Delete turns a drawer off;
 Enter or Escape saves and leaves.
 
 The mouse can do all of it too. **Done** on the card in the middle saves and
-leaves. **More** on it shows the keys, and which end of the selected drawer's edge
-stays still when a drawer there changes size (its anchor). Drag a drawer
+leaves. **More** on it shows the keys, and which way drawers on the selected
+drawer's edge grow: away from the edge's anchor. Drag a drawer
 along its edge: its neighbours step aside as it passes. Pull it away from the
 edge and it is in your hand; bring it to another edge and it clicks on there, or
 let go anywhere and it goes to the closest edge, where the outline is. Dropped on

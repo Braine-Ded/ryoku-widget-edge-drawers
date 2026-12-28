@@ -437,10 +437,11 @@ Item {
             for (const c of item.children) out += said(c);
             return out;
         }
-        function test_the_card_says_little_until_asked() {
+        function test_the_card_shows_the_mouse_and_More_the_rest() {
             start(three);
             const words = () => said(findChild(win.contentItem, "card")).split(/\s+/).filter(w => w).length;
-            verify(words() <= 30, words() + " words: " + said(findChild(win.contentItem, "card")));
+            for (const t of ["Drag a drawer", "Drag its ends", "Drag a gap", "Drop it here"]) verify(said(findChild(win.contentItem, "card")).indexOf(t) >= 0, t);
+            verify(words() <= 45, words() + " words: " + said(findChild(win.contentItem, "card")));
             verify(!findChild(win.contentItem, "anchor-start").visible);
             const at = middle("more"), done = middle("done"), before = words();
             click("more"); verify(words() > before); verify(findChild(win.contentItem, "anchor-start").visible);
@@ -448,11 +449,25 @@ Item {
             compare(middle("more").y, at.y); compare(middle("done").y, done.y);
             click("more"); compare(words(), before);
         }
-        function test_the_ends_are_named_as_they_lie() {
+        // the choice says which way a drawer grows, and it does
+        function test_a_drawer_grows_the_way_chosen_data() {
+            return [{ tag: "start", a: 400 }, { tag: "center", a: 390 }, { tag: "end", a: 380 }];
+        }
+        function test_a_drawer_grows_the_way_chosen(data) {
+            start({ right: edge("end", ["a"], [24, 580]) }); compare(at("right"), "a400");
+            const r = rect("a"); mouseClick(win.contentItem, r[0] + 20, r[1] + 50);
+            click("more"); click("anchor-" + data.tag);
+            const was = fakeSvc.segmentsOn("right", 1080).a.pos;
+            fakeSvc.sizes = { side: 120, flat: 200 };
+            const now = fakeSvc.segmentsOn("right", 1080).a.pos;
+            fakeSvc.sizes = { side: 100, flat: 200 };
+            compare(Math.round(now - was), data.a - 400);
+        }
+        function test_the_ways_are_named_as_they_lie() {
             start({ right: edge("end", ["a"], [24, 24]), top: edge("end", ["b"], [24, 24]) }); click("more");
             const names = () => ["start", "center", "end"].map(a => findChild(win.contentItem, "anchor-" + a).text).join(" ");
-            let r = rect("a"); mouseClick(win.contentItem, r[0] + 20, r[1] + 50); compare(names(), "Top Middle Bottom");
-            r = rect("b"); mouseClick(win.contentItem, r[0] + 100, r[1] + 20); compare(names(), "Left Middle Right");
+            let r = rect("a"); mouseClick(win.contentItem, r[0] + 20, r[1] + 50); compare(names(), "Down Both ways Up");
+            r = rect("b"); mouseClick(win.contentItem, r[0] + 100, r[1] + 20); compare(names(), "Right Both ways Left");
         }
         function test_every_drawer_that_is_off_fits_on_the_card() {
             fakeSvc.drawers = [drawerA, drawerB, drawerC, drawerD, drawerE];

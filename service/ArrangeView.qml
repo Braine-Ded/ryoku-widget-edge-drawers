@@ -290,16 +290,16 @@ PanelWindow {
 
     // ── the middle: the drawers that are off; the rest is under More ──
     property bool more: false
-    // an edge's ends as they lie on the screen
-    function endName(edge, anchor) {
+    // which way drawers grow with that anchor: away from it
+    function growsTo(edge, anchor) {
         const i = Layout.ANCHORS.indexOf(anchor);
-        return (Layout.vertical(edge) ? ["Top", "Middle", "Bottom"] : ["Left", "Middle", "Right"])[i];
+        return (Layout.vertical(edge) ? ["Down", "Both ways", "Up"] : ["Right", "Both ways", "Left"])[i];
     }
     Rectangle {
         id: card
         objectName: "card"
         // More opens downward, so what is above it stays under the pointer
-        readonly property real least: 148
+        readonly property real least: 224
         x: Math.round((view.width - card.width) / 2)
         y: Math.round((view.height - card.least) / 2)
         // room for every drawer to be off
@@ -323,8 +323,22 @@ PanelWindow {
             Choice { objectName: "more"; width: 64; height: 30; text: view.more ? "Less" : "More"; onClicked: view.more = !view.more }
             Choice { objectName: "done"; width: 84; height: 30; part: "button"; text: "Done"; onClicked: view.svc.endArrange() }
         }
-        Label { x: 20; y: 54; color: Theme.dim; text: "Drag a drawer to move it, or its ends to resize it." + (view.offIds.length > 0 ? " These are off:" : "") }
-        Label { x: 20; y: 108; visible: view.offIds.length === 0; color: Theme.dim; text: "Drop a drawer here to turn it off." }
+        component Hint: Row {
+            id: hint
+            required property var modelData     // [what you do, what it does]
+            Label { width: 110; text: hint.modelData[0] }
+            Label { width: 150; color: Theme.dim; text: hint.modelData[1] }
+        }
+        Column {
+            x: 20; y: 56
+            spacing: 6
+            Repeater {
+                model: [["Drag a drawer", "move it, on its edge or to another"], ["Drag its ends", "make it longer or shorter"],
+                    ["Drag a gap", "change the space between drawers"], ["Drop it here", "turn it off" + (view.offIds.length > 0 ? "; drag it back out to turn it on" : "")]]
+                delegate: Hint {}
+            }
+        }
+        Label { x: 20; y: card.least - 42; visible: view.offIds.length === 0; color: Theme.dim; text: "No drawers are off." }
 
         Column {
             id: extra
@@ -340,8 +354,8 @@ PanelWindow {
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     rightPadding: 6
-                    text: view.selected.edge === "" ? "Click a drawer on an edge to see its options."
-                        : "If a drawer on the " + view.selected.edge + " edge changes size, keep this end still:"
+                    text: view.selected.edge === "" ? "Click a drawer on an edge to choose which way it grows."
+                        : "Drawers on the " + view.selected.edge + " edge grow"
                 }
                 Repeater {
                     model: Layout.ANCHORS
@@ -349,12 +363,13 @@ PanelWindow {
                         required property string modelData
                         objectName: "anchor-" + modelData
                         visible: view.selected.edge !== ""
-                        text: view.endName(view.selected.edge, modelData)
+                        text: view.growsTo(view.selected.edge, modelData)
                         chosen: visible && view.layout[view.selected.edge].anchor === modelData
                         onClicked: view.apply(Layout.setAnchor(view.layout, view.selected.edge, modelData, view.fit))
                     }
                 }
             }
+            Label { color: Theme.dim; text: "For example, when the tray gets a new icon." }
             Rectangle { width: parent.width; height: 1; color: Theme.hair }
             Grid {
                 columns: 2
@@ -362,13 +377,8 @@ PanelWindow {
                 rowSpacing: 6
                 Repeater {
                     model: [["Tab", "select the next"], ["Arrows", "move (Ctrl: 1 px)"], ["Shift + arrows", "swap places"], ["Alt + arrows", "send to an edge"],
-                        ["+  \u2212", "resize"], ["X", "turn off"], ["A", "keep another end still"], ["Enter", "done"]]
-                    delegate: Row {
-                        id: hint
-                        required property var modelData
-                        Label { width: 100; text: hint.modelData[0] }
-                        Label { width: 130; color: Theme.dim; text: hint.modelData[1] }
-                    }
+                        ["+  \u2212", "resize"], ["X", "turn off"], ["A", "grow another way"], ["Enter", "done"]]
+                    delegate: Hint {}
                 }
             }
         }
