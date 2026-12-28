@@ -123,16 +123,26 @@ Item {
             compare(store.categories, []); compare(texts(), ["old"]);
             type("y"); keyClick(Qt.Key_Return); compare(store.items.length, 2);         // the keyboard is back
         }
+        function test_deleting_the_tasks_too() {
+            make("Work", "Home"); store.showCategory("Work"); store.add("w2"); store.place("1", "Work"); store.showCategory("Home"); store.add("h"); store.showCategory("Work"); show();
+            mouseClick(cross("Work")); wait(20); mouseClick(part("pick-Delete category and its tasks")); wait(20);
+            compare(store.categories, ["Home"]); compare(store.items.map(t => t.text), ["h"]); compare(store.category, ""); compare(part("hint").text, "Ctrl+Z to undo");
+            keyClick(Qt.Key_Z, Qt.ControlModifier); wait(20);
+            compare(store.items.map(t => t.text).sort(), ["h", "old", "w2"]); compare(store.categories, ["Home"]); compare(texts().length, 3);
+        }
+        function test_an_empty_one_has_no_tasks_to_delete() {
+            make("Work"); show(); mouseClick(cross("Work")); wait(20); compare(findChild(body, "pick-Delete category and its tasks"), null);
+        }
         function test_not_deleting_after_all_data() { return ["double click", "escape", "enter", "beside it", "keep it"].map(how => ({ tag: how })); }
         function test_not_deleting_after_all(row) {
-            make("Work"); show(); const x = cross("Work");
+            make("Work"); store.place("1", "Work"); show(); const x = cross("Work");
             mouseClick(x); if (row.tag !== "double click") wait(20);
             if (row.tag === "double click") mouseClick(x);
             else if (row.tag === "escape") keyClick(Qt.Key_Escape);
             else if (row.tag === "enter") keyClick(Qt.Key_Return);
             else if (row.tag === "beside it") mouseClick(body, 5, body.height - 5);
             else mouseClick(part("pick-Keep it"));
-            wait(20); compare(store.categories, ["Work"]); compare(part("menu").visible, false);
+            wait(20); compare(store.categories, ["Work"]); compare(store.items.length, 1); compare(part("menu").visible, false);
         }
         function test_dragging_reorders() {
             make("Aa", "Bb", "Cc"); show(); const a = part("category-Aa"), c = part("category-Cc");

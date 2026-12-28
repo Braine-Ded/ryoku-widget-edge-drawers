@@ -14,6 +14,7 @@ Item {
     required property var store
     required property string kind        // what is in them, such as "tasks"
     signal finished()
+    signal emptied(bool ok)              // one was deleted with what was in it
     signal asked(var rows, Item tab)     // a question for the drawer's menu, about this tab
 
     readonly property real fs: root.cfg.fontSize
@@ -57,8 +58,10 @@ Item {
     // Asked in the menu, which opens under the tab: a second click in the same place
     // is beside it, and closes it. Enter at once keeps the category.
     function dropRows(name) {
-        return [{ heading: "Delete \"" + name + "\"?" }, { heading: "Its " + root.kind + " stay, under All" },
-            { name: "Keep it", run: () => {} }, { name: "Delete category", run: () => root.store.dropCategory(name) }];
+        const some = root.store.holds(name);
+        return [{ heading: "Delete \"" + name + "\"?" }, { heading: some ? "Its " + root.kind + " go under All, or are deleted" : "It has no " + root.kind },
+            { name: "Keep it", run: () => {} }, { name: "Delete category", run: () => root.store.dropCategory(name) }]
+            .concat(some ? [{ name: "Delete category and its " + root.kind, run: () => root.emptied(root.store.dropContents(name) === true) }] : []);
     }
 
     // Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all

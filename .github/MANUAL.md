@@ -32,8 +32,13 @@ of tabs. The label button at the top makes the first one; until then there is no
 - Right click a task or a note, or press Ctrl+M, to move it to a category or to a
   new one.
 - Double-click a category to rename it, drag it to change the order, and click its
-  cross to delete it, which asks first. That deletes no task or note: they are
-  still under All.
+  cross to delete it, which asks first. "Delete category" deletes no task or note:
+  they are still under All. "Delete category and its tasks", or "its notes", deletes
+  those too. One Ctrl+Z brings them all back, under All, since the category itself
+  stays deleted.
+- Tasks can be brought back until the shell restarts, up to 20 deletes back. Notes
+  come back with what you had typed and not saved, but only until you type in a
+  note, delete another or restart the shell. After that they are in the trash.
 
   | Key | Does |
   | --- | --- |

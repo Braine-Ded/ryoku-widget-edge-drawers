@@ -11,6 +11,7 @@ QtObject {
     property bool slow: false
     property var waiting: []
     property bool trashWorks: true
+    property var kept: []           // those the trash does not take
     property var watched: []
     signal changed(string path)
     signal draftFailed()
@@ -22,8 +23,9 @@ QtObject {
     function finish() {}
     function remove(path) { delete disk[path]; }
     function trash(paths, done) {
-        if (trashWorks) for (const p of paths) { trashed.push([p, disk[p]]); delete disk[p]; }
-        done(trashWorks);
+        const can = paths.filter(p => trashWorks && kept.indexOf(p) < 0);
+        for (const p of can) { trashed.push([p, disk[p]]); delete disk[p]; }
+        done(can.length === paths.length);
     }
     function watch(paths) { watched = paths; }
     function move(from, to, done) {

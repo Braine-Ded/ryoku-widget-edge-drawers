@@ -228,6 +228,61 @@ Item {
             store.dropCategory("Work"); compare(store.categories, ["Work"]); compare(disk.disk["/s/notes/a.md"], "a"); compare(disk.disk["/s/notes/Work/photo.png"], "p");
             verify(store.message.indexOf("photo.png") >= 0, store.message);
         }
+        // Work: a (open, saved), b (open, typed in since), c (never opened) and a
+        // draft in no file; and one note outside it
+        function fill() {
+            saved("loose"); folders("Work", "Home"); disk.disk["/s/notes/Home/h.md"] = "home"; disk.disk["/s/notes/Work/c.txt"] = "c\r\nc";
+            store.showCategory("Work"); saved("a"); store.create(); saved("b"); type("b, unsaved"); store.create(); type("never saved"); store.writeDrafts(); store.refresh();
+        }
+        function texts() { return store.notes.map(n => n.text).sort(); }
+        function test_deleting_one_with_its_notes_and_bringing_them_back() {
+            fill(); store.dropContents("Work");
+            compare(store.categories, ["Home"]); compare(store.category, ""); verify(!disk.exists("/s/notes/Work"));
+            compare(texts(), ["loose"]); compare(store.tabs.count, 1); compare(drafts(), []);
+            compare(disk.disk["/s/notes/Home/h.md"], "home"); compare(disk.disk["/s/notes/loose.md"], "loose");
+            compare(disk.trashed.map(x => x[1]).sort(), ["a", "b", "b, unsaved", "c\r\nc", "never saved"]);
+            verify(store.message.indexOf("4 notes") > 0 && store.message.indexOf("Ctrl+Z") > 0, store.message);
+            verify(store.undoDelete());
+            compare([disk.disk["/s/notes/a.md"], disk.disk["/s/notes/b.md"], disk.disk["/s/notes/c.txt"]], ["a", "b", "c\r\nc"]);
+            compare(texts(), ["a", "b, unsaved", "loose", "never saved"]); compare(drafts().length, 2); verify(!store.undoDelete());
+            restart(); compare(texts(), ["a", "b, unsaved", "loose", "never saved"]); compare(store.entries.length, 6);
+        }
+        function test_brought_back_into_a_category_that_is_there_again() {
+            fill(); store.dropContents("Work"); folders("Work"); store.undoDelete();
+            compare(disk.disk["/s/notes/Work/a.md"], "a"); compare(store.entries.filter(x => x.category === "Work").length, 4);
+        }
+        function test_brought_back_beside_one_of_the_same_name() {
+            fill(); disk.disk["/s/notes/a.md"] = "other"; store.dropContents("Work"); store.undoDelete();
+            compare([disk.disk["/s/notes/a.md"], disk.disk["/s/notes/a 2.md"]], ["other", "a"]);
+        }
+        function test_the_only_notes_leave_no_blank_tab_when_back() {
+            store.closeTab(store.current); folders("Work"); store.showCategory("Work"); saved("a"); store.dropContents("Work");
+            compare(store.tabs.count, 1); store.undoDelete(); compare(store.tabs.count, 1); compare(store.note.text, "a");
+        }
+        function test_deleting_the_notes_touches_nothing_else() {
+            fill(); const others = { "/s/notes/Work/photo.png": "p", "/s/notes/Work/.x": "h", "/s/notes/Work/deep/d.md": "d", "/s/notes/Work/odd.txt": "\ufffd\0" };
+            Object.assign(disk.disk, others); store.dropContents("Work");
+            for (const p in others) compare(disk.disk[p], others[p]);
+            compare(store.categories, ["Work", "Home"]); verify(!disk.exists("/s/notes/Work/a.md"));
+            verify(store.message.indexOf("stays") > 0 && store.message.indexOf("Ctrl+Z") > 0, store.message);
+            store.undoDelete(); compare(disk.disk["/s/notes/Work/a.md"], "a"); compare(disk.disk["/s/notes/Work/c.txt"], "c\r\nc");
+        }
+        function test_a_delete_that_stops_halfway_data() { return [{ tag: "a closed one", path: "/s/notes/Work/c.txt" }, { tag: "one typed in", path: "/s/notes/Work/b.md" }, { tag: "the first", path: "/s/notes/Work/a.md" }]; }
+        function test_a_delete_that_stops_halfway(row) {
+            fill(); const was = disk.disk[row.path]; disk.kept = [row.path]; store.dropContents("Work");
+            compare(disk.disk[row.path], was); verify(store.categories.indexOf("Work") >= 0); compare(store.category, "Work");
+            verify(store.message.indexOf("could not be deleted") > 0, store.message);
+            store.undoDelete(); compare(texts(), ["a", "b, unsaved", "loose", "never saved"]);
+            compare([disk.disk["/s/notes/Work/a.md"], disk.disk["/s/notes/Work/b.md"], disk.disk["/s/notes/Work/c.txt"]], ["a", "b", "c\r\nc"]);
+        }
+        function test_with_a_full_disk_typed_text_is_not_deleted() {
+            fill(); disk.full = true; store.dropContents("Work"); verify(texts().indexOf("b, unsaved") >= 0); verify(texts().indexOf("never saved") >= 0);
+            verify(store.message.indexOf("could not be deleted") > 0, store.message);
+        }
+        function test_an_empty_one_keeps_the_last_undo() {
+            saved("one"); store.remove(); folders("Work"); verify(!store.holds("Work")); store.dropContents("Work"); compare(store.categories, []);
+            verify(store.undoDelete()); compare(store.note.text, "one");
+        }
         function test_a_folder_that_went_is_no_longer_shown() {
             folders("Work"); store.showCategory("Work"); disk.dirs = disk.dirs.filter(d => d !== "/s/notes/Work"); store.refresh();
             compare(store.categories, []); compare(store.category, "");

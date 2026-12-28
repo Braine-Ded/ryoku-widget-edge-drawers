@@ -8,6 +8,8 @@
 //   addCategory(name, done)         done() once it is there
 //   renameCategory(name, to)
 //   dropCategory(name)              what is in it goes back to having none
+//   holds(name)                     whether anything is in it
+//   dropContents(name)              deletes it with what is in it, for one undo
 //   orderCategories(names)
 //
 // Those that take a typed name return what is wrong with it, or "".

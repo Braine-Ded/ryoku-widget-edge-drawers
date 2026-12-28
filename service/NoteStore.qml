@@ -37,7 +37,7 @@ Item {
     property var rows: []                // the list of all notes
     readonly property var entries: store.category === "" ? store.rows : store.rows.filter(r => r.category === store.category)
     property string message: ""
-    property var deleted: null           // the last note deleted, for undoDelete
+    property var deleted: null           // what the last delete took, a list of notes, for undoDelete
 
     function byUid(uid) { return store.notes.find(n => n.uid === uid) || null; }
     function say(text) { store.message = text; }
@@ -234,13 +234,14 @@ Item {
     }
 
     // ── opening ──
+    function garbled(text) { return /[\0\ufffd]/.test(text); }     // it is no text
     // a note from its file, or null with a message
     function load(path) {
         const have = store.notes.find(n => n.path === path);
         if (have) return have;
         const read = store.files.read(path);
         if (!read.ok) { store.say("Could not open " + store.short(path)); return null; }
-        if (/[\0\ufffd]/.test(read.text)) { store.say("Not a text file: " + store.short(path)); return null; }
+        if (store.garbled(read.text)) { store.say("Not a text file: " + store.short(path)); return null; }
         const n = store.make({ path: path });
         store.adopt(n, read.text);
         n.text = n.base;
@@ -499,12 +500,13 @@ Item {
             const next = () => {
                 const path = left.shift();
                 if (path) store._move(path, Notes.freePath(store.folder, Notes.stemOf(path), store.taken, Notes.endOf(path)), next);
-                else store.files.rmdir(dir, gone => store._dropped(name, dir, gone));
+                else store.files.rmdir(dir, gone => store._dropped(name, dir, gone, ". Its notes are under All", ""));
             };
             next();
         });
     }
-    function _dropped(name, dir, gone) {
+    // `said` when the folder is gone, `more` when it is not
+    function _dropped(name, dir, gone, said, more) {
         if (gone) {
             for (const n of store.notes) {
                 if (!n.path && n.category === name) { n.category = ""; store.draft(n); }
@@ -513,72 +515,127 @@ Item {
             }
             store._names(store.categories.filter(c => c !== name));
             if (store.category === name) store.category = "";
-            store.say("Deleted " + name + ". Its notes are under All");
+            store.say("Deleted " + name + said);
         } else store.files.list(dir, rest => store.say(name + " stays, as its folder has other things in it"
-            + (rest.length ? ": " + rest[0].name + (rest.length > 1 ? " and " + (rest.length - 1) + " more" : "") : "")));
+            + (rest.length ? ": " + rest[0].name + (rest.length > 1 ? " and " + (rest.length - 1) + " more" : "") : "") + more));
         store._moved();
+    }
+    // whether a note is in it, for a category that can be deleted with its notes
+    function holds(name) { return store.rows.some(r => r.category === name) || store.notes.some(n => n.unsaved && store.categoryOf(n) === name); }
+    // Deletes the notes in it, one by one, and then it. Only what the list shows
+    // as its notes; the folder goes only if nothing else is in it. It stops at a
+    // note that can't be deleted. One undoDelete brings back all that went.
+    property bool emptying: false
+    function dropContents(name) {
+        if (store.emptying) return;
+        store.emptying = true;
+        const dir = store.dirOf(name), shown = store.category === name, went = [];
+        store.files.list(dir, found => {
+            const left = found.filter(f => !f.isDir && Notes.isNote(f.name) && !Notes.hidden(f.path, store.folder)).map(f => ({ path: f.path, title: Notes.stemOf(f.path) }));
+            // those in no file, or whose file is gone
+            for (const n of store.notes)
+                if (n.unsaved && store.categoryOf(n) === name && !left.some(e => e.path === n.path)) left.push({ uid: n.uid, path: n.path, title: store.titleOf(n) });
+            // so that no empty note is made in it when its last tab closes
+            if (shown) store.showCategory("");
+            const end = () => {
+                store.emptying = false;
+                if (went.length > 0) store.deleted = went;
+            };
+            const next = () => {
+                const e = left.shift();
+                if (!e) {
+                    const n = went.length, notes = n === 1 ? "note" : n + " notes", back = ". Ctrl+Z brings " + (n === 1 ? "it" : "them") + " back";
+                    store.files.rmdir(dir, gone => { end(); store._dropped(name, dir, gone, n ? " and its " + notes + back : "", n ? ". Its " + notes + " went" + back : ""); });
+                    return;
+                }
+                // it could not be brought back
+                if (!store.noteOf(e) && store.garbled(store.files.read(e.path).text)) { next(); return; }
+                store._trash(e, gone => {
+                    if (gone) { went.push(gone); next(); return; }
+                    end();
+                    if (shown) store.showCategory(name);
+                    store._moved();
+                    store.say(e.title + " could not be deleted, so " + name + " stays" + (went.length ? ". Ctrl+Z brings back the " + went.length + " that went" : ""));
+                });
+            };
+            next();
+        });
     }
 
     // ── deleting ──
     // To the trash. Text that is in no file is put in one first, so that the
     // trash holds that too.
-    function remove() { store.removeNote(store.note); }
+    function remove() { store.removeEntry(store.note); }
     // one from the list, open or not
     function removeEntry(e) {
         if (!e) return;
-        const n = e.uid ? store.byUid(e.uid) : store.notes.find(n => n.path === e.path);
-        if (n) { store.removeNote(n); return; }
-        // its text as it is now, for undoDelete
-        const now = store.files.read(e.path);
-        if (!now.ok) { store.say("Could not read " + store.short(e.path) + ", so it was not deleted"); return; }
-        store.files.trash([e.path], ok => {
-            if (!ok) { store.say("Could not move it to the trash"); return; }
-            store.outside = store.outside.filter(p => p !== e.path);
-            store.remember();
-            store.gone({ path: e.path, lost: false, base: now.text, text: now.text.replace(/\r\n/g, "\n"), title: e.title, tab: false });
+        const n = store.noteOf(e);
+        if (n && store.blank(n)) { store.closeTab(n.uid); return; }
+        store._trash(e, gone => {
+            if (!gone) return;
+            store.deleted = [gone];
+            store.say("Deleted " + gone.title + ". Ctrl+Z brings it back");
+            store.refresh();
         });
     }
-    function gone(what) {
-        store.deleted = what;
-        store.say("Deleted " + what.title + ". Ctrl+Z brings it back");
-        store.refresh();
-    }
-    function removeNote(n) {
-        if (!n || store.held(n)) return;
-        if (store.blank(n)) { store.closeTab(n.uid); return; }
+    // done() gets what undoDelete needs to bring it back, or null with a message
+    function _trash(e, done) {
+        const n = store.noteOf(e), fail = why => { store.say(why); done(null); };
+        if (n && store.held(n)) { done(null); return; }
+        if (!n) {
+            // its text as it is now
+            const now = store.files.read(e.path);
+            if (!now.ok) { fail("Could not read " + store.short(e.path) + ", so it was not deleted"); return; }
+            store.files.trash([e.path], ok => {
+                if (!ok) { fail("Could not move it to the trash"); return; }
+                store.outside = store.outside.filter(p => p !== e.path);
+                store.remember();
+                done({ path: e.path, lost: false, base: now.text, text: now.text.replace(/\r\n/g, "\n"), title: e.title, tab: false });
+            });
+            return;
+        }
         const paths = n.path && !n.lost ? [n.path] : [];
         if (n.unsaved) {
             const p = Notes.freePath(store.folder, Notes.fileName(n.text), store.taken);
-            if (!store.files.write(p, store.raw(n))) { store.say("Could not delete it: the trash needs a copy first"); return; }
+            if (!store.files.write(p, store.raw(n))) { fail("Could not delete it: the trash needs a copy first"); return; }
             paths.push(p);
         }
         const gone = { path: n.path, lost: n.lost, base: n.crlf ? n.base.replace(/\n/g, "\r\n") : n.base, text: n.text, title: store.titleOf(n), name: n.name, category: n.category, tab: store.indexOf(n.uid) >= 0 }, uid = n.uid;
         store.files.trash(paths, ok => {
-            const m = store.byUid(uid);
-            if (!ok) { store.say("Could not move it to the trash"); return; }
-            if (!m) return;
-            store.dropDraft(m);
-            m.lost = false; m.base = m.text;     // nothing left to keep
-            store.outside = store.outside.filter(p => p !== gone.path);
-            if (gone.tab) store.closeTab(uid); else store.drop(m);
-            store.remember();
-            store.gone(gone);
+            if (!ok) { fail("Could not move it to the trash"); return; }
+            const m = store.byUid(uid);      // unless it was closed since
+            if (m) {
+                store.dropDraft(m);
+                m.lost = false; m.base = m.text;     // nothing left to keep
+                store.outside = store.outside.filter(p => p !== gone.path);
+                if (store.indexOf(uid) >= 0) store.closeTab(uid); else store.drop(m);
+                store.remember();
+            }
+            done(gone);
         });
     }
     function undoDelete() {
-        const d = store.deleted;
-        if (!d) return false;
-        const back = d.path && !d.lost && !store.taken(d.path) && store.files.write(d.path, d.base);
-        const n = store.make({ path: back ? d.path : "", name: d.name || "", category: store.categories.indexOf(d.category) >= 0 ? d.category : "", touched: Date.now() });
-        if (back) { store.adopt(n, d.base); store.noteOutside(d.path); }
+        const all = store.deleted, was = store.note;
+        if (!all) return false;
+        store.deleted = null;
+        for (const d of all) store._back(d);
+        // an empty note was only there to have something to show
+        if (was && store.blank(was) && was.uid !== store.current) store.closeTab(was.uid);
+        store.refresh();
+        store.say("Brought back" + (all.length > 1 ? " " + all.length + " notes" : ""));
+        return true;
+    }
+    // to where it was, or to the notes folder if its category is gone
+    function _back(d) {
+        const at = store.categoryAt(d.path), there = at === "" || store.categories.indexOf(at) >= 0;
+        const path = there ? d.path : Notes.freePath(store.folder, Notes.stemOf(d.path), store.taken, Notes.endOf(d.path));
+        const back = path && !d.lost && !store.taken(path) && store.files.write(path, d.base);
+        const n = store.make({ path: back ? path : "", name: d.name || "", category: store.categories.indexOf(d.category) >= 0 ? d.category : "", touched: Date.now() });
+        if (back) { store.adopt(n, d.base); store.noteOutside(path); }
         n.text = d.text;
         if (n.unsaved) store.draft(n);
-        store.deleted = null;
         if (d.tab) store.addTab(n);
         // it was not open, so only its file and any draft are needed
         else if (!n.unsaved) { store.drop(n); store.remember(); }
-        store.refresh();
-        store.say("Brought back");
-        return true;
     }
 }

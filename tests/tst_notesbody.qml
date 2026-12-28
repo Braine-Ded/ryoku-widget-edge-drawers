@@ -182,6 +182,15 @@ Item {
             mouseClick(findChild(body, "pick-Delete category")); wait(20);
             compare(store.categories, []); compare(disk.disk["/s/notes/report.md"], "report");
         }
+        function test_deleting_a_category_and_its_notes() {
+            store.addCategory("Work"); store.showCategory("Work"); wait(20); body.focusInput(); type("report"); ctrl(Qt.Key_S); type("!"); wait(20);
+            mouseMove(findChild(body, "category-Work"), 10, 10); wait(20); const x = findChild(body, "drop-Work");
+            mouseClick(x); mouseClick(x); wait(20); compare(store.categories, ["Work"]);
+            mouseMove(findChild(body, "category-Work"), 12, 10); wait(20); mouseClick(x); wait(20); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Work"]);
+            mouseClick(x); wait(20); mouseClick(findChild(body, "pick-Delete category and its notes")); wait(20);
+            compare(store.categories, []); compare(disk.disk["/s/notes/Work/report.md"], undefined);
+            ctrl(Qt.Key_Z); wait(20); compare(disk.disk["/s/notes/report.md"], "report"); compare(store.note.text, "report!");
+        }
         function part(name) { const p = findChild(body, name); verify(p, name); return p; }
         function test_double_click_or_F2_names_a_note() {
             type("milk"); mouseDoubleClickSequence(part("tab-" + store.current), 20, 10); wait(20); verify(body.busy);

@@ -146,6 +146,7 @@ Item {
             kind: "tasks"
             onFinished: root.focusInput()
             onAsked: (rows, tab) => root.askTab(rows, tab)
+            onEmptied: ok => root.removed(ok)
         }
 
         Notice {
@@ -314,6 +315,7 @@ Item {
             property bool armed: false
             Timer { id: disarm; interval: 2500; onTriggered: footer.armed = false }
             PlainLabel {
+                objectName: "hint"
                 cfg: root.cfg
                 anchors.left: parent.left
                 anchors.right: clearLabel.visible ? clearLabel.left : parent.right

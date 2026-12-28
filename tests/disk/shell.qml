@@ -81,6 +81,27 @@ ShellRoot {
             () => { out("whole", [files.read(root + "/-rf 2.md").text, files.read(root + "/-rf.md").text]); store.save(); out("saved", files.read(store.note.path).text); }
         ]);
     }
+    // a category and its notes, one of them typed in since, then all of it back
+    function contents() {
+        const root = r.dir + "/state/notes", odd = "Büro $(x) 'q'", at = root + "/" + odd, all = ["-rf.md", "crlf.txt", "Ünï.md"];
+        const now = dir => all.map(n => files.read(dir + "/" + n).text);
+        steps([
+            () => { type("loose"); store.save(); store.addCategory(odd); },
+            () => { files.write(at + "/-rf.md", "dash"); files.write(at + "/crlf.txt", "a\r\nb"); files.write(at + "/Ünï.md", "ü\n"); files.write(at + "/photo.png", "p");
+                files.ensure([at + "/deep"], () => files.write(at + "/deep/d.md", "deep")); store.open(at + "/-rf.md"); type("dash, unsaved"); store.showCategory(odd); store.create(); type("never saved"); store.writeDrafts(); store.refresh(); },
+            () => store.dropContents(odd), () => {},
+            () => { out("kept", [now(at), files.read(at + "/photo.png").text, files.read(at + "/deep/d.md").text, files.read(root + "/loose.md").text, store.categories, store.message]); store.undoDelete(); },
+            () => { out("back", [now(at), store.notes.map(n => n.text).sort()]);
+                Quickshell.execDetached(["sh", "-c", 'rm "$1/photo.png" "$1/deep/d.md" && rmdir "$1/deep"', "sh", at]); },
+            () => store.dropContents(odd), () => {},
+            () => { out("gone", [store.categories, files.exists(at), store.notes.map(n => n.text)]); store.undoDelete(); },
+            () => out("all", [now(root), store.notes.map(n => n.text).sort()]),
+            () => { store.addCategory("Stuck"); },
+            () => { files.write(root + "/Stuck/s.md", "s"); Quickshell.execDetached(["chmod", "555", root + "/Stuck"]); },
+            () => store.dropContents("Stuck"),
+            () => { out("stuck", [files.read(root + "/Stuck/s.md").text, store.categories, store.message]); Quickshell.execDetached(["chmod", "755", root + "/Stuck"]); }
+        ]);
+    }
     TaskStore { id: todo; stateDir: r.dir + "/state"; home: r.dir }
     function texts() { return todo.items.map(t => t.text); }
     function move(to) { r.told = null; todo.moveTo(to, wrong => { r.told = wrong; if (wrong === "") todo.chosen = to; }); }

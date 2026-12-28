@@ -189,4 +189,11 @@ Item {
     function dropCategory(name) {
         if (svc._refile(name, "")) svc._list(svc.categories.filter(n => n !== name), svc.category === name ? "" : svc.category);
     }
+    function holds(name) { return svc.items.some(t => t.category === name); }
+    // with its tasks, which one undo() brings back; whether any went
+    function dropContents(name) {
+        const went = svc._take(t => t.category === name);
+        if (went || !svc.holds(name)) svc.dropCategory(name);
+        return went;
+    }
 }

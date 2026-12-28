@@ -51,6 +51,17 @@ def folders():
     check("a move never goes over a file", g.get("over") is False and g.get("whole") == ["-n odd", "another"], g)
     check("the text is saved where the note is now", g.get("saved") == "-n odd, unsaved", g)
 
+def contents():
+    d = folder("contents"); g = run("contents", d)
+    odd, notes, texts = "Büro $(x) 'q'", ["dash", "a\r\nb", "ü\n"], ["dash, unsaved", "loose", "never saved"]
+    check("a category's notes go, and nothing else in it", g.get("kept", [])[:5] == [["", "", ""], "p", "deep", "loose", [odd]] and "stays" in g["kept"][5], g)
+    check("one undo brings every note back, unsaved text too", g.get("back") == [notes, texts], g)
+    check("with nothing else in it the category goes", g.get("gone") == [[], False, ["loose"]], g)
+    check("and its notes come back under All", g.get("all") == [notes, texts], g)
+    check("a note the trash does not take stays, and it is told", g.get("stuck", [""])[0] == "s" and "Stuck" in g["stuck"][1] and "could not be deleted" in g["stuck"][2], g)
+    trash = os.listdir(d + "/data/Trash/files") if os.path.isdir(d + "/data/Trash/files") else []
+    check("the trash has them as well", len(trash) == 10, trash)
+
 def tasks():
     d = folder("tasks")
     for f in ("state", "has", "locked"): os.makedirs(f"{d}/{f}")
@@ -87,7 +98,7 @@ def killed(i):
 
 try:
     with ThreadPoolExecutor(3) as pool:
-        for job in [pool.submit(life), pool.submit(folders), pool.submit(locked), pool.submit(tasks), pool.submit(full), pool.submit(rebuilt)] + [pool.submit(killed, i) for i in range(5)]:
+        for job in [pool.submit(life), pool.submit(folders), pool.submit(contents), pool.submit(locked), pool.submit(tasks), pool.submit(full), pool.submit(rebuilt)] + [pool.submit(killed, i) for i in range(5)]:
             job.result()
 finally:
     shutil.rmtree(work)
