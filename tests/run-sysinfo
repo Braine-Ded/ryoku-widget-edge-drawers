@@ -33,6 +33,9 @@ class Machine:
             "proc/uptime": "123.45 400.00\n",
             "proc/stat": "cpu  1 2 3 4 5 6 7 8 9 10\ncpu0 1 2 3 4 5 6 7 8 9 10\nintr 5\n",
             "proc/meminfo": "MemTotal:       16000 kB\nMemFree:         1000 kB\nMemAvailable:    8000 kB\nBuffers: 1 kB\n",
+            # a space is \\040 there; the drives on nas and cloud: must be left alone
+            "proc/self/mounts": "/dev/sda1 / ext4 rw 0 0\nproc /proc proc rw 0 0\n/dev/sdb1 /mnt/my\\040data ext4 rw 0 0\n"
+                "/dev/sdc1:/dev/sdd1 /pool\\0402 bcachefs rw 0 0\nnas:/x /nas nfs4 rw 0 0\n//nas/y /smb cifs rw 0 0\ncloud: /cloud fuse.rclone rw 0 0\n",
             "proc/1/stat": "1 (init) S 0 1\n",
             "proc/42/stat": "42 (o|d) $(x) * \\n @end) S 1 42\n",
             "proc/43/comm": "went while it was read\n",
@@ -127,7 +130,7 @@ def awkward():
     want = expected(gpu="nvidia|active|7, 45\namd|active|12, 61\namd|active|3, \n")
     check("awkward files come out as they always did", m.read() == want, m.about())
     check("a reading starts few programs", len(m.ran) <= 10, f"{len(m.ran)}: {m.ran}")
-    check("df leaves network drives alone", any(re.match(r"df .*(-l|--local)\b", r) for r in m.ran), m.ran)
+    check("df is asked about the local disks only", [r.split(" -- ")[-1] for r in m.ran if r.startswith("df ")] == ["/ /mnt/my data /pool 2"], m.ran)
 
 def quiet():
     m = Machine("quiet"); m.read()
@@ -138,6 +141,10 @@ def bare():
     for gone in ("class/power_supply", "class/hwmon", "bus/pci", "class/net"): shutil.rmtree(f"{m.root}/sys/{gone}")
     m.read()
     check("no battery, sensor, GPU or network card: empty sections", re.search(r"@net\n@procs\n", m.out) and m.out.endswith("/mnt/my data\n@temps\n@gpu\n@end\n"), m.about())
+
+def diskless():
+    m = Machine("diskless"); put(m.root, {"proc/self/mounts": "tmpfs / tmpfs rw 0 0\nnas:/x /nas nfs4 rw 0 0\n"}); m.read()
+    check("no local disk: none, which is not the same as not known", "\n@df\n@battery" in m.out and not any(r.startswith("df") for r in m.ran), m.about())
 
 def asleep():
     for status in ("suspended", "suspending"):
@@ -184,7 +191,7 @@ def this_machine():
 
 try:
     with ThreadPoolExecutor(6) as pool:
-        for job in [pool.submit(f) for f in (awkward, quiet, bare, asleep, asleep_sensor, this_machine)] + [
+        for job in [pool.submit(f) for f in (awkward, quiet, bare, diskless, asleep, asleep_sensor, this_machine)] + [
                 pool.submit(hung, *a) for a in (("a hung df", "df", False), ("a df deaf to TERM", "df", True),
                                                 ("a hung nvidia-smi", "nvidia-smi", False), ("an nvidia-smi deaf to TERM", "nvidia-smi", True))]:
             job.result()

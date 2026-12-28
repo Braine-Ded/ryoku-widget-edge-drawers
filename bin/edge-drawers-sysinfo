@@ -33,12 +33,19 @@ done
 echo "@procs"
 cat /proc/[0-9]*/stat 2>/dev/null           # hundreds of files: one cat is quickest
 echo
-# Local disks only: a network drive that does not answer would hang df. When df
-# is ended for taking too long there is no @df at all, which says "not known"
-# rather than "no disks". It takes a few milliseconds when all is well.
-disks=$(timeout -k 0.1 0.3 df -l -B1 --output=source,fstype,size,used,target \
-    -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs -x ramfs -x fuse.portal -x fuse.gvfsd-fuse 2>/dev/null)
-[ -z "$disks" ] || printf '@df\n%s\n' "${disks#*$'\n'}"
+# Only what is mounted from a device: a network drive that does not answer would
+# hang df. (df -l takes a bcachefs of two devices for a network drive.) When df is
+# ended for taking too long there is no @df at all, which says "not known" rather
+# than "no disks". It takes a few milliseconds when all is well.
+mounts=()
+while read -r dev at _; do
+    # a space is \040 there, and printf wants \0040
+    case "$dev" in /dev/*) printf -v at %b "${at//\\/\\0}"; mounts+=("$at") ;; esac
+done < /proc/self/mounts
+if [ ${#mounts[@]} = 0 ]; then echo "@df"; else
+    disks=$(timeout -k 0.1 0.3 df -B1 --output=source,fstype,size,used,target -- "${mounts[@]}" 2>/dev/null)
+    [ -z "$disks" ] || printf '@df\n%s\n' "${disks#*$'\n'}"
+fi
 for b in /sys/class/power_supply/*; do
     get "$b/type"
     [ "$got" = Battery ] || continue
