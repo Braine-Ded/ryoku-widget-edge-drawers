@@ -71,19 +71,31 @@ Item {
 
     // ── icons known only by name ──
     property var found: ({})
-    readonly property var names: Array.from(new Set(SystemTray.items.values.map(i => Tray.icon(i.icon).theme).filter(n => n))).sort()
-    readonly property string unknown: tray.names.filter(n => !(n in tray.found)).join("\n")
-    onUnknownChanged: tray._look()
+    readonly property var names: Array.from(new Set(SystemTray.items.values.map(i => Tray.icon(i.icon).theme).filter(Tray.canLookUp))).sort()
+    // Those looked up so far, whatever came of it, so that none is tried again
+    // and again. Only ever changed in place, like `usual`.
+    readonly property var asked: new Set()
+    property var due: []
+    onNamesChanged: tray._add(tray.names.filter(n => !tray.asked.has(n)))
     // the theme may have changed since
-    function refresh() { if (tray.names.length > 0 && !finder.running) finder.look(tray.names); }
-    function _look() { if (tray.unknown !== "" && !finder.running) finder.look(tray.unknown.split("\n")); }
+    function refresh() { if (!finder.running) tray._add(tray.names); }
+    function _add(names) { tray.due = Array.from(new Set(tray.due.concat(names))); tray._look(); }
+    function _look() {
+        if (finder.running || tray.due.length === 0) return;
+        // a part at a time, as a command can only be so long
+        const now = tray.due.slice(0, 100);
+        tray.due = tray.due.slice(100);
+        now.forEach(n => tray.asked.add(n));
+        finder.look(now);
+    }
     Process {
         id: finder
         property var asked: []
         function look(names) { finder.asked = names; finder.command = ["ryoku-shell", "icons"].concat(names); finder.running = true; }
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = this.text.split("\n"), next = Object.assign({}, tray.found);
+                // an app may call its icon "__proto__", which can't be set on a plain {}
+                const lines = this.text.split("\n"), next = Object.assign(Object.create(null), tray.found);
                 finder.asked.forEach((n, i) => next[n] = lines[i] || "");
                 if (JSON.stringify(next) !== JSON.stringify(tray.found)) tray.found = next;
             }

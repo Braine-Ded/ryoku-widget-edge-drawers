@@ -20,30 +20,37 @@ function identity(item) {
 }
 function sorted(items) { return items.slice().sort((a, b) => a.name.localeCompare(b.name) || (a.key < b.key ? -1 : 1)); }
 
-// An item's `icon`: { source } when it can be shown as it is, or { theme, folder }
-// for a name to look up. Ryoku never loads image://icon/, which has crashed the
-// shell, and which shows a square for a name it does not know.
+// An item's or menu entry's `icon`: { source } when it can be shown as it is, or
+// { theme, folder } for a name to look up. Ryoku never loads image://icon/, which
+// has crashed the shell, and which shows a square for a name it does not know.
+// Quickshell only joins the texts, "image://icon/" + name + "?path=" + folder. They
+// come from the app and nothing in them is escaped, so nothing is decoded here.
 function icon(url) {
     const s = String(url || "");
     if (s === "") return {};
     if (s.indexOf("image://icon/") !== 0) return { source: s };
-    const [path, query] = s.slice(13).split("?");
-    const theme = decodeURIComponent(path);
-    if (theme[0] === "/") return { source: "file://" + theme };
-    const at = (query || "").split("&").find(q => q.indexOf("path=") === 0);
-    return { theme: theme, folder: at ? decodeURIComponent(at.slice(5)) : "" };
+    const text = s.slice(13), at = text.indexOf("?path=");
+    const theme = at < 0 ? text : text.slice(0, at), folder = at < 0 ? "" : text.slice(at + 6);
+    if (theme[0] === "/") return { source: address(theme) };
+    return { theme: theme, folder: folder[0] === "/" ? folder : "" };
 }
+// a file's address, in which these three mean something else
+function address(file) { return "file://" + file.replace(/[%?#]/g, encodeURIComponent); }
 // An app that asks for attention may have no icon for that. Quickshell then
 // gives an address with nothing but a square behind it, so one that has gone by
 // name until now keeps its `usual` icon.
 function attentionIcon(url, usual) { return !icon(url).theme && usual && icon(usual).theme ? usual : url; }
+// Whether to ask `ryoku-shell icons` about a name. It answers with a line for each,
+// so one with a line break could give the names after it the wrong icons. One that
+// starts with "-" could be taken for an option, and no file has a longer name.
+function canLookUp(theme) { return !!theme && theme.length <= 255 && !/^-|[\n\0]/.test(theme); }
 // the files to try for it in turn; `found` is where the theme has each name
 function sources(url, found) {
     const i = icon(url);
     if (i.source) return [i.source];
     if (!i.theme) return [];
     return (i.folder ? [i.folder + "/" + i.theme + ".svg", i.folder + "/" + i.theme + ".png"] : [])
-        .concat(found[i.theme] ? [found[i.theme]] : []).map(f => "file://" + f);
+        .concat(Object.prototype.hasOwnProperty.call(found, i.theme) && found[i.theme] ? [found[i.theme]] : []).map(address);
 }
 
 // the symbol before a menu entry that can be ticked

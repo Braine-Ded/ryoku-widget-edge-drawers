@@ -185,8 +185,19 @@ Item {
                 { tag: "pixels", url: "image://service.x/1", want: ["image://service.x/1"] },
                 { tag: "from the theme", url: "image://icon/mail", want: ["file:///t/mail.svg"] },
                 { tag: "not in the theme", url: "image://icon/what", want: [] },
-                { tag: "its own folder first", url: "image://icon/mail?path=/opt/a%20b", want: ["file:///opt/a b/mail.svg", "file:///opt/a b/mail.png", "file:///t/mail.svg"] },
+                { tag: "its own folder first", url: "image://icon/mail?path=/opt/a b", want: ["file:///opt/a b/mail.svg", "file:///opt/a b/mail.png", "file:///t/mail.svg"] },
                 { tag: "a file", url: "image://icon//opt/x.png", want: ["file:///opt/x.png"] },
+                // nothing in a name or a folder is escaped, so all of it is meant as it stands
+                { tag: "a percent code in a name", url: "image://icon/a%20b?path=/opt", want: ["file:///opt/a%2520b.svg", "file:///opt/a%2520b.png"] },
+                { tag: "a percent code in a folder", url: "image://icon/x?path=/opt/a%20b", want: ["file:///opt/a%2520b/x.svg", "file:///opt/a%2520b/x.png"] },
+                { tag: "a bare percent sign", url: "image://icon//opt/100%.png", want: ["file:///opt/100%25.png"] },
+                { tag: "a question mark in a file", url: "image://icon//opt/a?b#c&d.png", want: ["file:///opt/a%3Fb%23c&d.png"] },
+                { tag: "marks in a name", url: "image://icon/a?b&path=c?path=/opt", want: ["file:///opt/a%3Fb&path=c.svg", "file:///opt/a%3Fb&path=c.png"] },
+                { tag: "marks in a folder", url: "image://icon/x?path=/opt/a?b&c", want: ["file:///opt/a%3Fb&c/x.svg", "file:///opt/a%3Fb&c/x.png"] },
+                // Image shows nothing at all for an address like "file://my icons/x.svg", not even an error
+                { tag: "a folder that is not a full path", url: "image://icon/mail?path=my icons", want: ["file:///t/mail.svg"] },
+                { tag: "a name every object has", url: "image://icon/toString", want: [] },
+                { tag: "the name of what every object comes from", url: "image://icon/__proto__", want: [] },
             ];
         }
         function test_icons(row) { compare(Tray.sources(row.url, { mail: "/t/mail.svg" }), row.want); }
@@ -203,6 +214,92 @@ Item {
             for (let i = 0; i < 3; i++) { Fake.finishAll(); wait(5); }
             compare(Fake.ran("ryoku-shell"), [["ryoku-shell", "icons", "mail", "what"]]);
             compare(body.view.rows.map(r => r.icon), [["file:///t/mail.svg"], []]);
+        }
+        // any program chooses its own icon name, and Quickshell passes it on as it is
+        function test_a_percent_sign_in_a_name_costs_no_app_its_place() {
+            Fake.output["ryoku-shell"] = "\n/t/mail.svg\n";
+            put([item({ id: "a", title: "Bad", icon: "image://icon/100%" }), item({ id: "b", title: "Good", icon: "image://icon/mail" })]);
+            Fake.finishAll(); wait(5);
+            compare(names(), ["Bad", "Good"]); compare(tray.entries.map(e => e.icon), [[], ["file:///t/mail.svg"]]);
+        }
+        // `ryoku-shell icons` as it answers: a line for each name, blank for one it does not know
+        function answer(theme) {
+            Object.defineProperty(Fake.output, "ryoku-shell", { configurable: true, get: () =>
+                Fake.ran("ryoku-shell").pop().slice(2).map(n => (Object.keys(theme).indexOf(n) < 0 ? "" : theme[n]) + "\n").join("") });
+        }
+        // lets every lookup end, and what it leads to; gives up on one that never stops
+        function settle() {
+            for (let i = 0; i < 20; i++) { Fake.finishAll(); wait(1); if (Fake.running.length === 0) return true; }
+            return false;
+        }
+        function asked() { return [].concat(...Fake.ran("ryoku-shell").map(c => c.slice(2))); }
+
+        function test_a_line_break_in_a_name_ends_the_lookups() {
+            answer({ mail: "/t/mail.svg" });
+            put([item({ id: "a", title: "Bad", icon: "image://icon/two\nlines" }), item({ id: "b", title: "Good", icon: "image://icon/mail" })]);
+            verify(settle(), "still looking after " + Fake.ran("ryoku-shell").length + " lookups");
+            compare(asked(), ["mail"]);
+            compare(tray.entries.map(e => e.icon), [[], ["file:///t/mail.svg"]]);
+        }
+        // each could be taken for an option, or for more than one name, or is longer than a file's name can be
+        function test_a_name_no_file_can_have_is_not_asked_about() {
+            answer({ mail: "/t/mail.svg" });
+            put(["-h", "--help", "", "a\nb", "x".repeat(300000), "mail"].map((n, i) => item({ id: "a" + i, icon: "image://icon/" + n })));
+            verify(settle()); compare(asked(), ["mail"]); compare(tray.entries.length, 6);
+        }
+        function test_very_many_names_are_asked_about_a_part_at_a_time() {
+            const theme = {}, items = [];
+            for (let i = 0; i < 1000; i++) { theme["n" + i] = "/t/" + i + ".svg"; items.push(item({ id: "a" + i, icon: "image://icon/n" + i })); }
+            answer(theme); put(items); verify(settle());
+            verify(Fake.ran("ryoku-shell").every(c => c.join(" ").length < 100000 && c.length <= 102));
+            compare(asked().sort(), Object.keys(theme).sort());
+            verify(tray.entries.every(e => e.icon[0] === "file:///t/" + e.identity.slice(1) + ".svg"));
+            tray.refresh(); verify(settle()); compare(asked().length, 2000);
+        }
+        function test_a_refresh_asks_once_more() {
+            answer({ mail: "/t/mail.svg" }); put([item({ id: "a", icon: "image://icon/mail" }), item({ id: "b", icon: "image://icon/what" })]); verify(settle());
+            answer({ mail: "/u/mail.svg", what: "/u/what.svg" }); tray.refresh(); verify(settle());
+            compare(asked(), ["mail", "what", "mail", "what"]);
+            compare(tray.entries.map(e => e.icon), [["file:///u/mail.svg"], ["file:///u/what.svg"]]);
+        }
+        function test_a_menu_with_a_bad_icon_name_still_opens() {
+            put([item({ id: "c", title: "Chat", menu: entry({ entries: [entry({ text: "Bad", icon: "image://icon/100%" }), entry({ text: "Quit" })] }) })]);
+            menu(); compare(names(), ["Chat", "Bad", "Quit"]);
+        }
+
+        // whatever the other apps call their icons
+        function test_bad_names_cost_no_other_app_anything() {
+            failOnWarning(/Error: /);
+            const seed = Date.now() % 1000000, theme = { mail: "/t/mail.svg", "chat-new": "/t/chat.png", "org.x.Music": "/t/50% off.svg" };
+            const good = [
+                { icon: "mail", want: ["file:///t/mail.svg"] },
+                { icon: "chat-new", want: ["file:///t/chat.png"] },
+                { icon: "org.x.Music", want: ["file:///t/50%25 off.svg"] },
+                { icon: "mail?path=/opt/a", want: ["file:///opt/a/mail.svg", "file:///opt/a/mail.png", "file:///t/mail.svg"] },
+                { icon: "/opt/x.png", want: ["file:///opt/x.png"] },
+            ];
+            const bits = ["%", "%20", "%zz", "%E0", "100%", "\n", "\r\n", "-", "--", "?", "&", "=", "#", "/", "..", " ", "?path=", "?fallback=", "&path=/x", "__proto__",
+                "toString", "constructor", "hasOwnProperty", "length", "mail", "😀", "\ud83d", "\ude00", "\u0001", "\\", "\"", "é", "x".repeat(5000), "%".repeat(300)];
+            let state = seed;
+            const below = n => { state = (state * 1103515245 + 12345) % 2147483648; return Math.floor(state / 65536) % n; };
+            const awful = () => { let t = ""; for (let i = below(5); i > 0; i--) t += bits[below(bits.length)]; return t; };
+            answer(theme);
+            for (let round = 0; round < 60; round++) {
+                const items = good.map((g, i) => item({ id: "good" + i, title: "Good " + i, icon: "image://icon/" + g.icon })), used = [];
+                for (let i = 0; i < 6; i++) {
+                    const name = awful(), folder = below(2) ? (below(2) ? "/" : "") + awful() : "";
+                    used.push([name, folder].map(t => t.length > 60 ? t.slice(0, 60) + "..." : t));
+                    items.splice(below(items.length + 1), 0, item({ id: "bad" + i, title: "Bad " + i, icon: "image://icon/" + name + (folder ? "?path=" + folder : ""),
+                        status: below(4) ? Status.Active : Status.NeedsAttention }));
+                }
+                const about = "seed " + seed + ", round " + round + ", names and folders " + JSON.stringify(used) + ": ";
+                put(items);
+                verify(settle(), about + "the lookups never stop");
+                compare((tray.entries || []).map(e => e.name), ["Bad 0", "Bad 1", "Bad 2", "Bad 3", "Bad 4", "Bad 5", "Good 0", "Good 1", "Good 2", "Good 3", "Good 4"], about + "apps listed");
+                compare(tray.entries.slice(6).map(e => e.icon), good.map(g => g.want), about + "icons of the good ones");
+                verify(tray.entries.slice(0, 6).every(e => e.icon.every(f => f.indexOf("file:///") === 0)), about + "an address Image can not try");
+                compare(asked().length, new Set(asked()).size, about + "a name was asked about twice");
+            }
         }
     }
 }
