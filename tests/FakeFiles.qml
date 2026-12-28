@@ -2,6 +2,7 @@ import QtQuick
 // A disk in memory with NoteFiles' functions. `full` makes writes fail, `stuck`
 // makes moves fail, `slow` holds them until finishMoves(). `cut` leaves half of
 // what is written, and `noDrafts` fails only the writes in the background.
+// `trashing` holds what the trash is to take until finishTrash().
 QtObject {
     id: fake
     property var disk: ({})
@@ -25,7 +26,10 @@ QtObject {
     function writeLater(path, text) { if (noDrafts || !write(path, text)) draftFailed(); }
     function finish() {}
     function remove(path) { delete disk[path]; }
+    property var trashing: null    // a list to hold them in
+    function finishTrash() { const all = trashing; trashing = null; for (const f of all) f(); }
     function trash(paths, done) {
+        if (trashing) { trashing.push(() => trash(paths, done)); return; }
         const can = paths.filter(p => trashWorks && kept.indexOf(p) < 0);
         for (const p of can) { trashed.push([p, disk[p]]); delete disk[p]; }
         done(can.length === paths.length);

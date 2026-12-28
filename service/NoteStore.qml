@@ -320,6 +320,7 @@ Item {
         }
         note.path = path;
         store.adopt(note, raw);
+        note.base = note.text;   // a byte order mark can be pasted in, and stays then
         store.dropDraft(note);
         store.noteOutside(path);
         store.remember();
@@ -383,14 +384,14 @@ Item {
         const now = store.files.read(path);
         if (!now.ok) {
             // its text is kept, so that it can be saved again
-            if (store.taken(path) || n.lost) return;
+            if (store.taken(path) || (n.lost && n.sum === "")) return;
             n.lost = true;
             n.sum = "";
             store.draft(n);
         } else if (store.ruined(now.text, n.sum)) {
             // As if it were gone, for saving that text would ruin the file. The
             // sum stays, to tell this from one that is.
-            if (n.unsaved) return;
+            if (n.lost) return;
             n.lost = true;
             store.draft(n);
             store.say(Notes.nameOf(path) + " is no longer a text file. Your text is kept as a draft");
@@ -460,7 +461,7 @@ Item {
     }
     function _send(n, path, to, then) {
         // it has no file, so the next one it gets is there
-        if (n && n.lost) { store._follow(path, to); store._moved(); return; }
+        if (n && n.lost) { n.sum = ""; store._follow(path, to); store._moved(); return; }
         store._move(path, to, ok => { store._moved(); if (ok) then(); });
     }
 
@@ -528,7 +529,7 @@ Item {
             for (const n of store.notes) {
                 if (!n.path && n.category === name) { n.category = ""; store.draft(n); }
                 // one whose file had gone already
-                else if (n.path.startsWith(dir + "/")) store._follow(n.path, Notes.freePath(store.folder, Notes.stemOf(n.path), store.taken, Notes.endOf(n.path)));
+                else if (n.path.startsWith(dir + "/")) { n.sum = ""; store._follow(n.path, Notes.freePath(store.folder, Notes.stemOf(n.path), store.taken, Notes.endOf(n.path))); }
             }
             store._names(store.categories.filter(c => c !== name));
             if (store.category === name) store.category = "";
@@ -617,10 +618,11 @@ Item {
         const paths = n.path && !n.lost ? [n.path] : [];
         // the file itself has line ends and marks that the note doesn't
         const file = paths.length ? store.files.read(n.path) : { ok: false }, same = file.ok && store.sumOf(file.text) === n.sum;
+        const raw = store.raw(n);
         let copy = "";
         if (n.unsaved) {
             copy = Notes.freePath(store.folder, Notes.fileName(n.text), store.taken);
-            if (!store.files.write(copy, store.raw(n))) {
+            if (!store.files.write(copy, raw)) {
                 if (store.taken(copy)) store.files.remove(copy);
                 fail("Could not delete it: the trash needs a copy first");
                 return;
@@ -633,8 +635,18 @@ Item {
             if (!ok) {
                 // the trash may have taken one and not the other
                 if (gone.path) store.changedOutside(gone.path);
-                if (copy && m && store._safe(m)) store.files.remove(copy);
+                // the copy is a note like any other, and may have been changed
+                if (copy && m && store._safe(m) && store.files.read(copy).text === raw) store.files.remove(copy);
                 fail("Could not move it to the trash");
+                return;
+            }
+            // The trash takes a moment. What was typed or saved in it is in
+            // neither the trash nor `gone`, so the note stays.
+            if (m && (m.text !== gone.text || m.path !== gone.path)) {
+                if (m.path) store.changedOutside(m.path);
+                if (m.unsaved) store.draft(m);
+                store.refresh();
+                fail(store.titleOf(m) + " was changed while it was deleted, so it stays. The trash has it as it was");
                 return;
             }
             if (m) {

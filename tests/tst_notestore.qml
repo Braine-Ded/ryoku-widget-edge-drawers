@@ -399,6 +399,46 @@ Item {
             store.undoDelete(); compare(store.note.text, "one"); verify(store.note.unsaved); compare(disk.disk[p], "caf\ufffd");
         }
 
+        function test_nor_when_it_had_been_typed_in_before() {
+            const p = saved("one"); type("one!"); garble(p); type("one");
+            verify(store.note.unsaved); store.save();
+            compare(disk.disk[p], "caf\ufffd"); compare(disk.disk["/s/notes/one (mine).md"], "one");
+        }
+        // the note was told to be kept, and what comes is another file
+        function test_a_file_made_anew_is_not_the_one_that_was_ruined() {
+            const p = saved("one"); garble(p);
+            delete disk.disk[p]; disk.changed(p); disk.disk[p] = ""; disk.changed(p);
+            compare(store.note.text, "one"); verify(store.note.unsaved); compare(drafts().length, 1);
+        }
+        function test_nor_is_one_with_the_name_it_was_given_since() {
+            const p = saved("one"); garble(p); compare(store.renameNote(store.note, "other"), "");
+            disk.disk["/s/notes/other.md"] = "someone else"; disk.changed("/s/notes/other.md");
+            compare(store.note.text, "one"); store.save(); compare(disk.disk["/s/notes/other.md"], "someone else");
+        }
+        function test_a_pasted_byte_order_mark_is_saved_once() {
+            const p = saved("\ufeffhello"); verify(!store.note.unsaved); compare(disk.disk[p], "\ufeffhello");
+            disk.disk[p] = "newer"; disk.changed(p); compare(store.note.text, "newer");
+        }
+
+        // the trash takes a moment, in which the user can type on
+        function test_typing_while_it_is_deleted_keeps_the_note_data() { return [{ tag: "in a file", first: true }, { tag: "in none", first: false }]; }
+        function test_typing_while_it_is_deleted_keeps_the_note(row) {
+            if (row.first) saved("plan"); else type("plan");
+            disk.trashing = []; store.remove(); type("plan and more"); disk.finishTrash();
+            compare(store.note.text, "plan and more"); verify(store.note.unsaved); compare(disk.trashed.map(x => x[1]), ["plan"]);
+            verify(store.message.indexOf("Ctrl+Z") < 0, store.message);
+            restart(); compare(store.note.text, "plan and more"); verify(store.save()); compare(files().map(f => disk.disk[f]), ["plan and more"]);
+        }
+        function test_so_does_saving_meanwhile() {
+            type("plan"); disk.trashing = []; store.remove(); type("plan and more"); store.save(); const p = store.note.path; disk.finishTrash();
+            compare(store.note.path, p); compare(store.note.text, "plan and more"); verify(!store.note.unsaved); compare(disk.disk[p], "plan and more");
+        }
+        function test_a_copy_used_as_a_note_meanwhile_stays() {
+            type("plan"); disk.trashing = []; disk.trashWorks = false; store.remove();
+            disk.disk["/s/notes/plan.md"] = "plan, a page of new text"; disk.finishTrash();
+            compare(disk.disk["/s/notes/plan.md"], "plan, a page of new text");
+        }
+
         function files() { return Object.keys(disk.disk).filter(p => p.startsWith("/s/notes/")).sort(); }
         function test_a_failed_delete_leaves_no_copies() {
             const p = saved("Plan"); type("Plan more"); disk.trashWorks = false;

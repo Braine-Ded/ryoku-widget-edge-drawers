@@ -133,6 +133,22 @@ ShellRoot {
             () => { store.revert(); out("reverted", store.note.text); store.save(); }
         ]);
     }
+    // typing goes on while a note is deleted; and a ruined file is deleted and made anew
+    function meanwhile() {
+        const root = r.dir + "/state/notes", sh = text => Quickshell.execDetached(["sh", "-c", text, "sh", root]);
+        type("plan"); store.save(); store.remove(); type("plan and more");
+        after(1000, () => {
+            out("typed", [store.note.text, store.note.unsaved, files.exists(root + "/plan.md")]);
+            store.save(); out("typedSaved", files.read(root + "/plan.md").text);
+            store.create(); type("long"); store.save();
+            steps([
+                () => sh("printf '\\351' > \"$1/long.md\""),
+                () => { out("ruined", store.note.lost); sh("rm \"$1/long.md\""); },
+                () => sh(": > \"$1/long.md\""),
+                () => out("anew", [store.note.text, store.note.unsaved])
+            ]);
+        });
+    }
     // the trash takes nothing, and then only the copy
     function refused() {
         const root = r.dir + "/state/notes", list = () => store.entries.map(e => e.path.slice(root.length)).sort();
