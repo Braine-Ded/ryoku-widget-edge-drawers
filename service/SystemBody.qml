@@ -20,6 +20,6 @@ DrawerBody {
         { type: "toggle", key: "showTop", label: "Top processes" }
     ]
     help: [
-        ["Readings", [["Up / Down", "scroll, when the drawer is too short for them all"]]]
+        ["Readings", [["Up / Down, Ctrl+K / Ctrl+J", "scroll, when the drawer is too short for them all"]]]
     ]
 }

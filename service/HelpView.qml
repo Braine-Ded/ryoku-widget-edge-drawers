@@ -18,22 +18,22 @@ FocusScope {
     readonly property var sections: root.own.concat([
         ["Drawer", [
             ["Click elsewhere", "close it"],
-            ["The pin", "keep it open"],
+            ["The pin, Ctrl+P", "keep it open, or not"],
             ["F1, Ctrl+/", "these keys"],
             ["Ctrl+,", "settings"],
             ["Escape", "go back, then close"]
         ]],
         ["Settings", [
-            ["Up / Down, Tab", "move between settings"],
+            ["Up / Down, Tab, Ctrl+K / Ctrl+J", "move between settings"],
             ["Left / Right", "change the setting"],
             ["Enter, Space", "flip a switch, the next choice, or type"]
         ]]
     ])
 
     Keys.onPressed: event => {
-        const step = root.fs * 2;
-        if (event.key === Qt.Key_Down) flick.contentY = Math.min(flick.contentY + step, Math.max(0, flick.contentHeight - flick.height));
-        else if (event.key === Qt.Key_Up) flick.contentY = Math.max(0, flick.contentY - step);
+        const step = root.fs * 2, ctrl = event.modifiers === Qt.ControlModifier;
+        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) flick.contentY = Math.min(flick.contentY + step, Math.max(0, flick.contentHeight - flick.height));
+        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) flick.contentY = Math.max(0, flick.contentY - step);
         else return;
         event.accepted = true;
     }

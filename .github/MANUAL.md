@@ -20,6 +20,8 @@ keys and mouse actions, and the gear its own settings.
 | --- | --- |
 | F1 or Ctrl+/ | show the drawer's keys |
 | Ctrl+, | settings: Up/Down or Tab move, Left/Right change (or close and open "Look"), Enter or Space flip or type |
+| Ctrl+P | pin the drawer, or let it go |
+| Up / Down, or Ctrl+K / Ctrl+J | move through a list, or scroll (in the calendar, Up / Down change the week and Ctrl+K / Ctrl+J the event) |
 | Escape | go back from settings or keys, then close the drawer |
 
 ## Categories
@@ -43,6 +45,7 @@ of tabs. The label button at the top makes the first one; until then there is no
   | Key | Does |
   | --- | --- |
   | Ctrl+PgUp / Ctrl+PgDn | the category before, or the next |
+  | Ctrl+Shift+Tab / Ctrl+Tab | the same in the todo drawer; in the notes drawer, the open note before, or the next |
   | Ctrl+1 to Ctrl+9 | a category by its place; 1 is All |
   | Ctrl+M | move the selected task, or the note |
 

@@ -67,13 +67,17 @@ Item {
     // Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
     function handleKey(event) {
         if (!root.shown || event.modifiers !== Qt.ControlModifier) return false;
-        const all = [""].concat(root.names), k = event.key;
-        let to;
-        if (k === Qt.Key_PageDown || k === Qt.Key_PageUp) to = (all.indexOf(root.store.category) + (k === Qt.Key_PageDown ? 1 : -1) + all.length) % all.length;
-        else if (k >= Qt.Key_1 && k <= Qt.Key_9) to = k - Qt.Key_1;
+        const k = event.key;
+        if (k === Qt.Key_PageDown || k === Qt.Key_PageUp) root.step(k === Qt.Key_PageDown ? 1 : -1);
+        else if (k >= Qt.Key_1 && k <= Qt.Key_9) { if (k - Qt.Key_1 <= root.names.length) root.store.showCategory(["", ...root.names][k - Qt.Key_1]); }
         else return false;
-        if (to < all.length) root.store.showCategory(all[to]);
         return true;
+    }
+    // the next one, or the one before, round and round
+    function step(d) {
+        if (!root.shown) return;
+        const all = ["", ...root.names];
+        root.store.showCategory(all[(all.indexOf(root.store.category) + d + all.length) % all.length]);
     }
     // the menu that puts something in a category; `run` gets the name, "" for none
     function menuRows(now, run) {

@@ -204,8 +204,9 @@ FocusScope {
 
     // a drawer set shorter than its rows scrolls
     Keys.onPressed: event => {
-        if (event.key !== Qt.Key_Down && event.key !== Qt.Key_Up) return;
-        const to = flick.contentY + (event.key === Qt.Key_Down ? root.rowH : -root.rowH);
+        const ctrl = event.modifiers === Qt.ControlModifier, down = event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J);
+        if (!down && event.key !== Qt.Key_Up && !(ctrl && event.key === Qt.Key_K)) return;
+        const to = flick.contentY + (down ? root.rowH : -root.rowH);
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, to));
         event.accepted = true;
     }

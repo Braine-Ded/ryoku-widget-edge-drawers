@@ -108,6 +108,11 @@ Item {
             ctrl(Qt.Key_L); keyClick(Qt.Key_Return); wait(0);
             compare(store.note.text, "first");
         }
+        function test_ctrl_j_and_k_move_in_the_list() {
+            type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_N); type("second"); ctrl(Qt.Key_S); ctrl(Qt.Key_L);
+            const list = findChild(body, "notes"), at = list.currentIndex, there = at === 0 ? Qt.Key_J : Qt.Key_K, back = at === 0 ? Qt.Key_K : Qt.Key_J;
+            ctrl(there); compare(list.currentIndex, 1 - at); ctrl(back); compare(list.currentIndex, at);
+        }
         function titles() { return store.entries.map(e => e.title); }
         function test_deleting_from_the_list() {
             type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_W);

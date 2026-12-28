@@ -293,8 +293,9 @@ FocusScope {
             ScrollBar.vertical: ScrollBar { policy: reader.contentHeight > reader.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
             function scroll(by) { reader.contentY = Math.max(0, Math.min(reader.contentHeight - reader.height, reader.contentY + by)); }
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_Down) reader.scroll(40);
-                else if (event.key === Qt.Key_Up) reader.scroll(-40);
+                const ctrl = event.modifiers === Qt.ControlModifier;
+                if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) reader.scroll(40);
+                else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) reader.scroll(-40);
                 else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) reader.scroll(reader.height * 0.9);
                 else if (event.key === Qt.Key_PageUp) reader.scroll(-reader.height * 0.9);
                 else return;
@@ -328,8 +329,9 @@ FocusScope {
             readonly property var current: root.store.entries[listView.currentIndex]
             Keys.onPressed: event => {
                 const both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
-                if (event.key === Qt.Key_Down) listView.incrementCurrentIndex();
-                else if (event.key === Qt.Key_Up) listView.decrementCurrentIndex();
+                const ctrl = event.modifiers === Qt.ControlModifier;
+                if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) listView.incrementCurrentIndex();
+                else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) listView.decrementCurrentIndex();
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.openEntry(listView.current);
                 else if (event.key === Qt.Key_Delete || (both && event.key === Qt.Key_D)) root.store.removeEntry(listView.current);
                 else return;

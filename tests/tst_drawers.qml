@@ -72,6 +72,19 @@ Item {
             keyClick(Qt.Key_F1); compare(d.page, "main"); wait(20);
             mouseClick(part("close")); compare(d.isOpen, false);
         }
+        function test_ctrl_p_is_the_pin_data() { return each_data(); }
+        function test_ctrl_p_is_the_pin(row) {
+            const d = show(row.tag), pin = () => keyClick(Qt.Key_P, Qt.ControlModifier);
+            for (const page of ["main", "settings", "help"]) {
+                d.page = page; wait(20);
+                pin(); compare(d.mode, "pinned", page); pin(); compare(d.mode, "used", page);
+            }
+        }
+        function test_ctrl_p_in_a_note_with_vim_keys() {
+            const d = show("notes"); d.set("vim", true); wait(20);
+            for (const k of ["", "i"]) { if (k) keyClick(k); keyClick(Qt.Key_P, Qt.ControlModifier); }
+            compare(d.mode, "used");
+        }
         // every setting on the page is one the drawer has, and the other way round
         function test_every_setting_can_be_changed_data() { return each_data(); }
         function test_every_setting_can_be_changed(row) {
@@ -145,6 +158,8 @@ Item {
             const d = show("system"); d.set("height", 140); wait(20);
             const rows = part("rows"); verify(rows.contentHeight > rows.height);
             slot.item.focusInput(); keyClick(Qt.Key_Down); verify(rows.contentY > 0);
+            keyClick(Qt.Key_K, Qt.ControlModifier); compare(rows.contentY, 0);
+            keyClick(Qt.Key_J, Qt.ControlModifier); verify(rows.contentY > 0);
         }
         // ── the date on a side edge ──
         function test_the_date_is_on_one_line_unless_stacked() {

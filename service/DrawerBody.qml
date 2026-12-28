@@ -55,6 +55,7 @@ FocusScope {
         const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
         if (event.key === Qt.Key_F1 || (ctrl && event.key === Qt.Key_Slash)) body.show("help");
         else if (ctrl && event.key === Qt.Key_Comma) body.show("settings");
+        else if (ctrl && event.key === Qt.Key_P) body.ctl.mode = body.ctl.mode === "pinned" ? "used" : "pinned";     // as the pin does
         else if (event.key === Qt.Key_Escape && body.ctl.page !== "main") body.ctl.page = "main";
         else return;
         event.accepted = true;

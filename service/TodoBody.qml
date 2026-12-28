@@ -41,7 +41,8 @@ DrawerBody {
             ["Ctrl+E", "edit the selected task"],
             ["Ctrl+D", "delete the selected task"],
             ["Ctrl+Shift+D", "clear done tasks"],
-            ["Ctrl+Z", "undo the last delete or clear"]
+            ["Ctrl+Z", "undo the last delete or clear"],
+            ["Ctrl+Tab", "the next category; with Shift, the one before"]
         ]],
         body.categoryHelp
     ]

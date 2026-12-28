@@ -107,6 +107,14 @@ Item {
             keyClick(Qt.Key_2, Qt.ControlModifier); compare(store.category, "Work"); keyClick(Qt.Key_1, Qt.ControlModifier); compare(store.category, "");
             keyClick(Qt.Key_9, Qt.ControlModifier); compare(store.category, "");
         }
+        function test_ctrl_tab_goes_round_the_categories() {
+            const back = Qt.ControlModifier | Qt.ShiftModifier;
+            show(); keyClick(Qt.Key_Tab, Qt.ControlModifier); compare(store.category, "");     // none yet
+            make("Work", "Home"); wait(20);
+            for (const want of ["Work", "Home", ""]) { keyClick(Qt.Key_Tab, Qt.ControlModifier); compare(store.category, want); }
+            for (const want of ["Home", "Work", ""]) { keyClick(Qt.Key_Backtab, back); compare(store.category, want); }
+            type("x"); keyClick(Qt.Key_Return); verify(texts().includes("x"));                 // the field still has the keys
+        }
         function test_double_click_renames() {
             make("Work"); show(); const tab = part("category-Work"); mouseDoubleClickSequence(tab, 20, 10); wait(20);
             keyClick(Qt.Key_A, Qt.ControlModifier); type("Office"); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Office"]);
