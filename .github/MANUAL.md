@@ -19,7 +19,7 @@ keys and mouse actions, and the gear its own settings.
 | Key | Does, in every drawer |
 | --- | --- |
 | F1 or Ctrl+/ | show the drawer's keys |
-| Ctrl+, | settings: Up/Down or Tab move, Left/Right change, Enter or Space flip or type |
+| Ctrl+, | settings: Up/Down or Tab move, Left/Right change (or close and open "Look"), Enter or Space flip or type |
 | Escape | go back from settings or keys, then close the drawer |
 
 ## Categories
@@ -177,7 +177,7 @@ The apps in the system tray, for a desktop without a bar.
   stays on the screen when another one grows. Pushed all the way to an end, it
   is held there: it stays when the other strips get longer or shorter, until
   you move it off again or change the edge's anchor.
-- A drawer's width and height are in its gear. On "Auto" the height follows the
+- A drawer's width and height are in its gear, under "Look" (click it to open it). On "Auto" the height follows the
   content; otherwise the list inside fills the drawer, or scrolls.
 - A settings page taller than the drawer grows from where the drawer is, only
   while it is open.

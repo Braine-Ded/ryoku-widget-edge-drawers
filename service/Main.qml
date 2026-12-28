@@ -93,7 +93,7 @@ Item {
                 width: 440, maxRows: 14, sort: "open-first", hideDone: false, showDates: true, dateFormat: "relative", confirmClear: false, folder: ""
             }),
             system: Object.assign({}, svc.look, {
-                width: 340,
+                width: 380,
                 showCpu: true, showGpu: true, showMem: true, showDisks: true, showNet: true, showBattery: true, showTop: true
             }),
             calendar: Object.assign({}, svc.look, { weekStart: "auto", stripShows: "time", timeFormat: "HH:mm", stripLines: "one", maxRows: 3 }),

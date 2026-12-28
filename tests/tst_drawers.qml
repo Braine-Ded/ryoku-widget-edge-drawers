@@ -23,7 +23,7 @@ Item {
         property var svc
         function init() {
             Fake.reset(); Leader.owner = null;
-            Object.assign(Leader.state, { drawers: {}, pending: {}, arrangeScreen: "" });
+            Object.assign(Leader.state, { drawers: {}, pending: {}, unfolded: {}, arrangeScreen: "" });
             SystemTray.items = { values: ["a", "b", "c"].map(id => createTemporaryObject(trayItem, stage, { id: id })) };
             svc = service.createObject(stage);
             const ids = svc.drawers.map(d => d.drawerId), layout = { top: { anchor: "start", items: ids, separators: ids.concat([""]).map(() => 8) } };
@@ -80,6 +80,39 @@ Item {
             const keys = page.rows.filter(r => r.key).map(r => r.key).sort();
             compare(keys, Object.keys(svc.defaults.drawers[row.tag]).sort());
             for (const key in svc.defaults.shared) verify(keys.indexOf(key) < 0, key + " is the Hub's");
+        }
+        // ── a group that folds ──
+        readonly property var lookKeys: ["gap", "width", "height", "opacity", "fontSize"]
+        function shownLook() { return lookKeys.filter(k => part("set-" + k).visible); }
+        function test_look_opens_and_closes_by_mouse() {
+            const d = show("todo"); d.page = "settings"; wait(20);
+            compare(shownLook(), []); compare(part("set-stripText").visible, true);
+            mouseClick(part("set-Look")); compare(shownLook(), lookKeys);
+            mouseClick(part("set-Look")); compare(shownLook(), []); compare(part("set-stripText").visible, true);
+        }
+        function test_look_opens_and_closes_by_key() {
+            const d = show("todo"); d.page = "settings"; wait(20);
+            const page = pageOf(part("set-Look")), head = part("set-Look").item;
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Down);
+            compare(page.current, head);
+            keyClick(Qt.Key_Down); compare(page.current, part("set-stripText").item);   // past what is hidden
+            keyClick(Qt.Key_Up); keyClick(Qt.Key_Right); compare(shownLook(), lookKeys);
+            keyClick(Qt.Key_Right); compare(shownLook(), lookKeys);
+            keyClick(Qt.Key_Down); compare(page.current, part("set-gap").item);
+            keyClick(Qt.Key_Up); keyClick(Qt.Key_Left); compare(shownLook(), []); compare(page.current, head);
+        }
+        function test_a_hidden_row_is_not_changed_by_the_keys() {
+            const d = show("todo"), width = d.cfg.width; d.page = "settings"; wait(20);
+            const page = pageOf(part("set-Look"));
+            mouseClick(part("set-Look")); page.current = part("set-width").item;
+            mouseClick(part("set-Look")); compare(page.current, null);
+            keyClick(Qt.Key_Right); compare(d.cfg.width, width);
+        }
+        // saving rebuilds the service, and every drawer has a page of its own
+        function test_an_open_look_stays_open_in_the_next_drawer() {
+            let d = show("todo"); d.page = "settings"; wait(20); mouseClick(part("set-Look"));
+            d.close(); slot.sourceComponent = undefined; wait(0);
+            d = show("notes"); d.page = "settings"; wait(20); compare(shownLook(), lookKeys);
         }
         // ── height ──
         function inner(d) { return d.cfg.height - 28; }
@@ -145,7 +178,8 @@ Item {
 
         function test_changes_reset_and_save() {
             const d = show("notes"); d.page = "settings"; wait(20);
-            keyClick(Qt.Key_Down); keyClick(Qt.Key_Down); keyClick(Qt.Key_Down);    // past the two actions, the gap
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Down);    // past the two actions, Look
+            keyClick(Qt.Key_Return); keyClick(Qt.Key_Down);       // open it, the gap
             keyClick(Qt.Key_Right); compare(d.cfg.gap, 10);
             compare(svc.drawer("todo").cfg.gap, 8);
             mouseClick(part("reset")); compare(d.cfg.gap, 8);

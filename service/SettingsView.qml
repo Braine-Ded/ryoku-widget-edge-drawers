@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import "kit"
 import "layout.js" as Layout
+import "leader.js" as Leader
 import "look.js" as Look
 
 // A drawer's settings page. Every control goes through the drawer's DrawerCtl,
@@ -10,7 +11,8 @@ import "look.js" as Look
 // set in the Arrange view, and what all drawers share in Ryoku Hub.
 //
 // A page is a list of rows, the ones every drawer has and then its `own`:
-//   { heading }
+//   { heading, folds }          folds: a click shows or hides the rows under it,
+//                               which are hidden at first
 //   { key, label, type, ... }   changes the drawer's setting `key`
 //     step     from, to, step, suffix; auto: where to start from when the
 //              setting is 0, which means automatic and is one step below `from`
@@ -37,7 +39,7 @@ FocusScope {
         { type: "action", label: "Arrange drawers…", run: () => root.ctl.arrange() },
         { type: "action", label: "Style, opening and closing…", run: () => root.ctl.openHub() },
 
-        { heading: "Look" },
+        { heading: "Look", folds: true },
         { type: "step", key: "gap", label: "Gap from screen edge", from: 0, to: 48, step: 2, suffix: " px" },
         { type: "step", key: "width", label: "Width", from: 260, to: 720, step: 20, suffix: " px" },
         { type: "step", key: "height", label: "Height", from: Math.ceil(root.minHeight / 20) * 20, to: 1200, step: 20, suffix: " px", auto: Math.round(root.autoHeight / 20) * 20 },
@@ -50,6 +52,19 @@ FocusScope {
         { type: "step", key: "hoverThickness", label: "Hover zone depth", from: 1, to: 40, step: 1, suffix: " px", hidden: root.cfg.strip }
     ]
     readonly property var rows: root.common.concat(root.own)
+
+    // the groups that fold and are open now, by heading; the same in every drawer
+    property var unfolded: Leader.state.unfolded
+    function flip(heading) {
+        root.unfolded = Leader.state.unfolded = Object.assign({}, root.unfolded, { [heading]: !root.unfolded[heading] });
+        // a row that is gone can't stay the one the keys change
+        if (root.current && !root.controls().includes(root.current)) root.current = null;
+    }
+    function folded(index) {
+        let i = index - 1;
+        while (i >= 0 && !root.rows[i].heading) i--;
+        return !root.rows[index].heading && i >= 0 && !!root.rows[i].folds && !root.unfolded[root.rows[i].heading];
+    }
 
     implicitHeight: head.height + 8 + body.implicitHeight
 
@@ -75,7 +90,10 @@ FocusScope {
         if (y < flick.contentY) flick.contentY = y;
         else if (y + h > flick.contentY + flick.height) flick.contentY = y + h - flick.height;
     }
-    onVisibleChanged: if (!root.visible) { root.current = null; flick.contentY = 0; }
+    onVisibleChanged: {
+        if (root.visible) root.unfolded = Leader.state.unfolded;
+        else { root.current = null; flick.contentY = 0; }
+    }
     Keys.onPressed: event => {
         const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
         const k = event.key;
@@ -96,6 +114,38 @@ FocusScope {
         text: row.heading
         leftPadding: Theme.follows ? 6 : 0      // in line with its rows, on their card
         topPadding: 10
+    }
+    // a heading that shows or hides its rows: Right opens it, Left closes it
+    component Fold: Item {
+        id: fo
+        required property var row
+        readonly property bool kbd: true
+        readonly property bool open: !!root.unfolded[fo.row.heading]
+        function nudge(d) { if ((d > 0) !== fo.open) fo.activate(); }
+        function activate() { root.flip(fo.row.heading); }
+        width: parent ? parent.width : 0
+        height: root.fs * 2.4
+        Mark { selected: root.current === fo; hovered: foma.containsMouse }
+        Item {
+            anchors.fill: parent
+            anchors.rightMargin: root.fs * 2.4
+            Heading {
+                row: fo.row
+                topPadding: 0
+                leftPadding: 6
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            text: fo.open ? "expand_less" : "expand_more"
+            color: Theme.dim
+            font.family: Theme.icons
+            font.pixelSize: root.fs + 5
+        }
+        MouseArea { id: foma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fo.activate() }
     }
     component RowLabel: PlainLabel { cfg: root.cfg }
     component Stepper: Item {
@@ -357,15 +407,16 @@ FocusScope {
                         readonly property var row: root.rows[slot.index]
                         readonly property Item item: loader.item
                         objectName: "set-" + (slot.row.key || slot.row.label || slot.row.heading)
-                        visible: !slot.row.hidden
+                        visible: !slot.row.hidden && !root.folded(slot.index)
                         width: body.width
                         Loader {
                             id: loader
                             width: parent.width
-                            sourceComponent: slot.row.heading ? heading
+                            sourceComponent: slot.row.heading ? (slot.row.folds ? fold : heading)
                                 : ({ action: action, step: step, choice: choice, toggle: toggle, text: text })[slot.row.type]
                         }
                         Component { id: heading; Heading { row: slot.row } }
+                        Component { id: fold; Fold { row: slot.row } }
                         Component { id: action; Action { row: slot.row } }
                         Component { id: step; Stepper { row: slot.row } }
                         Component { id: choice; Choice { row: slot.row } }
