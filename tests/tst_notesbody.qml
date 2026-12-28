@@ -43,10 +43,10 @@ Item {
         }
         function test_undo_is_the_editors_own_and_per_tab() {
             type("one"); ctrl(Qt.Key_N); type("two");
-            ctrl(Qt.Key_Tab); compare(store.note.text, "one");
+            ctrl(Qt.Key_J); compare(store.note.text, "one");
             ctrl(Qt.Key_Z); compare(store.note.text, "");
             both(Qt.Key_Z); compare(store.note.text, "one");
-            ctrl(Qt.Key_Tab); compare(store.note.text, "two");
+            ctrl(Qt.Key_K); compare(store.note.text, "two");
         }
         function test_delete_then_undo() {
             type("gone"); ctrl(Qt.Key_S); both(Qt.Key_D);
@@ -107,6 +107,15 @@ Item {
             compare(store.note.text, "");
             ctrl(Qt.Key_L); keyClick(Qt.Key_Return); wait(0);
             compare(store.note.text, "first");
+        }
+        function test_ctrl_tab_is_for_categories() {
+            type("one"); ctrl(Qt.Key_Tab); both(Qt.Key_Backtab); compare(store.note.text, "one");     // none yet, and no tab typed
+            store.addCategory("Work", () => {}); wait(20);
+            ctrl(Qt.Key_Tab); wait(20); compare(store.category, "Work"); ctrl(Qt.Key_N); type("in"); compare(store.note.category, "Work");
+            both(Qt.Key_Backtab); wait(20); compare(store.category, "");
+        }
+        function test_ctrl_j_goes_on_while_reading() {
+            type("one"); ctrl(Qt.Key_N); type("two"); ctrl(Qt.Key_R); ctrl(Qt.Key_J); compare(store.note.text, "one"); compare(body.view.reading, true);
         }
         function test_ctrl_j_and_k_move_in_the_list() {
             type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_N); type("second"); ctrl(Qt.Key_S); ctrl(Qt.Key_L);
@@ -176,7 +185,7 @@ Item {
         }
         function test_vim_copies_between_notes() {
             type("one"); ctrl(Qt.Key_N); type("two"); vimOn();
-            type("yy"); ctrl(Qt.Key_Tab); type("p"); compare(store.note.text, "one\ntwo");
+            type("yy"); ctrl(Qt.Key_J); type("p"); compare(store.note.text, "one\ntwo");
         }
         // ── names and categories ──
         function test_deleting_a_category_keeps_its_notes() {

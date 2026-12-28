@@ -38,11 +38,11 @@ DrawerBody {
         ["Tasks", [
             ["Up / Down, Ctrl+K / Ctrl+J", "select a task"],
             ["Enter", "add what you typed, or tick the selected task"],
+            ["Ctrl+N", "type a new one, in the category shown"],
             ["Ctrl+E", "edit the selected task"],
             ["Ctrl+D", "delete the selected task"],
             ["Ctrl+Shift+D", "clear done tasks"],
-            ["Ctrl+Z", "undo the last delete or clear"],
-            ["Ctrl+Tab", "the next category; with Shift, the one before"]
+            ["Ctrl+Z", "undo the last delete or clear"]
         ]],
         body.categoryHelp
     ]

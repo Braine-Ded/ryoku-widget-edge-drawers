@@ -115,6 +115,40 @@ Item {
             for (const want of ["Home", "Work", ""]) { keyClick(Qt.Key_Backtab, back); compare(store.category, want); }
             type("x"); keyClick(Qt.Key_Return); verify(texts().includes("x"));                 // the field still has the keys
         }
+        // ── the menu of a category ──
+        function ask(name, byKey) {
+            store.showCategory(name); wait(0);
+            if (byKey) keyClick(Qt.Key_M, Qt.ControlModifier | Qt.ShiftModifier);
+            else mouseClick(part("category-" + name), 8, 10, Qt.RightButton);
+            wait(20); verify(part("menu").visible);
+        }
+        function test_a_category_has_a_menu_data() { return [{ tag: "right click", key: false }, { tag: "Ctrl+Shift+M", key: true }]; }
+        function test_a_category_has_a_menu(row) {
+            make("Aa", "Bb"); show();
+            ask("Bb", row.key); compare(findChild(body, "pick-Move right"), null);
+            mouseClick(part("pick-Move left")); wait(20); compare(store.categories, ["Bb", "Aa"]);
+            ask("Bb", row.key); mouseClick(part("pick-Rename")); wait(20);
+            keyClick(Qt.Key_A, Qt.ControlModifier); type("Work"); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Work", "Aa"]);
+            ask("Work", row.key); mouseClick(part("pick-Delete…")); wait(20); verify(part("menu").visible); compare(store.categories.length, 2);
+            mouseClick(part("pick-Delete category")); wait(20); compare(store.categories, ["Aa"]);
+            ask("", row.key); compare(findChild(body, "pick-Rename"), null); mouseClick(part("pick-New category…")); wait(20);
+            type("Cc"); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Aa", "Cc"]);
+            type("x"); keyClick(Qt.Key_Return); verify(texts().includes("x"));
+        }
+        function test_right_click_does_not_show_or_drag_the_category() {
+            make("Aa", "Bb"); show(); const a = part("category-Aa");
+            mousePress(a, 10, 10, Qt.RightButton); for (let x = 10; x < 200; x += 10) mouseMove(a, x, 10, -1, Qt.RightButton);
+            mouseRelease(a, 200, 10, Qt.RightButton); compare(store.categories, ["Aa", "Bb"]); compare(store.category, "");
+        }
+        function test_ctrl_shift_m_makes_the_first_one() {
+            show(); keyClick(Qt.Key_M, Qt.ControlModifier | Qt.ShiftModifier); wait(20); type("Work"); keyClick(Qt.Key_Return); wait(20);
+            compare(store.categories, ["Work"]);
+        }
+        function test_ctrl_n_is_a_new_task_in_the_category() {
+            make("Work"); store.showCategory("Work"); store.add("a"); show();
+            keyClick(Qt.Key_Down); keyClick(Qt.Key_N, Qt.ControlModifier); keyClick(Qt.Key_Return); compare(store.shown[0].done, false);   // nothing is selected
+            type("b"); keyClick(Qt.Key_Return); compare(texts().sort(), ["a", "b"]); compare(store.shown.every(t => t.category === "Work"), true);
+        }
         function test_double_click_renames() {
             make("Work"); show(); const tab = part("category-Work"); mouseDoubleClickSequence(tab, 20, 10); wait(20);
             keyClick(Qt.Key_A, Qt.ControlModifier); type("Office"); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Office"]);

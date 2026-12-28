@@ -24,7 +24,7 @@ DrawerBody {
             ["Up / Down, Ctrl+K / Ctrl+J", "select an app"],
             ["Letters", "select an app by its name"],
             ["Enter, click", "open it"],
-            ["Right, right click", "show its menu"],
+            ["Right, Ctrl+M, right click", "show its menu"],
             ["Shift+Enter, middle click", "its second action, if it has one"],
             ["Page Up / Down, wheel over the icon", "scroll on it, such as for a volume"],
             ["Ctrl+H", "hide it, or show it again"],

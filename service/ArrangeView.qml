@@ -181,8 +181,10 @@ PanelWindow {
         const px = ctrl ? 1 : 8;
         if (view.drag) { if (k === Qt.Key_Escape) view.cancelDrag(); }
         else if (k === Qt.Key_Escape || k === Qt.Key_Return || k === Qt.Key_Enter) view.svc.endArrange();
-        else if (k === Qt.Key_Tab) view.step(1);
-        else if (k === Qt.Key_Backtab) view.step(-1);
+        else if (k === Qt.Key_F1 || (ctrl && k === Qt.Key_Slash)) view.more = !view.more;
+        else if (ctrl && k === Qt.Key_Comma) { view.svc.endArrange(); view.svc.openHub(); }
+        else if (k === Qt.Key_Tab || (ctrl && k === Qt.Key_J)) view.step(1);
+        else if (k === Qt.Key_Backtab || (ctrl && k === Qt.Key_K)) view.step(-1);
         else if (arrow && alt) view.apply(Layout.send(view.layout, s.id, view.arrowEdge[k], view.fit));
         else if (along) view.apply(shift ? Layout.swap(view.layout, s.id, sign) : Layout.move(view.layout, s.id, sign * px, view.fit));
         else if ((k === Qt.Key_Plus || k === Qt.Key_Equal || k === Qt.Key_Minus) && s.edge !== "")
@@ -309,8 +311,9 @@ PanelWindow {
                 columnSpacing: 24
                 rowSpacing: 6
                 Repeater {
-                    model: [["Tab", "select the next"], ["Arrows", "move (Ctrl: 1 px)"], ["Shift + arrows", "swap places"], ["Alt + arrows", "send to an edge"],
-                        ["+  \u2212", "resize"], ["X", "turn off"], ["A", "change the anchor"], ["Enter", "done"]]
+                    model: [["Tab, Ctrl + J/K", "select another"], ["Arrows", "move (Ctrl: 1 px)"], ["Shift + arrows", "swap places"], ["Alt + arrows", "send to an edge"],
+                        ["+  \u2212", "resize"], ["X", "turn off"], ["A", "change the anchor"], ["Enter", "done"],
+                        ["F1, Ctrl + /", "these keys"], ["Ctrl + ,", "settings"]]
                     delegate: Hint {}
                 }
             }

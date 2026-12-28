@@ -21,7 +21,9 @@ keys and mouse actions, and the gear its own settings.
 | F1 or Ctrl+/ | show the drawer's keys |
 | Ctrl+, | settings: Up/Down or Tab move, Left/Right change (or close and open "Look"), Enter or Space flip or type |
 | Ctrl+P | pin the drawer, or let it go |
-| Up / Down, or Ctrl+K / Ctrl+J | move through a list, or scroll (in the calendar, Up / Down change the week and Ctrl+K / Ctrl+J the event) |
+| Up / Down, or Ctrl+K / Ctrl+J | move through a list, or scroll (calendar: Ctrl+K / Ctrl+J choose the event; notes: the open note) |
+| Ctrl+N | a new task, note or event |
+| Ctrl+M | what right click does: the menu of the selected task, the note or the selected app |
 | Escape | go back from settings or keys, then close the drawer |
 
 ## Categories
@@ -33,7 +35,8 @@ of tabs. The label button at the top makes the first one; until then there is no
   in a category belongs to it.
 - Right click a task or a note, or press Ctrl+M, to move it to a category or to a
   new one.
-- Double-click a category to rename it, drag it to change the order, and click its
+- Right click a category for its menu: rename, move, delete, or add another. Or
+  double-click it to rename it, drag it to change the order, and click its
   cross to delete it, which asks first. "Delete category" deletes no task or note:
   they are still under All. "Delete category and its tasks", or "its notes", deletes
   those too. One Ctrl+Z brings them all back, under All, since the category itself
@@ -44,10 +47,10 @@ of tabs. The label button at the top makes the first one; until then there is no
 
   | Key | Does |
   | --- | --- |
-  | Ctrl+PgUp / Ctrl+PgDn | the category before, or the next |
-  | Ctrl+Shift+Tab / Ctrl+Tab | the same in the todo drawer; in the notes drawer, the open note before, or the next |
+  | Ctrl+Shift+Tab / Ctrl+Tab, or Ctrl+PgUp / Ctrl+PgDn | the category before, or the next |
   | Ctrl+1 to Ctrl+9 | a category by its place; 1 is All |
   | Ctrl+M | move the selected task, or the note |
+  | Ctrl+Shift+M | the menu of the category shown; without categories, make the first |
 
 - In the todo drawer, "open" and "clear done" are about the category shown.
 - A category of notes is a folder in the notes folder, and every folder there is a
@@ -131,6 +134,7 @@ Notes in tabs, each a `.md` or `.txt` file of its own.
   you never named goes by its first line until you save it.
 - New notes go to the plugin's own folder, or to the one you choose in the gear.
   Ctrl+Shift+S keeps one somewhere else, and Ctrl+O opens any `.md` or `.txt` file.
+- Ctrl+J and Ctrl+K go through the open notes.
 - Ctrl+L lists every note. Deleting moves a note to the trash, and Ctrl+Z
   brings it back. A file that is not text stays in the trash: take it back from there.
 - A file another program changed is never written over: yours is saved beside
@@ -146,7 +150,7 @@ The apps in the system tray, for a desktop without a bar.
 - Click an app to open it, right click for its menu, middle click for its second
   action, and turn the wheel over its icon to scroll on it. Menus open inside the
   drawer.
-- With the keyboard, type a name to select an app; Enter opens it and Right shows
+- With the keyboard, type a name to select an app; Enter opens it and Right or Ctrl+M shows
   its menu.
 - The drawer closes once you have opened an app or chosen from a menu, unless it is
   pinned.
@@ -233,10 +237,11 @@ Ryoku Settings > Windows > Keyboard shortcuts:
 The same target takes `open`, `close`, `settings` and `state`, each with the
 drawer's name, and `arrange`.
 
-In the Arrange view: Tab moves between drawers; an arrow along the edge
+In the Arrange view: Tab, or Ctrl+J / Ctrl+K, moves between drawers; an arrow along the edge
 moves a drawer (Ctrl: 1 px); Shift+arrow swaps a drawer with its neighbour; Alt+arrow sends it
 to that edge; A cycles the edge's anchor; X or Delete turns a drawer off;
-Enter or Escape saves and leaves.
+Enter or Escape saves and leaves. F1 or Ctrl+/ shows the keys, and Ctrl+, leaves for
+Ryoku Settings.
 
 The mouse can do all of it too. **Done** on the card in the middle saves and
 leaves. **More** on it shows the keys, and which way drawers on the selected

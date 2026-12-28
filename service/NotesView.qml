@@ -134,8 +134,7 @@ FocusScope {
         else if (ctrl && k === Qt.Key_N) root.create();
         else if (ctrl && k === Qt.Key_L) root.toggleList();
         else if (ctrl && k === Qt.Key_W) s.closeTab(s.current);
-        else if (ctrl && k === Qt.Key_Tab) s.step(1);
-        else if (both && (k === Qt.Key_Backtab || k === Qt.Key_Tab)) s.step(-1);
+        else if (root.page === "note" && ctrl && (k === Qt.Key_J || k === Qt.Key_K)) s.step(k === Qt.Key_J ? 1 : -1);
         else if (both && k === Qt.Key_D) s.remove();
         else if (ctrl && k === Qt.Key_R) root.toggleReading();
         else if (ctrl && k === Qt.Key_Z && s.deleted) s.undoDelete();
@@ -293,9 +292,8 @@ FocusScope {
             ScrollBar.vertical: ScrollBar { policy: reader.contentHeight > reader.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
             function scroll(by) { reader.contentY = Math.max(0, Math.min(reader.contentHeight - reader.height, reader.contentY + by)); }
             Keys.onPressed: event => {
-                const ctrl = event.modifiers === Qt.ControlModifier;
-                if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) reader.scroll(40);
-                else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) reader.scroll(-40);
+                if (event.key === Qt.Key_Down) reader.scroll(40);
+                else if (event.key === Qt.Key_Up) reader.scroll(-40);
                 else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) reader.scroll(reader.height * 0.9);
                 else if (event.key === Qt.Key_PageUp) reader.scroll(-reader.height * 0.9);
                 else return;

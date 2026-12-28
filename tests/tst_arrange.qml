@@ -47,6 +47,8 @@ Item {
         }
         property int ended: 0
         function endArrange() { fakeSvc.ended++; }
+        property int hub: 0
+        function openHub() { fakeSvc.hub++; }
     }
     Component { id: viewC; ArrangeView { svc: fakeSvc; modelData: ({ name: "TEST-1" }); width: 1920; height: 1080 } }
 
@@ -105,6 +107,17 @@ Item {
             mouseClick(win.contentItem, 1900, data.y); compare(win.selected.id, "b");
             drag(1900, data.y, 1900, data.y + 40, Qt.LeftButton);
             compare(JSON.stringify(fakeSvc.layout), was); compare(win.selected.id, "b");
+        }
+        function test_the_keys_every_drawer_has() {
+            start(three); const card = findChild(win.contentItem, "card"), low = card.height;
+            for (const [k, m] of [[Qt.Key_Slash, Qt.ControlModifier], [Qt.Key_F1, Qt.NoModifier]]) {
+                keyClick(k, m); verify(card.height > low); keyClick(k, m); compare(card.height, low);
+            }
+            const was = JSON.stringify(fakeSvc.layout);
+            const first = win.selected.id; keyClick(Qt.Key_J, Qt.ControlModifier); compare(win.selected.id, "b");
+            keyClick(Qt.Key_K, Qt.ControlModifier); compare(win.selected.id, first);
+            compare(JSON.stringify(fakeSvc.layout), was); compare(fakeSvc.ended, 0);
+            fakeSvc.hub = 0; keyClick(Qt.Key_Comma, Qt.ControlModifier); compare([fakeSvc.ended, fakeSvc.hub], [1, 1]);
         }
         function test_tab_goes_from_drawer_to_drawer() {
             start({ right: edge("end", ["a", "b"], [24, 24, 24]) }); const seen = [win.selected.id];

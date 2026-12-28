@@ -100,6 +100,7 @@ FocusScope {
         else if (event.key === Qt.Key_Right) { if (!root.inMenu) root.openMenu(root.current, true); else if (root.current && root.current.more) root.use(root.index, true); }
         else if (root.inMenu && [Qt.Key_Left, Qt.Key_Backspace, Qt.Key_Escape].indexOf(event.key) >= 0) root.back(true);
         else if (!root.inMenu && root.current && (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)) root.tray.scroll(root.current.key, event.key === Qt.Key_PageUp ? 1 : -1);
+        else if (ctrl && event.key === Qt.Key_M) { if (root.inMenu) root.openKey = ""; else root.openMenu(root.current, true); }
         else if (ctrl && event.key === Qt.Key_H) root.hide(root.current);
         else if (mods === (Qt.ControlModifier | Qt.ShiftModifier) && event.key === Qt.Key_H) root.showHidden = !root.showHidden && root.hiddenCount > 0;
         else if ((mods & ~Qt.ShiftModifier) === 0 && event.text.trim() !== "" && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Backspace && event.key !== Qt.Key_Delete) {

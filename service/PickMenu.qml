@@ -40,7 +40,7 @@ FocusScope {
         if (k === Qt.Key_Down || (ctrl && k === Qt.Key_J)) menu.move(1);
         else if (k === Qt.Key_Up || (ctrl && k === Qt.Key_K)) menu.move(-1);
         else if (k === Qt.Key_Return || k === Qt.Key_Enter) menu.pick(menu.rows[list.currentIndex]);
-        else if (k === Qt.Key_Escape || (ctrl && k === Qt.Key_M)) menu.close();
+        else if (k === Qt.Key_Escape || ((event.modifiers & Qt.ControlModifier) && k === Qt.Key_M)) menu.close();
         // nothing typed goes to the page behind it
         event.accepted = true;
     }

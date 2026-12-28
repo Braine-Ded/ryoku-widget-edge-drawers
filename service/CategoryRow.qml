@@ -64,10 +64,29 @@ Item {
             .concat(some ? [{ name: "Delete category and its " + root.kind, run: () => root.emptied(root.store.dropContents(name) === true) }] : []);
     }
 
-    // Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
+    // the menu of a tab, under it: what a double click, a drag and its cross do
+    function askAbout(tab) {
+        const name = tab.name, at = root.names.indexOf(name);
+        const more = { name: "New category…", run: () => root.add() };
+        const to = place => () => root.store.orderCategories(Categories.moved(root.names, name, place));
+        root.asked(name === "" ? [more] : [{ heading: name }, { name: "Rename", run: () => root.rename(name) }]
+            .concat(at > 0 ? [{ name: "Move left", run: to(at - 1) }] : [])
+            .concat(at < root.names.length - 1 ? [{ name: "Move right", run: to(at + 2) }] : [])
+            .concat([more, { name: "Delete…", run: () => root.asked(root.dropRows(name), tab) }]), tab);
+    }
+    function rename(name) { root.adding = false; root.problem = ""; root.renaming = name; }
+
+    // Ctrl+Shift+M: the menu of the one shown, or a first one. Ctrl+Tab, Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
     function handleKey(event) {
+        const k = event.key, both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
+        if (both && k === Qt.Key_M) {
+            if (root.names.length === 0) root.add(); else root.askAbout(tabs.itemAt(root.names.indexOf(root.store.category)) || all);
+            return true;
+        }
+        // taken without categories too, or a note would get a tab
+        if (both && (k === Qt.Key_Backtab || k === Qt.Key_Tab)) { root.step(-1); return true; }
+        if (event.modifiers === Qt.ControlModifier && k === Qt.Key_Tab) { root.step(1); return true; }
         if (!root.shown || event.modifiers !== Qt.ControlModifier) return false;
-        const k = event.key;
         if (k === Qt.Key_PageDown || k === Qt.Key_PageUp) root.step(k === Qt.Key_PageDown ? 1 : -1);
         else if (k >= Qt.Key_1 && k <= Qt.Key_9) { if (k - Qt.Key_1 <= root.names.length) root.store.showCategory(["", ...root.names][k - Qt.Key_1]); }
         else return false;
@@ -119,22 +138,24 @@ Item {
             anchors.fill: parent
             enabled: !tab.editing
             preventStealing: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             property real from: 0
             property bool dragged: false
             onPressed: mouse => { area.from = mouse.x; area.dragged = false; }
             onPositionChanged: mouse => {
-                if (tab.name === "" || (!area.dragged && Math.abs(mouse.x - area.from) < 8)) return;
+                if (tab.name === "" || !(mouse.buttons & Qt.LeftButton) || (!area.dragged && Math.abs(mouse.x - area.from) < 8)) return;
                 area.dragged = true;
                 row.aim(area.mapToItem(row, mouse.x, 0).x);
             }
-            onReleased: {
+            onReleased: mouse => {
+                if (mouse.button === Qt.RightButton) { root.askAbout(tab); return; }
                 const at = row.dropAt;
                 row.dropAt = -1;
                 if (area.dragged) root.store.orderCategories(Categories.moved(root.names, tab.name, at));
                 else root.store.showCategory(tab.name);
             }
             onCanceled: row.dropAt = -1
-            onDoubleClicked: if (tab.name !== "") { root.adding = false; root.problem = ""; root.renaming = tab.name; }
+            onDoubleClicked: mouse => { if (tab.name !== "" && mouse.button === Qt.LeftButton) root.rename(tab.name); }
         }
         NameEdit {
             id: edit
@@ -180,7 +201,7 @@ Item {
                 for (let i = 0; i < tabs.count; i++) { const t = tabs.itemAt(i); if (x > t.x + t.width / 2) n = i + 1; }
                 row.dropAt = n;
             }
-            Tab {}
+            Tab { id: all }
             Repeater {
                 id: tabs
                 model: root.names

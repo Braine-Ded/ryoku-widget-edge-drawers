@@ -30,6 +30,7 @@ DrawerBody {
         ]],
         ["Events", [
             ["Enter", "add what you typed to the chosen day; start with a time for one, as in 14:00 dentist"],
+            ["Ctrl+N", "type a new one"],
             ["Ctrl+K / Ctrl+J", "select an event"],
             ["Ctrl+D", "delete the selected event"],
             ["Ctrl+Z", "undo the last delete"]

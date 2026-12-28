@@ -73,8 +73,7 @@ Item {
         if (ctrlShift && event.key === Qt.Key_D) { root.clearDone(); event.accepted = true; return; }
         if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.move(1);
         else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) root.move(-1);
-        else if (ctrl && event.key === Qt.Key_Tab) categories.step(1);
-        else if (ctrlShift && (event.key === Qt.Key_Backtab || event.key === Qt.Key_Tab)) categories.step(-1);
+        else if (ctrl && event.key === Qt.Key_N) { root.select(-1); root.focusInput(); }    // Enter adds again
         else if (ctrl && event.key === Qt.Key_E) root.editSelected();
         else if (ctrl && event.key === Qt.Key_M) {
             const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;

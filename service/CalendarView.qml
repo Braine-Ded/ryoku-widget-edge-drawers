@@ -66,6 +66,7 @@ Item {
         const k = event.key;
         if (ctrl && k === Qt.Key_J) root.select(List.step(root.selectedIndex, 1, root.agenda.length));
         else if (ctrl && k === Qt.Key_K) root.select(List.step(root.selectedIndex, -1, root.agenda.length));
+        else if (ctrl && k === Qt.Key_N) { root.select(-1); root.focusInput(); }
         else if (ctrl && k === Qt.Key_D) root.remove(root.selectedId);
         else if (ctrl && k === Qt.Key_Z && empty) root.undo();
         else if (k === Qt.Key_PageDown) root.choose(Cal.addMonths(root.day, 1));

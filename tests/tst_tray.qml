@@ -124,6 +124,11 @@ Item {
             keyClick("q"); compare(at(), "Quit"); keyClick(Qt.Key_Return);
             compare(pressed, ["Quit"]); compare(ctl.calls, ["close"]); compare(chat.calls, []);
         }
+        function test_ctrl_m_is_the_menu() {
+            const m = () => { keyClick(Qt.Key_M, Qt.ControlModifier); wait(20); };
+            m(); verify(!body.view.inMenu);                       // nothing is selected
+            keyClick("c"); m(); verify(body.view.inMenu); m(); verify(!body.view.inMenu); compare(at(), "Chat");
+        }
         function test_into_a_submenu_and_back() {
             menu(); keyClick(Qt.Key_Down); keyClick(Qt.Key_Right);
             compare(names(), ["More", "About", "Help"]); compare(at(), "About");

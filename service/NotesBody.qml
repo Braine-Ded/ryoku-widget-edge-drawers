@@ -26,7 +26,7 @@ DrawerBody {
         ["Notes", [
             ["Ctrl+S", "save; a dot on the tab means unsaved"],
             ["Ctrl+Shift+S", "save in another place; the note moves there"],
-            ["Ctrl+N", "new note"],
+            ["Ctrl+N", "new note, in the category shown"],
             ["F2, double click its tab", "name it; until then it goes by its first line"],
             ["Ctrl+O", "open a .md or .txt file"],
             ["Ctrl+L", "all notes; Up / Down or Ctrl+K / Ctrl+J select, Delete deletes one"],
@@ -35,7 +35,7 @@ DrawerBody {
             ["Ctrl+R", "read it as Markdown, or write"]
         ]],
         ["Tabs", [
-            ["Ctrl+Tab", "the next one; with Shift, the one before"],
+            ["Ctrl+J / Ctrl+K", "the next open note, or the one before"],
             ["Ctrl+W, middle click", "close the tab; the note stays"]
         ]],
         body.categoryHelp,
