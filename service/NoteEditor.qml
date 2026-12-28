@@ -13,13 +13,15 @@ Flickable {
     required property string uid
     required property var cfg
     required property var vimShared      // see Vim.qml
+    required property bool live          // its drawer is showing, on this monitor
     signal command(string line)          // typed after vim's :
     signal key(var event)
 
     readonly property alias vim: vim
     readonly property var note: editor.store.byUid(editor.uid)
     readonly property real fs: editor.cfg.fontSize
-    function take() { edit.forceActiveFocus(); }
+    function take() { edit.catchUp(); edit.forceActiveFocus(); }
+    onLiveChanged: if (editor.live) edit.catchUp()
 
     contentHeight: edit.height
     clip: true
@@ -38,6 +40,8 @@ Flickable {
         on: editor.cfg.vim
         leaveKeys: editor.cfg.vimEscape
         onCommand: line => editor.command(line)
+        // which mode it starts in depends on the text
+        onOnChanged: if (edit.behind) { edit.load(); vim.reset(); }
     }
     // the character under the cursor, outside insert mode
     Rectangle {
@@ -84,6 +88,7 @@ Flickable {
         readonly property string stored: editor.note ? editor.note.text : ""
         property bool loading: false
         function load() {
+            edit.behind = false;
             if (edit.text === edit.stored) return;
             const at = edit.cursorPosition;
             edit.loading = true;
@@ -94,18 +99,30 @@ Flickable {
             edit.loading = false;
             edit.cursorPosition = Math.min(at, edit.length);
         }
+        // Every monitor has its own editor for the note, and taking in a long
+        // text is slow. So only the one that shows follows each key; the others
+        // are behind until their drawer opens.
+        property bool behind: false
+        function catchUp() { if (edit.behind) edit.load(); }
         // not while it is being built, when how it wraps is not set yet
         property bool built: false
-        onStoredChanged: if (edit.built) edit.load()
+        onStoredChanged: {
+            if (!edit.built) return;
+            if (editor.live) edit.load(); else edit.behind = true;
+        }
         Component.onCompleted: { edit.built = true; edit.load(); edit.cursorPosition = edit.length; vim.reset(); }
         onTextChanged: {
             if (edit.loading || !editor.note) return;
+            // a change to old text would undo what was typed on another monitor
+            if (edit.behind) { edit.load(); return; }
             editor.store.deleted = null;
             editor.store.edit(editor.uid, edit.text);
+            edit.behind = false;     // the store has it from here
         }
         onCursorRectangleChanged: editor.follow()
 
         Keys.onPressed: event => {
+            edit.catchUp();          // a closing drawer can still get keys
             if (vim.key(event)) event.accepted = true;
             else if (vim.on && event.matches(StandardKey.Undo) && !editor.store.deleted) { vim.undo(1); event.accepted = true; }
             else if (vim.on && event.matches(StandardKey.Redo)) { vim.redo(1); event.accepted = true; }

@@ -276,6 +276,7 @@ FocusScope {
                 store: root.store
                 cfg: root.cfg
                 vimShared: root.vimShared
+                live: root.live
                 onCommand: line => root.vimCommand(line)
                 onKey: event => root.handleKey(event)
             }
