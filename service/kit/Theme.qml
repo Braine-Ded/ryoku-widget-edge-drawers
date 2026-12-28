@@ -22,6 +22,7 @@ QtObject {
 
     readonly property color accent: theme.follows ? theme.ryoku.accent : Kit.Theme.accent
     readonly property color accentInk: theme.follows ? theme.ryoku.accentInk : Kit.Theme.cardTop
+    readonly property color danger: theme.follows ? theme.ryoku.danger : Kit.Theme.sun    // the kit's one red
     readonly property color bright: theme.follows ? theme.ryoku.bright : Kit.Theme.bright
     readonly property color dim: theme.follows ? theme.ryoku.dim : Kit.Theme.dim
     readonly property color faint: theme.follows ? theme.ryoku.faint : Kit.Theme.faint

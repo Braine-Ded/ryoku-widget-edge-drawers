@@ -284,10 +284,11 @@ FocusScope {
                 anchors.right: hiddenLabel.visible ? hiddenLabel.left : parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
+                objectName: "hint"
                 text: sure.waiting !== "" ? "Press again to hide it" : root.inMenu ? "Enter to choose, Left to go back"
                     : root.current ? "Enter open, Ctrl+M menu, Ctrl+D hide"
                     : "Type a name to select, F1 for keys"
-                color: Theme.faint
+                color: sure.waiting !== "" ? Theme.danger : Theme.faint
                 fs: root.fs - 2
             }
             PlainLabel {

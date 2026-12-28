@@ -369,6 +369,7 @@ Item {
         }
         PlainLabel {
             id: footer
+            objectName: "hint"
             width: parent.width
             height: root.fs * 1.6
             verticalAlignment: Text.AlignVCenter
@@ -379,7 +380,7 @@ Item {
                 : root.undoHint ? "Ctrl+Z to undo"
                 : root.selectedIndex >= 0 ? "Ctrl+E edit, Ctrl+D delete, Ctrl+M more"
                 : "Arrows to choose a day, F1 for keys"
-            color: Theme.faint
+            color: sure.waiting !== "" ? Theme.danger : Theme.faint
         }
     }
 

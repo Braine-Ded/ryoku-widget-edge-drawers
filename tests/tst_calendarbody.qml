@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Quickshell.Io
 import "../service"
+import "../service/kit"
 import "../service/leader.js" as Leader
 
 // The calendar as it is used: keys and clicks in, the chosen day and the
@@ -109,7 +110,7 @@ Item {
         }
         function test_a_whole_day_goes_and_comes_back() {
             put("a", "9:00 b"); keyClick(Qt.Key_L, ctrl); put("c"); keyClick(Qt.Key_H, ctrl);
-            keyClick(Qt.Key_D, both); compare(list.events.length, 3); keyClick(Qt.Key_D, both);
+            keyClick(Qt.Key_D, both); compare(list.events.length, 3); compare(part("hint").color, Theme.danger); keyClick(Qt.Key_D, both);
             compare(on("2026-12-23"), []); compare(on("2026-12-24"), ["c"]);
             keyClick(Qt.Key_Z, ctrl); compare(on("2026-12-23"), ["a", "09:00 b"]);
             compare(JSON.parse(Fake.files["/s/events.json"]).length, 3);

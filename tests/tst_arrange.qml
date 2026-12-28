@@ -18,6 +18,9 @@ Item {
         property real own: 0                // its strip's length, once changed
         readonly property var cfg: ({})
         function set(key, value) { fake.own = value; }
+        property string page: "main"
+        property string opened: ""
+        function open(screen, how) { fake.opened = screen + " " + how; }
     }
     FakeDrawer { id: drawerA; drawerId: "a" }
     FakeDrawer { id: drawerB; drawerId: "b" }
@@ -118,6 +121,55 @@ Item {
             keyClick(Qt.Key_K, Qt.ControlModifier); compare(win.selected.id, first);
             compare(JSON.stringify(fakeSvc.layout), was); compare(fakeSvc.ended, 0);
             fakeSvc.hub = 0; keyClick(Qt.Key_Comma, Qt.ControlModifier); compare([fakeSvc.ended, fakeSvc.hub], [1, 1]);
+        }
+        // ── the keys that go by the drawers' own convention ──
+        readonly property int ctrl: Qt.ControlModifier
+        readonly property int ctrlShift: Qt.ControlModifier | Qt.ShiftModifier
+        readonly property var spread: ({ right: edge("end", ["a", "b"], [24, 24, 24]), left: edge("start", ["c"], [24, 24]) })
+        function pick(name) { const p = findChild(win.contentItem, "pick-" + name); verify(p, name); mouseClick(p); wait(20); }
+        function on() { return Layout.EDGES.map(e => fakeSvc.layout[e].items.join("")).join("|"); }
+        function test_ctrl_h_and_l_go_from_edge_to_edge() {
+            start({ right: edge("end", ["a", "b"], [24, 24, 24]), left: edge("start", ["c"], [24, 24]) }); fakeSvc.setLayout(Layout.send(fakeSvc.layout, "b", "", win.fit));
+            compare(win.selected.id, "a"); const seen = [];
+            for (let i = 0; i < 3; i++) { keyClick(Qt.Key_L, ctrl); seen.push(win.selected.id); }
+            compare(seen, ["c", "b", "a"]); keyClick(Qt.Key_H, ctrl); compare(win.selected.id, "b");
+        }
+        function test_turning_off_takes_two_presses_data() {
+            return [{ tag: "Ctrl+D", key: Qt.Key_D, mods: ctrl, want: "|b||c" }, { tag: "X", key: Qt.Key_X, mods: 0, want: "|b||c" }, { tag: "Delete", key: Qt.Key_Delete, mods: 0, want: "|b||c" }, { tag: "Ctrl+Shift+D", key: Qt.Key_D, mods: ctrlShift, want: "|||c" }];
+        }
+        function test_turning_off_takes_two_presses(row) {
+            start(spread); const was = JSON.stringify(fakeSvc.layout), press = () => keyClick(row.key, row.mods), said = findChild(win.contentItem, "sure");
+            press(); compare(on(), "|ab||c"); verify(said.text.startsWith("Press again"));
+            keyClick(Qt.Key_J, ctrl); keyClick(Qt.Key_K, ctrl); compare(said.text, ""); press(); compare(on(), "|ab||c");       // called off
+            press(); compare(on(), row.want); compare(said.text, "Ctrl+Z to undo");
+            keyClick(Qt.Key_Z, ctrl); compare(JSON.stringify(fakeSvc.layout), was); keyClick(Qt.Key_Z, ctrl); compare(JSON.stringify(fakeSvc.layout), was);
+        }
+        function test_undo_leaves_later_work_alone() {
+            start(spread); keyClick(Qt.Key_X); keyClick(Qt.Key_X); keyClick(Qt.Key_H, ctrl); keyClick(Qt.Key_Down);
+            const now = JSON.stringify(fakeSvc.layout); keyClick(Qt.Key_Z, ctrl); compare(JSON.stringify(fakeSvc.layout), now);
+        }
+        function test_ctrl_n_turns_one_on() {
+            start({ left: edge("start", ["c"], [24, 24]) }); compare(win.selected.id, "c");
+            keyClick(Qt.Key_N, ctrl); wait(20); pick("B"); compare(on(), "|||cb"); compare(win.selected.id, "b");
+            keyClick(Qt.Key_N, ctrl); compare(on().length, 6); compare(on().split("|")[3].includes("a"), true);      // the only one left
+            keyClick(Qt.Key_N, ctrl); verify(!findChild(win.contentItem, "arrange-menu").visible);
+        }
+        function test_the_menu_of_a_drawer_data() { return [{ tag: "right click", key: false }, { tag: "Ctrl+M", key: true }]; }
+        function test_the_menu_of_a_drawer(row) {
+            start(spread); const m = findChild(win.contentItem, "arrange-menu");
+            const ask = id => { win.selKey = "d:" + id; if (row.key) keyClick(Qt.Key_M, ctrl); else { const r = rect(id); mouseClick(win.contentItem, r[0] + r[2] / 2, r[1] + r[3] / 2, Qt.RightButton); } wait(20); verify(m.visible); };
+            ask("a"); pick("Move to the top edge"); compare(on(), "a|b||c"); compare(win.selected.id, "a");
+            ask("a"); pick("Turn off"); compare(on(), "|b||c"); ask("a"); pick("Turn on, bottom edge"); compare(on(), "|b|a|c");
+            ask("b"); keyClick(Qt.Key_Escape); verify(!m.visible); compare(fakeSvc.ended, 0);
+            ask("b"); pick("Settings…"); compare([fakeSvc.ended, drawerB.page, drawerB.opened], [1, "settings", "TEST-1 key"]);
+        }
+        function test_the_menu_of_an_edge() {
+            start(spread); keyClick(Qt.Key_M, ctrlShift); wait(20); pick("Down"); compare(fakeSvc.layout.right.anchor, "start");
+            keyClick(Qt.Key_M, ctrlShift); wait(20); pick("Turn its 2 drawers off"); compare(on(), "|||c");
+            win.selKey = "d:a"; keyClick(Qt.Key_M, ctrlShift); verify(!findChild(win.contentItem, "arrange-menu").visible);    // on no edge
+        }
+        function test_the_card_fits_a_low_screen() {
+            start(three); win.height = 700; click("more"); wait(20); const c = findChild(win.contentItem, "card"); verify(c.y >= 0 && c.y + c.height <= 700, c.y + " " + c.height);
         }
         function test_tab_goes_from_drawer_to_drawer() {
             start({ right: edge("end", ["a", "b"], [24, 24, 24]) }); const seen = [win.selected.id];

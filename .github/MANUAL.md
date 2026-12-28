@@ -247,11 +247,26 @@ Ryoku Settings > Windows > Keyboard shortcuts:
 The same target takes `open`, `close`, `settings` and `state`, each with the
 drawer's name, and `arrange`.
 
-In the Arrange view: Tab, or Ctrl+J / Ctrl+K, moves between drawers; an arrow along the edge
-moves a drawer (Ctrl: 1 px); Shift+arrow swaps a drawer with its neighbour; Alt+arrow sends it
-to that edge; A cycles the edge's anchor; X or Delete turns a drawer off;
-Enter or Escape saves and leaves. F1 or Ctrl+/ shows the keys, and Ctrl+, leaves for
-Ryoku Settings.
+In the Arrange view:
+
+| Key | Does |
+| --- | --- |
+| Ctrl+J / Ctrl+K, or Tab | select the next drawer, or the one before |
+| Ctrl+L / Ctrl+H | select the next edge, or the one before |
+| Arrow along the edge | move the drawer (Ctrl: 1 px) |
+| Shift+arrow | swap it with its neighbour |
+| Alt+arrow | send it to that edge |
+| + / - | make its strip longer or shorter |
+| A | change the edge's anchor |
+| Ctrl+N | turn a drawer on, on the edge last selected |
+| Ctrl+M, right click | the drawer's menu |
+| Ctrl+Shift+M | the edge's menu |
+| Ctrl+D twice, or X or Delete | turn the drawer off |
+| Ctrl+Shift+D twice | turn off every drawer on the edge |
+| Ctrl+Z | undo turning off, until you change something else |
+| F1 or Ctrl+/ | show the keys |
+| Ctrl+, | leave for Ryoku Settings |
+| Enter or Escape | save and leave |
 
 The mouse can do all of it too. **Done** on the card in the middle saves and
 leaves. **More** on it shows the keys, and which way drawers on the selected
@@ -259,7 +274,7 @@ drawer's edge grow: away from the edge's anchor. Drag a drawer
 along its edge: its neighbours step aside as it passes. Pull it away from the
 edge and it is in your hand; bring it to another edge and it clicks on there, or
 let go anywhere and it goes to the closest edge, where the outline is. Dropped on
-the card in the middle it is turned off. The right button takes it off its edge
+the card in the middle it is turned off. Dragged with the right button it comes off its edge
 at once, and Escape puts it back. Drag
 either end of a drawer to resize it. The space between drawers is what they leave.
 

@@ -338,7 +338,7 @@ Item {
                 text: sure.waiting !== "" ? "Press again to delete it" : root.undoHint ? "Ctrl+Z to undo"
                     : root.selectedIndex >= 0 ? "Enter tick, Ctrl+E edit, Ctrl+D delete, Ctrl+M more"
                     : "Up and Down to select, F1 for keys"
-                color: Theme.faint
+                color: sure.waiting !== "" ? Theme.danger : Theme.faint
                 fs: root.fs - 2
             }
             PlainLabel {
@@ -348,7 +348,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: (root.todos ? root.todos.doneCount : 0) > 0
                 text: footer.armed ? "Again to clear" : "Clear done (" + (root.todos ? root.todos.doneCount : 0) + ")"
-                color: clearMa.containsMouse || footer.armed ? Theme.accent : Theme.dim
+                color: footer.armed ? Theme.danger : clearMa.containsMouse ? Theme.accent : Theme.dim
                 fs: root.fs - 2
                 MouseArea {
                     id: clearMa

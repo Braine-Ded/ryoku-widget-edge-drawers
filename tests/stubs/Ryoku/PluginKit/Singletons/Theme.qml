@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 QtObject {
     readonly property color accent: "#f0a870"
+    readonly property color sun: "#e2342a"
     readonly property color bright: "#eeeeee"
     readonly property color dim: "#999999"
     readonly property color faint: "#666666"

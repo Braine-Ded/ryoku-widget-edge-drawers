@@ -6,6 +6,7 @@ QtObject {
     readonly property color goldInk: "#c08040"
     readonly property color sel: "#d09050"
     property color onSel
+    readonly property color jasper: "#c04030"
     Component.onCompleted: onSel = "#101010"
     readonly property color fg: "#eeeeee"
     readonly property color fg2: "#aaaaaa"

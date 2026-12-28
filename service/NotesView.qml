@@ -481,7 +481,7 @@ FocusScope {
             text: sure.waiting !== "" ? "Press again to delete it" : root.store.message || (root.page === "path" ? "Tab completes, Enter " + (pathBox.placing ? "saves" : "opens")
                 : root.page === "list" ? "Enter opens, F2 renames, Ctrl+D deletes, Ctrl+M more" : where)
             elide: root.store.message ? Text.ElideRight : Text.ElideMiddle
-            color: root.store.message || sure.waiting !== "" ? Theme.bright : Theme.faint
+            color: sure.waiting !== "" ? Theme.danger : root.store.message ? Theme.bright : Theme.faint
         }
         Row {
             id: actions

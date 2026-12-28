@@ -9,6 +9,7 @@ QtObject {
     readonly property bool material: Lithic.design === "material"
     readonly property color accent: Lithic.goldInk      // as ink; a filled shape is `sel`
     readonly property color accentInk: Lithic.onSel
+    readonly property color danger: Lithic.jasper
     readonly property color bright: Lithic.fg
     readonly property color dim: Lithic.fg2
     readonly property color faint: Lithic.fg3
