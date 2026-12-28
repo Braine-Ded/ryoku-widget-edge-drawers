@@ -10,7 +10,7 @@ Item {
     id: plate
 
     required property string style
-    required property string part    // panel | menu | field | chip | row | day
+    required property string part    // panel | menu | field | chip | button | row | day
     property bool filled: false      // today
     property bool chosen: false      // selected, or has the keyboard
     property bool hovered: false
@@ -20,14 +20,16 @@ Item {
     readonly property bool panel: plate.part === "panel"
     readonly property bool well: plate.part === "field" || plate.part === "menu"
     // these have an edge at rest; rows and days show nothing until used
-    readonly property bool boxed: plate.panel || plate.well || plate.part === "chip"
-    readonly property bool solid: plate.filled && plate.look.solid
+    readonly property bool boxed: plate.panel || plate.well || plate.part === "chip" || plate.main
+    // the one thing to click: as strong as the style can make it
+    readonly property bool main: plate.part === "button"
+    readonly property bool solid: (plate.filled || plate.main) && plate.look.solid
     readonly property color base: plate.panel ? plate.tint(Theme.cardTop, plate.cover)
-        : plate.solid ? Theme.accent
+        : plate.solid ? (plate.main && plate.hovered ? Qt.lighter(Theme.accent, 1.12) : Theme.accent)
         : plate.part === "chip" && plate.chosen ? plate.tint(Theme.accent, 0.22)
         : plate.well || (plate.part === "chip" && !plate.hovered) ? Theme.tileBg
         : plate.chosen || plate.hovered ? Theme.sheen : "transparent"
-    // for what is written on a chip or a day
+    // for what is written on a chip, a button or a day
     readonly property color ink: plate.solid ? Theme.accentInk
         : plate.part !== "chip" ? Theme.bright
         : Theme.follows ? (plate.chosen ? Theme.ryoku.chipOnInk : Theme.ryoku.chipInk)
@@ -119,7 +121,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: plate.chosen && plate.part === "day" ? 2 : 1
-                color: plate.chosen ? Theme.accent : plate.hovered ? Theme.dim : Theme.hair
+                color: plate.chosen || plate.main ? Theme.accent : plate.hovered ? Theme.dim : Theme.hair
             }
         }
     }
@@ -143,7 +145,7 @@ Item {
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     fillColor: "transparent"
-                    strokeColor: plate.panel || plate.chosen ? Theme.accent : Theme.faint
+                    strokeColor: plate.panel || plate.chosen || plate.main ? Theme.accent : Theme.faint
                     strokeWidth: plate.panel ? 2 : 1.5
                     capStyle: ShapePath.FlatCap
                     joinStyle: ShapePath.MiterJoin

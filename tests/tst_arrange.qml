@@ -382,6 +382,57 @@ Item {
         }
 
         // ── the card in the middle ──
+        // ── the card's buttons: all of it can be done with the mouse ──
+        function middle(name) {
+            const i = findChild(win.contentItem, name); verify(i, name); verify(i.visible, name);
+            const p = i.mapToItem(win.contentItem, i.width / 2, i.height / 2);
+            return { x: p.x, y: p.y, w: i.width, h: i.height };
+        }
+        function click(name) { const p = middle(name); mouseClick(win.contentItem, p.x, p.y); }
+        function test_done_ends_it_data() {
+            return [
+                { tag: "every drawer on", edges: three },
+                { tag: "some off", edges: { right: edge("end", ["a"], [24, 24]) } },
+                { tag: "all off", edges: {} },
+            ];
+        }
+        function test_done_ends_it(data) {
+            start(data.edges); click("done"); compare(fakeSvc.ended, 1);
+        }
+        function test_done_is_clear_of_the_drawers_that_are_off() {
+            start({}); const d = middle("done");
+            for (const id of ["a", "b", "c"]) {
+                const r = rect(id);
+                verify(r[0] >= d.x + d.w / 2 || r[0] + r[2] <= d.x - d.w / 2 || r[1] >= d.y + d.h / 2 || r[1] + r[3] <= d.y - d.h / 2, id);
+            }
+        }
+        // it is on the card, where a drawer is dropped to turn it off
+        function test_a_drawer_dropped_on_done_is_only_turned_off() {
+            start(three); const d = middle("done");
+            drag(1890, 650, d.x, d.y, Qt.LeftButton);
+            compare(fakeSvc.ended, 0); compare(at("right"), "a400 c800");
+        }
+        function test_the_anchor_can_be_clicked() {
+            start(three); mouseClick(win.contentItem, 1890, 650);
+            for (const a of ["start", "center", "end"]) { click("anchor-" + a); compare(fakeSvc.layout.right.anchor, a); }
+            compare(fakeSvc.ended, 0);
+        }
+        function test_the_anchor_is_that_of_the_selected_edge() {
+            start({ right: edge("end", ["a"], [24, 24]), top: edge("end", ["b"], [24, 24]) });
+            const b = rect("b"); mouseClick(win.contentItem, b[0] + 100, b[1] + 20);
+            click("anchor-center"); compare(fakeSvc.layout.top.anchor, "center"); compare(fakeSvc.layout.right.anchor, "end");
+        }
+        // a drawer that is off has no edge; the card keeps its size, so Done stays put
+        function test_a_drawer_that_is_off_has_no_anchor() {
+            start({ right: edge("end", ["a"], [24, 24]) }); mouseClick(win.contentItem, 1890, rect("a")[1] + 50);
+            const was = middle("done"), r = rect("b"); mouseClick(win.contentItem, r[0] + 20, r[1] + 10);
+            verify(!findChild(win.contentItem, "anchor-start").visible); compare(middle("done").y, was.y);
+        }
+        function test_the_keys_work_after_a_click() {
+            start(three); click("anchor-center"); keyClick(Qt.Key_A); compare(fakeSvc.layout.right.anchor, "end");
+            keyClick(Qt.Key_Return); compare(fakeSvc.ended, 1);
+        }
+
         function test_the_card_turns_it_off_and_it_comes_back() {
             start(both);
             drag(1890, 550, 960, 540, Qt.LeftButton);

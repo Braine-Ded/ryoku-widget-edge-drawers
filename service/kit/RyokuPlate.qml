@@ -15,10 +15,11 @@ CutRect {
         menu: ["menu", "menu", "menuStroke"],
         field: ["field", "field", shape.chosen ? "fieldFocus" : "fieldStroke"],
         chip: shape.chosen ? ["chipOn", "chipOn", ""] : ["chip", "chip", "chipStroke"],
+        button: ["button", "", ""],
         row: ["rowHover", shape.chosen ? "rowOn" : "", ""],
         day: ["iconButton", shape.plate.filled ? "switchOn" : shape.chosen ? "rowOn" : "", shape.plate.filled && shape.chosen ? "focus" : ""]
     })[shape.plate.part]
-    readonly property color base: Lithic.paint(shape.names[1])
+    readonly property color base: shape.plate.main ? Lithic.sel : Lithic.paint(shape.names[1])
 
     part: shape.names[0]
     fill: shape.plate.panel ? Lithic.alpha(shape.base, shape.plate.cover)

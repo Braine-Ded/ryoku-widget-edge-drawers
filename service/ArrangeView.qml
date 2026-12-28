@@ -232,6 +232,19 @@ PanelWindow {
         font.family: Theme.font
         font.pixelSize: 12
     }
+    // a word to click, on the card
+    component Choice: Item {
+        id: choice
+        property alias text: word.text
+        property alias part: face.part
+        property alias chosen: face.chosen
+        signal clicked()
+        width: word.implicitWidth + 24
+        height: 26
+        Plate { id: face; anchors.fill: parent; style: view.style; part: "chip"; hovered: area.containsMouse }
+        PlainLabel { id: word; anchors.centerIn: parent; cfg: view.svc.cfg.shared; fs: 12; color: face.ink }
+        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: choice.clicked() }
+    }
 
     // ── separators ──
     // above the drawers, so a 0 px separator can still be picked
@@ -318,11 +331,38 @@ PanelWindow {
                         + (strip ? "; " + Math.round(strip.len) + " px long" : "");
                 }
             }
+            // the anchor of that edge. Its place stays when there is none, so the card
+            // does not move under the pointer
+            Row {
+                spacing: 6
+                height: 26
+                Label { visible: view.selected.edge !== ""; anchors.verticalCenter: parent.verticalCenter; text: "Anchor of the " + view.selected.edge + " edge"; rightPadding: 6 }
+                Repeater {
+                    model: Layout.ANCHORS
+                    delegate: Choice {
+                        required property string modelData
+                        objectName: "anchor-" + modelData
+                        visible: view.selected.edge !== ""
+                        text: modelData
+                        chosen: visible && view.layout[view.selected.edge].anchor === modelData
+                        onClicked: view.apply(Layout.setAnchor(view.layout, view.selected.edge, modelData, view.fit))
+                    }
+                }
+            }
             Item { width: 1; height: 4 }
             Label { width: parent.width; wrapMode: Text.WordWrap; text: "Tab  next      Arrows along the edge  move a drawer or resize a separator (Ctrl: 1 px)" }
             Label { width: parent.width; wrapMode: Text.WordWrap; text: "Shift+Arrow  swap with a neighbour      Alt+Arrow  send to that edge" }
             Label { width: parent.width; wrapMode: Text.WordWrap; text: "A  anchor: start, center, end      X or Delete  turn off      + / -  longer or shorter      Enter or Esc  done" }
-            Label { width: parent.width; wrapMode: Text.WordWrap; color: Theme.dim; text: "Mouse: drag a drawer along its edge, or pull it off and drop it anywhere: it goes to the closest edge, or off if dropped here. Esc puts it back. Drag a separator, or either end of a drawer, to resize it. A drawer opens at its full size from the middle of its strip." }
+            Label { width: parent.width; wrapMode: Text.WordWrap; color: Theme.dim; text: "Mouse: drag a drawer along its edge, or pull it off and drop it anywhere: it goes to the closest edge, or off if dropped here. Esc puts it back. Drag a separator, or either end of a drawer, to resize it. Click either one to choose its edge's anchor above. A drawer opens at its full size from the middle of its strip." }
+        }
+        // in the corner, clear of the drawers that are off
+        Choice {
+            objectName: "done"
+            anchors { top: parent.top; right: parent.right; margins: 16 }
+            width: 84; height: 30
+            part: "button"
+            text: "Done"
+            onClicked: view.svc.endArrange()
         }
         Item { id: tray; anchors.bottom: parent.bottom; width: parent.width; height: view.offIds.length > 0 ? 64 : 0 }
     }
