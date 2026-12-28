@@ -39,6 +39,7 @@ def life():
     check("lists it", g.get("listed") == ["Café plan"], g)
     check("deletes to the trash", g.get("trashed") is True, g)
     check("brings it back", g.get("back") == ["from another app", "newer"], g)
+    check("saves one with nothing left in it", g.get("emptied") == [True, True, ""], g)
 
 def folders():
     g = run("folders", folder("folders"))
@@ -76,6 +77,52 @@ def tasks():
     check("and back to the plugin's own folder, the list with it", g.get("back") == ["", ["b"]] and json.load(open(f"{d}/state/todos.json"))[0]["text"] == "b", g)
     check("a folder that is gone is not made, and is found when it is back", g.get("gone") == [False, True] and g.get("found") == ["late"], g)
 
+def odd_files(rng):
+    """Whole files of every kind the notes folder can hold, and some at random."""
+    text = ["é\n", "\r\n", "\r", "\n", "ü 漢 🙂", "word ", "\t", "\u2028"]
+    bad = [b"\xe9", b"\xff\xfe", b"\x00", b"\xc3", b"\xed\xa0\x80", b"\xf0\x9f\x99", "\ufffd".encode()]
+    files = [b"plain", b"", b"a\r\nb\nc\r\n", b"a\rb\r\rc", b"\xef\xbb\xbfbom\r\nx", b"\xef\xbb\xbf", b"x\xef\xbb\xbfy", b"caf\xe9", b"\xef\xbb\xbfcaf\xe9", b"a\x00b", *bad]
+    for i in range(18):
+        parts = [rng.choice(text).encode() for _ in range(rng.randint(1, 12))]
+        if i % 3 == 0: parts.insert(rng.randint(0, len(parts)), rng.choice(bad))
+        if i % 6 == 1: parts.insert(0, b"\xef\xbb\xbf")
+        files.append(b"".join(parts))
+    return files + [rng.randbytes(rng.randint(1, 40)) for _ in range(5)]
+
+def is_text(raw):
+    try: return not re.search("[\0\ufffd]", raw.decode())
+    except UnicodeDecodeError: return False
+
+def bytes_back():
+    seed = int(os.environ.get("SEED") or random.randrange(10**6))
+    print("SEED", seed)
+    d = folder("bytes"); notes = d + "/state/notes"; os.makedirs(notes)
+    files = {f"{how}-{i}": raw for i, raw in enumerate(odd_files(random.Random(seed))) for how in "co"}
+    for name, raw in files.items(): open(f"{notes}/{name}.md", "wb").write(raw)
+    g = run("bytes", d).get("got", {})
+    left = {f[:-3]: open(f"{notes}/{f}", "rb").read() for f in os.listdir(notes)}
+    bin = d + "/data/Trash/files/"
+    trash = {f[:-3]: open(bin + f, "rb").read() for f in os.listdir(bin)} if os.path.isdir(bin) else {}
+    wrong = []
+    for name, raw in files.items():
+        undone, said = g.get(name, [None, ""])
+        ok = trash.get(name) == raw and undone is is_text(raw) and left.get(name) == (raw if undone else None) and ("Ctrl+Z" in said) is undone
+        if not ok: wrong.append((name, raw, left.get(name), undone, said))
+    check(f"all {len(files)} files, deleted and undone, are the same bytes or whole in the trash", not wrong and set(left) <= set(files), f"seed {seed}: " + "\n  ".join(map(str, wrong)))
+
+def rewritten():
+    d = folder("rewritten"); g = run("rewritten", d); at = d + "/state/notes/"
+    here = {f: open(at + f, "rb").read() for f in os.listdir(at)}
+    check("an open note is kept when its file is no text any more", g.get("kept") == ["saved", True], g)
+    check("and saved beside it", g.get("mine") == ["/saved (mine).md", "saved, and more"], g)
+    check("going back to such a file is refused", g.get("reverted") == "typed in", g)
+    check("which is never written over", here == {"saved.md": b"caf\xe9", "typed.md": b"caf\xe9", "saved (mine).md": b"saved, and more", "typed (mine).md": b"typed in"}, here)
+
+def refused():
+    d = folder("refused"); open(d + "/data/Trash", "w").close(); g = run("refused", d)
+    check("a trash that takes nothing: three tries leave no copies", g.get("none") == [["/Plan.md"], "Plan", "Plan, more", True, "Could not move it to the trash"], g)
+    check("one that takes only the copy: none either", len(g.get("some", [])) == 5 and not any("Fixed 2" in p or p == "/Fixed, more.md" for p in g["some"][0]) and g["some"][1:] == ["Fixed", "Fixed, more", True, "Could not move it to the trash"], g)
+
 def locked():
     g = run("locked", folder("locked"))
     check("a place that cannot be written keeps the text", g.get("locked") is False and g.get("text") == "x", g)
@@ -98,7 +145,7 @@ def killed(i):
 
 try:
     with ThreadPoolExecutor(3) as pool:
-        for job in [pool.submit(life), pool.submit(folders), pool.submit(contents), pool.submit(locked), pool.submit(tasks), pool.submit(full), pool.submit(rebuilt)] + [pool.submit(killed, i) for i in range(5)]:
+        for job in [pool.submit(life), pool.submit(folders), pool.submit(contents), pool.submit(locked), pool.submit(tasks), pool.submit(full), pool.submit(rebuilt), pool.submit(bytes_back), pool.submit(rewritten), pool.submit(refused)] + [pool.submit(killed, i) for i in range(5)]:
             job.result()
 finally:
     shutil.rmtree(work)

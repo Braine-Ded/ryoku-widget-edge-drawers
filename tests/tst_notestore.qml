@@ -345,6 +345,88 @@ Item {
             verify(disk.exists(p));
             compare(store.note.text, "one");
         }
+        // a file that is no text can't be written back, only fetched from the trash
+        function test_one_that_is_no_text_is_not_offered_back() {
+            saved("one"); store.remove(); disk.disk["/s/notes/latin.md"] = "caf\ufffd"; store.refresh();
+            store.removeEntry(store.entries.find(x => x.title === "latin"));
+            compare(disk.trashed[1], ["/s/notes/latin.md", "caf\ufffd"]);
+            verify(store.message.indexOf("in the trash") > 0 && store.message.indexOf("Ctrl+Z") < 0, store.message);
+            // nor does an undo bring back the one deleted before it
+            verify(!store.undoDelete()); compare(Object.keys(disk.disk).filter(p => p.startsWith("/s/notes/")), []);
+        }
+        function test_mixed_line_ends_come_back_as_they_were() {
+            disk.disk["/h/m.txt"] = "a\r\nb\nc"; store.open("/h/m.txt"); type("a\nb\nc\nd"); store.remove(); store.undoDelete();
+            compare(disk.disk["/h/m.txt"], "a\r\nb\nc"); compare(store.note.text, "a\nb\nc\nd"); verify(store.note.unsaved);
+        }
+        // another app writes something that is no text over an open note
+        function garble(p) { disk.disk[p] = "caf\ufffd"; disk.changed(p); }
+        function test_an_open_note_outlives_its_file_turning_into_no_text_data() { return [{ tag: "untouched", typed: "one" }, { tag: "typed in after", typed: "one two" }]; }
+        function test_an_open_note_outlives_its_file_turning_into_no_text(row) {
+            const p = saved("one"); garble(p);
+            compare(store.note.text, "one"); verify(store.note.unsaved); compare(drafts().length, 1);
+            verify(store.message.indexOf("one.md") >= 0, store.message);
+            type(row.typed); verify(store.save());
+            compare(disk.disk[p], "caf\ufffd"); compare(disk.disk["/s/notes/one (mine).md"], row.typed); compare(store.note.path, "/s/notes/one (mine).md");
+        }
+        function test_nor_is_it_read_after_a_restart() {
+            const p = saved("one"); garble(p); restart();
+            compare(store.note.text, "one"); verify(store.note.unsaved); store.save();
+            compare(disk.disk[p], "caf\ufffd"); compare(disk.disk["/s/notes/one (mine).md"], "one");
+        }
+        function test_nor_by_going_back_to_the_file() {
+            const p = saved("one"); type("two"); garble(p); store.revert();
+            compare(store.note.text, "two"); verify(/[Nn]ot a text file/.test(store.message), store.message); store.save(); compare(disk.disk[p], "caf\ufffd");
+        }
+        // typed or pasted here, that character is only a character
+        function test_the_sign_for_no_text_can_be_typed() {
+            const p = saved("a \ufffd"); disk.changed(p); verify(!store.note.unsaved);
+            type("b"); store.revert(); compare(store.note.text, "a \ufffd");
+            type("a \ufffd b"); store.writeDrafts(); restart(); verify(!store.note.lost); store.save(); compare(disk.disk[p], "a \ufffd b");
+            store.remove(); verify(store.undoDelete()); compare(disk.disk[p], "a \ufffd b");
+        }
+        // a file can be read while another app is halfway through a letter
+        function test_a_file_that_is_text_again_is_followed_again() {
+            const p = saved("one"); garble(p); disk.disk[p] = "café"; disk.changed(p);
+            compare(store.note.text, "café"); verify(!store.note.unsaved); compare(drafts(), []);
+        }
+        function test_but_not_over_what_was_typed_meanwhile() {
+            const p = saved("one"); garble(p); type("two"); disk.disk[p] = "café"; disk.changed(p);
+            compare(store.note.text, "two"); store.save(); compare(disk.disk[p], "café"); compare(disk.disk["/s/notes/one (mine).md"], "two");
+        }
+        function test_deleting_it_then_leaves_that_file() {
+            const p = saved("one"); garble(p); store.remove();
+            compare(disk.disk[p], "caf\ufffd"); compare(disk.trashed.map(x => x[1]), ["one"]);
+            store.undoDelete(); compare(store.note.text, "one"); verify(store.note.unsaved); compare(disk.disk[p], "caf\ufffd");
+        }
+
+        function files() { return Object.keys(disk.disk).filter(p => p.startsWith("/s/notes/")).sort(); }
+        function test_a_failed_delete_leaves_no_copies() {
+            const p = saved("Plan"); type("Plan more"); disk.trashWorks = false;
+            for (let i = 0; i < 3; i++) store.remove();
+            compare(files(), [p]); compare(disk.disk[p], "Plan"); compare(store.note.text, "Plan more"); compare(drafts().length, 1);
+            restart(); compare(store.note.text, "Plan more");
+        }
+        function test_nor_one_of_a_note_in_no_file() {
+            type("Plan"); disk.trashWorks = false; store.remove(); store.remove();
+            compare(files(), []); compare(store.note.text, "Plan"); restart(); compare(store.note.text, "Plan");
+        }
+        function test_a_copy_that_could_not_be_written_whole_goes_too() {
+            type("Plan"); disk.cut = true; store.remove(); store.remove();
+            compare(files(), []); compare(store.note.text, "Plan"); compare(disk.trashed, []);
+        }
+        function test_a_delete_that_half_worked_data() { return [{ tag: "the copy stayed", kept: "/s/notes/Plan more.md", left: [] }, { tag: "the note stayed", kept: "/s/notes/Plan.md", left: ["/s/notes/Plan.md"] }]; }
+        function test_a_delete_that_half_worked(row) {
+            saved("Plan"); type("Plan more"); disk.kept = [row.kept]; store.remove();
+            compare(files(), row.left); compare(store.note.text, "Plan more"); verify(store.note.unsaved);
+            restart(); compare(store.note.text, "Plan more");
+            disk.kept = []; store.remove(); compare(files(), []);
+            verify(disk.trashed.some(x => x[1] === "Plan")); verify(disk.trashed.some(x => x[1] === "Plan more"));
+        }
+        // the copy is the only file with that text then
+        function test_the_copy_stays_when_there_is_no_draft_of_it() {
+            const p = saved("Plan"); type("Plan more"); disk.trashWorks = false; disk.noDrafts = true; store.remove();
+            compare(files(), ["/s/notes/Plan more.md", p]);
+        }
         function test_windows_line_ends_are_kept() {
             disk.disk["/h/w.txt"] = "a\r\nb";
             verify(store.open("/h/w.txt"));

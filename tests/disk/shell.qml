@@ -59,6 +59,7 @@ ShellRoot {
                     out("trashed", !files.exists(p) && store.deleted !== null);
                     store.undoDelete();
                     out("back", [files.read(p).text, store.note.text]);
+                    type(""); out("emptied", [store.save(), files.read(p).ok, files.read(p).text]);
                     after(400, () => Qt.quit());
                 });
             });
@@ -101,6 +102,56 @@ ShellRoot {
             () => store.dropContents("Stuck"),
             () => { out("stuck", [files.read(root + "/Stuck/s.md").text, store.categories, store.message]); Quickshell.execDetached(["chmod", "755", root + "/Stuck"]); }
         ]);
+    }
+    // what `ok` waits for, looked at often, so that many files take little time
+    Timer { id: poll; property var ok; property var then; property int left; interval: 5; repeat: true; onTriggered: if (ok() || --left === 0) { stop(); then(); } }
+    function when(ok, then) { poll.ok = ok; poll.then = then; poll.left = 1000; poll.start(); }
+    // each file is deleted and undone, those called o- while open
+    function bytes() {
+        const got = {};
+        store.refresh();
+        when(() => store.entries.length > 0, () => {
+            const left = store.entries.slice();
+            const next = () => {
+                const e = left.shift();
+                if (!e) { out("got", got); after(300, () => Qt.quit()); return; }
+                if (e.title.startsWith("o-")) store.open(e.path);
+                store.say("");
+                store.removeEntry(e);
+                when(() => store.message !== "", () => { const said = store.message; got[e.title] = [store.undoDelete(), said]; next(); });
+            };
+            next();
+        });
+    }
+    // another app writes bytes that are no text over an open note
+    function rewritten() {
+        const root = r.dir + "/state/notes";
+        const over = name => Quickshell.execDetached(["sh", "-c", "printf 'caf\\351' > \"$1\"", "sh", root + "/" + name]);
+        steps([
+            () => { type("saved"); store.save(); over("saved.md"); },
+            () => { out("kept", [store.note.text, store.note.unsaved]); type("saved, and more"); store.save(); out("mine", [store.note.path.slice(root.length), files.read(store.note.path).text]); store.create(); type("typed"); store.save(); type("typed in"); over("typed.md"); },
+            () => { store.revert(); out("reverted", store.note.text); store.save(); }
+        ]);
+    }
+    // the trash takes nothing, and then only the copy
+    function refused() {
+        const root = r.dir + "/state/notes", list = () => store.entries.map(e => e.path.slice(root.length)).sort();
+        // what a try leaves is removed in the background, so it is given time to go
+        const copies = ["Plan, more", "Fixed, more"].reduce((all, t) => all.concat([".md", " 2.md", " 3.md"].map(end => root + "/" + t + end)), []);
+        const tries = (then, n) => { if (n === 0) { when(() => !copies.some(files.exists), () => { store.refresh(); after(300, then); }); return; } store.say(""); store.remove(); when(() => store.message !== "", () => tries(then, n - 1)); };
+        type("Plan"); store.save(); type("Plan, more");
+        tries(() => {
+            out("none", [list(), files.read(root + "/Plan.md").text, store.note.text, store.note.unsaved, store.message]);
+            Quickshell.execDetached(["sh", "-c", 'rm "$1/data/Trash"; mkdir "$1/ro"; printf Fixed > "$1/ro/Fixed.md"; chmod 555 "$1/ro"', "sh", r.dir]);
+            after(300, () => {
+                store.open(r.dir + "/ro/Fixed.md"); type("Fixed, more");
+                tries(() => {
+                    out("some", [list(), files.read(r.dir + "/ro/Fixed.md").text, store.note.text, store.note.unsaved, store.message]);
+                    Quickshell.execDetached(["chmod", "755", r.dir + "/ro"]);
+                    after(200, () => Qt.quit());
+                }, 3);
+            });
+        }, 3);
     }
     TaskStore { id: todo; stateDir: r.dir + "/state"; home: r.dir }
     function texts() { return todo.items.map(t => t.text); }

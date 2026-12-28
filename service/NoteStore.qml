@@ -58,10 +58,12 @@ Item {
 
     // ── files ──
     function sumOf(raw) { return Qt.md5(raw).toString(); }
+    // a file's text as it is typed in, without its byte order mark
+    function plain(raw) { return raw.replace(/^\ufeff/, "").replace(/\r\n/g, "\n"); }
     // take a file's text as the saved version
     function adopt(note, raw) {
         note.crlf = raw.indexOf("\r\n") >= 0;
-        note.base = raw.replace(/\r\n/g, "\n");
+        note.base = store.plain(raw);
         note.sum = store.sumOf(raw);
         note.lost = false;
     }
@@ -122,7 +124,7 @@ Item {
             if (!d || typeof d.text !== "string") continue;
             const n = store.make({ uid: f.name.slice(0, -5), path: d.path || "", name: Notes.cleanName(String(d.name || "")), category: String(d.category || ""), touched: d.touched || 0 });
             const file = n.path ? store.files.read(n.path) : { ok: false };
-            if (file.ok) store.adopt(n, file.text);
+            if (file.ok && !store.ruined(file.text, d.sum)) store.adopt(n, file.text);
             else if (n.path) n.lost = true;
             n.text = d.text;
             n.sum = d.sum || "";     // what it was written against, to notice a change since
@@ -235,6 +237,8 @@ Item {
 
     // ── opening ──
     function garbled(text) { return /[\0\ufffd]/.test(text); }     // it is no text
+    // no text, and not what this note put there itself
+    function ruined(raw, sum) { return store.garbled(raw) && store.sumOf(raw) !== sum; }
     // a note from its file, or null with a message
     function load(path) {
         const have = store.notes.find(n => n.path === path);
@@ -367,6 +371,7 @@ Item {
         if (!n || !n.path) return;
         const now = store.files.read(n.path);
         if (!now.ok) { store.say("Its file is gone"); return; }
+        if (store.ruined(now.text, n.sum)) { store.say("Not a text file: " + store.short(n.path)); return; }
         store.adopt(n, now.text);
         n.text = n.base;
         store.dropDraft(n);
@@ -382,6 +387,18 @@ Item {
             n.lost = true;
             n.sum = "";
             store.draft(n);
+        } else if (store.ruined(now.text, n.sum)) {
+            // As if it were gone, for saving that text would ruin the file. The
+            // sum stays, to tell this from one that is.
+            if (n.unsaved) return;
+            n.lost = true;
+            store.draft(n);
+            store.say(Notes.nameOf(path) + " is no longer a text file. Your text is kept as a draft");
+        } else if (n.lost && n.sum !== "" && n.text === n.base) {
+            // text again, and nothing was typed meanwhile
+            store.adopt(n, now.text);
+            n.text = n.base;
+            store.dropDraft(n);
         } else if (!n.unsaved && store.sumOf(now.text) !== n.sum) {
             store.adopt(n, now.text);
             n.text = n.base;
@@ -573,8 +590,11 @@ Item {
         if (n && store.blank(n)) { store.closeTab(n.uid); return; }
         store._trash(e, gone => {
             if (!gone) return;
-            store.deleted = [gone];
-            store.say("Deleted " + gone.title + ". Ctrl+Z brings it back");
+            // When it can't be written back, an older undo goes too: Ctrl+Z
+            // would bring back another note than the one just deleted.
+            const back = !gone.garbled;
+            store.deleted = back ? [gone] : null;
+            store.say("Deleted " + gone.title + (back ? ". Ctrl+Z brings it back" : ". It is in the trash, and only there, as it is not a text file"));
             store.refresh();
         });
     }
@@ -590,20 +610,33 @@ Item {
                 if (!ok) { fail("Could not move it to the trash"); return; }
                 store.outside = store.outside.filter(p => p !== e.path);
                 store.remember();
-                done({ path: e.path, lost: false, base: now.text, text: now.text.replace(/\r\n/g, "\n"), title: e.title, tab: false });
+                done({ path: e.path, lost: false, base: now.text, text: store.plain(now.text), garbled: store.garbled(now.text), title: e.title, tab: false });
             });
             return;
         }
         const paths = n.path && !n.lost ? [n.path] : [];
+        // the file itself has line ends and marks that the note doesn't
+        const file = paths.length ? store.files.read(n.path) : { ok: false }, same = file.ok && store.sumOf(file.text) === n.sum;
+        let copy = "";
         if (n.unsaved) {
-            const p = Notes.freePath(store.folder, Notes.fileName(n.text), store.taken);
-            if (!store.files.write(p, store.raw(n))) { fail("Could not delete it: the trash needs a copy first"); return; }
-            paths.push(p);
+            copy = Notes.freePath(store.folder, Notes.fileName(n.text), store.taken);
+            if (!store.files.write(copy, store.raw(n))) {
+                if (store.taken(copy)) store.files.remove(copy);
+                fail("Could not delete it: the trash needs a copy first");
+                return;
+            }
+            paths.push(copy);
         }
-        const gone = { path: n.path, lost: n.lost, base: n.crlf ? n.base.replace(/\n/g, "\r\n") : n.base, text: n.text, title: store.titleOf(n), name: n.name, category: n.category, tab: store.indexOf(n.uid) >= 0 }, uid = n.uid;
+        const gone = { path: n.path, lost: n.lost, base: same ? file.text : n.crlf ? n.base.replace(/\n/g, "\r\n") : n.base, text: n.text, title: store.titleOf(n), name: n.name, category: n.category, tab: store.indexOf(n.uid) >= 0 }, uid = n.uid;
         store.files.trash(paths, ok => {
-            if (!ok) { fail("Could not move it to the trash"); return; }
             const m = store.byUid(uid);      // unless it was closed since
+            if (!ok) {
+                // the trash may have taken one and not the other
+                if (gone.path) store.changedOutside(gone.path);
+                if (copy && m && store._safe(m)) store.files.remove(copy);
+                fail("Could not move it to the trash");
+                return;
+            }
             if (m) {
                 store.dropDraft(m);
                 m.lost = false; m.base = m.text;     // nothing left to keep
@@ -613,6 +646,14 @@ Item {
             }
             done(gone);
         });
+    }
+    // whether its text is on the disk, in its file or in a draft
+    function _safe(note) {
+        if (!note.unsaved) return true;
+        store.draft(note);
+        store.files.finish();
+        const read = store.files.read(store.draftOf(note)), d = read.ok ? store.parse(read.text) : null;
+        return d !== null && d.text === note.text;
     }
     function undoDelete() {
         const all = store.deleted, was = store.note;

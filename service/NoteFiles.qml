@@ -21,18 +21,23 @@ Item {
             onLoadFailed: error => problem = error
         }
     }
-    Component { id: writer; Quiet { blockWrites: true } }
+    Component { id: writer; Quiet { blockLoading: true; blockWrites: true } }
 
     function look(path, then) {
         const f = reader.createObject(root, { path: path }), text = f.text(), r = then(f, text);
         f.destroy();
         return r;
     }
-    function read(path) { return root.look(path, (f, text) => ({ ok: f.loaded, text: f.loaded ? text : "" })); }
+    // text() leaves out a byte order mark, and what is written back needs it
+    function marked(f) { const d = f.data(); if (!d || !d.byteLength) return false; const b = new Uint8Array(d); return b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf; }
+    function read(path) { return root.look(path, (f, text) => ({ ok: f.loaded, text: !f.loaded ? "" : root.marked(f) ? "\ufeff" + text : text })); }
     // also true of one that is there but cannot be read
     function exists(path) { return root.look(path, f => f.loaded || f.problem !== FileViewError.FileNotFound); }
     function write(path, text) {
         const f = writer.createObject(root, { path: path });
+        // Quickshell skips writing what it thinks is there, and it takes a file
+        // it has not read, or that is not there, for an empty one
+        if (text === "") { if (root.exists(path)) f.text(); else f.setText(" "); }
         f.setText(text);
         f.destroy();
         const now = root.read(path);

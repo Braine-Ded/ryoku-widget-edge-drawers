@@ -1,12 +1,15 @@
 import QtQuick
 // A disk in memory with NoteFiles' functions. `full` makes writes fail, `stuck`
-// makes moves fail, `slow` holds them until finishMoves().
+// makes moves fail, `slow` holds them until finishMoves(). `cut` leaves half of
+// what is written, and `noDrafts` fails only the writes in the background.
 QtObject {
     id: fake
     property var disk: ({})
     property var dirs: []
     property var trashed: []
     property bool full: false
+    property bool cut: false
+    property bool noDrafts: false
     property bool stuck: false
     property bool slow: false
     property var waiting: []
@@ -18,8 +21,8 @@ QtObject {
     function ensure(dirs, done) { const ok = !dirs.some(d => d.startsWith("/locked")); if (ok) fake.dirs = fake.dirs.concat(dirs); done(ok); }
     function exists(path) { return disk[path] !== undefined || dirs.indexOf(path) >= 0; }
     function read(path) { return disk[path] !== undefined ? { ok: true, text: disk[path] } : { ok: false, text: "" }; }
-    function write(path, text) { if (full) return false; disk[path] = text; return true; }
-    function writeLater(path, text) { if (!write(path, text)) draftFailed(); }
+    function write(path, text) { if (full) return false; disk[path] = cut ? text.slice(0, text.length / 2) : text; return !cut; }
+    function writeLater(path, text) { if (noDrafts || !write(path, text)) draftFailed(); }
     function finish() {}
     function remove(path) { delete disk[path]; }
     function trash(paths, done) {
