@@ -4,8 +4,8 @@ Slide-out drawers on the edges of the screen for the Ryoku shell. Put any
 drawer on any of the four edges, in any order, or turn it off, in the
 **Arrange view**: open it from a drawer's gear ("Arrange drawers…") or with
 `qs -c shell ipc call edgeDrawers arrange`. What all drawers share, their
-strips and how they open and close, is in **Ryoku Hub > Add-ons > Edge
-drawers**. The rest is in each drawer's own settings (the gear).
+strips and how they open and close, is in **Ryoku Settings > Apps > Desktop
+add-ons > Edge drawers**. The rest is in each drawer's own settings (the gear).
 
 There are five drawers: a todo list, a system monitor, a calendar, notes and the
 system tray. By default the system drawer and the todo list sit on the right edge
@@ -164,7 +164,7 @@ The apps in the system tray, for a desktop without a bar.
   gear) to make it longer or shorter, from what is written on it up to the next
   strip. One that is alone can take the whole edge. The strip is also what you
   hover, so a shorter one is harder to hit; that goes for the invisible zone too,
-  with strips off. Every strip is as thick as the Hub says.
+  with strips off. Every strip is as thick as Ryoku Settings says.
 - Open drawers may overlap. The one opened last lies on top. One you only
   hovered closes when it is covered; one you clicked in or pinned is greyed out
   until it is free again, or until you click it.
@@ -192,7 +192,8 @@ The apps in the system tray, for a desktop without a bar.
 
 ## Style, edge strips and opening
 
-These are in Ryoku Hub > Add-ons > Edge drawers and apply to every drawer.
+These are in Ryoku Settings > Apps > Desktop add-ons > Edge drawers and apply to
+every drawer.
 
 - One style for the drawers and their strips. The colours are always Ryoku's.
   "Ryoku (follows Settings)" is drawn with Ryoku's own library, in the style chosen in
@@ -219,7 +220,7 @@ These are in Ryoku Hub > Add-ons > Edge drawers and apply to every drawer.
 ## Keyboard
 
 The plugin binds no keys. Bind a key to one drawer's command, for example in
-Ryoku Hub > Keybinds:
+Ryoku Settings > Windows > Keyboard shortcuts:
 
     qs -c shell ipc call edgeDrawers toggle todo
     qs -c shell ipc call edgeDrawers toggle system
@@ -251,7 +252,8 @@ empty, locked widget in the corner, 1 px large. "Edit desktop" shows it as "Edge
 removing it there turns the drawers off.
 
 `hosts` in the manifest names only `framePopout`, although `defaults.host` is `desktopWidget`:
-the Hub leaves a plugin that lists `desktopWidget` out of Add-ons, and with it the settings.
+Ryoku Settings leaves a plugin that lists `desktopWidget` out of Desktop add-ons, and with it
+the settings.
 
 Until 0.22.0 it was a popout, which loads only when it is opened. Closing that could leave
 Ryoku's own window over the whole screen, unseen and taking every click; `ryoku-shell reload`
@@ -282,7 +284,7 @@ Placed as a framePopout, the plugin is the centred quick view.
   `ryoku-shell plugin edge-drawers` to close the centred view, and
   `ryoku-shell hub open addons` when you ask for the shared settings.
 - Runs Ryoku's own `quickshell/plugins/discover.sh` (read-only) at start, when its
-  settings change, and once a second while Ryoku Hub's window is in front, to read
+  settings change, and once a second while Ryoku Settings' window is in front, to read
   its settings and where the quick view is placed, and
   `ryoku-plugins-place edge-drawers framePopout center center` if it is placed as a popout
   and was moved.

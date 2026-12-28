@@ -16,11 +16,12 @@ monitor, a calendar with events, notes, and the system tray.
 
     ryoku plugin add https://github.com/Braine-Ded/edge-drawers
 
-Then switch it on in **Ryoku Hub > Add-ons**.
+Then switch it on in **Ryoku Settings > Apps > Desktop add-ons**.
 
 Hover a strip to peek, click inside to stay, press `?` for the keys. The gear has a
 drawer's own settings, and "Arrange drawers…" moves them to any edge or turns them off.
-What they share, style included, is in **Ryoku Hub > Add-ons > Edge drawers**.
+What they share, style included, is in
+**Ryoku Settings > Apps > Desktop add-ons > Edge drawers**.
 
 Bind a key to a drawer:
 
@@ -28,7 +29,7 @@ Bind a key to a drawer:
 
 The drawers load at login by themselves. For that, Ryoku keeps an empty widget called
 "Edge drawers" on the desktop. Removing it in "Edit desktop" turns the drawers off; the
-switch in Ryoku Hub > Add-ons turns them back on.
+switch in Ryoku Settings > Apps > Desktop add-ons turns them back on.
 
 Installed before 0.22.0? Run `ryoku-plugins-place edge-drawers host desktopWidget` once after
 upgrading.
