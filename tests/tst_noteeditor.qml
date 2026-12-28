@@ -96,7 +96,7 @@ Item {
         }
         function test_the_other_tabs_catch_up_too() {
             type("one"); ctrl(Qt.Key_N); type("two"); open(b);
-            compare(edit(b).text, "two"); ctrl(Qt.Key_J); compare(edit(b).text, "one");
+            compare(edit(b).text, "two"); ctrl(Qt.Key_L); compare(edit(b).text, "one");
         }
         function test_built_while_open() {
             type("one"); close();

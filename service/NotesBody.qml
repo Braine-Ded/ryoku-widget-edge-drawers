@@ -29,13 +29,14 @@ DrawerBody {
             ["Ctrl+N", "new note, in the category shown"],
             ["F2, double click its tab", "name it; until then it goes by its first line"],
             ["Ctrl+O", "open a .md or .txt file"],
-            ["Ctrl+L", "all notes; Up / Down or Ctrl+K / Ctrl+J select, Delete deletes one"],
+            ["Ctrl+Shift+L", "all notes; Up / Down or Ctrl+K / Ctrl+J select, Delete deletes one"],
             ["Ctrl+Shift+D", "delete this note, to the trash"],
             ["Ctrl+Z", "undo; right after deleting, bring it back"],
             ["Ctrl+R", "read it as Markdown, or write"]
         ]],
         ["Tabs", [
-            ["Ctrl+J / Ctrl+K", "the next open note, or the one before"],
+            ["Ctrl+L / Ctrl+H", "the next open note, or the one before"],
+            ["Ctrl+J / Ctrl+K", "scroll the note down, or up"],
             ["Ctrl+W, middle click", "close the tab; the note stays"]
         ]],
         body.categoryHelp,

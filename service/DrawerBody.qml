@@ -24,6 +24,7 @@ FocusScope {
         ["Ctrl+M, right click", "move to a category, or to a new one"],
         ["Ctrl+Tab", "the next category; with Shift, the one before"],
         ["Ctrl+1 to 9", "a category by its place; 1 is all"],
+        ["Ctrl+Shift+N", "a new category"],
         ["Ctrl+Shift+M, right click its tab", "rename, move or delete the one shown, or add another"],
         ["Double click, drag", "rename one, or change the order"]
     ]]

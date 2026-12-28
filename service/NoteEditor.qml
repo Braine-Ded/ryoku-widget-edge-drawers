@@ -33,6 +33,9 @@ Flickable {
         else if (r.y + r.height > editor.contentY + editor.height) editor.contentY = r.y + r.height - editor.height;
     }
 
+    // the cursor stays; typing comes back to it
+    function scroll(by) { editor.contentY = Math.max(0, Math.min(editor.contentHeight - editor.height, editor.contentY + by)); }
+
     Vim {
         id: vim
         edit: edit

@@ -132,9 +132,10 @@ FocusScope {
         else if (both && k === Qt.Key_S) root.askPath(true);
         else if (ctrl && k === Qt.Key_O) root.askPath(false);
         else if (ctrl && k === Qt.Key_N) root.create();
-        else if (ctrl && k === Qt.Key_L) root.toggleList();
+        else if (both && k === Qt.Key_L) root.toggleList();
         else if (ctrl && k === Qt.Key_W) s.closeTab(s.current);
-        else if (root.page === "note" && ctrl && (k === Qt.Key_J || k === Qt.Key_K)) s.step(k === Qt.Key_J ? 1 : -1);
+        else if (root.page === "note" && ctrl && (k === Qt.Key_L || k === Qt.Key_H)) s.step(k === Qt.Key_L ? 1 : -1);
+        else if (root.page === "note" && ctrl && (k === Qt.Key_J || k === Qt.Key_K)) { const p = root.reading ? reader : root.editor; if (p) p.scroll(k === Qt.Key_J ? 40 : -40); }
         else if (both && k === Qt.Key_D) s.remove();
         else if (ctrl && k === Qt.Key_R) root.toggleReading();
         else if (ctrl && k === Qt.Key_Z && s.deleted) s.undoDelete();
@@ -467,7 +468,7 @@ FocusScope {
             anchors.right: actions.left
             anchors.rightMargin: 8
             readonly property string where: !root.note ? "" : root.note.path ? root.store.short(root.note.path)
-                : root.note.unsaved ? "Not saved yet" : "Ctrl+L lists your notes, F1 for keys"
+                : root.note.unsaved ? "Not saved yet" : "Ctrl+Shift+L lists your notes, F1 for keys"
             text: root.store.message || (root.page === "path" ? "Tab completes, Enter " + (pathBox.placing ? "saves" : "opens")
                 : root.page === "list" ? "Enter opens, F2 renames, Ctrl+M moves, Delete deletes" : where)
             elide: root.store.message ? Text.ElideRight : Text.ElideMiddle

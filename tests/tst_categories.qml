@@ -140,9 +140,21 @@ Item {
             mousePress(a, 10, 10, Qt.RightButton); for (let x = 10; x < 200; x += 10) mouseMove(a, x, 10, -1, Qt.RightButton);
             mouseRelease(a, 200, 10, Qt.RightButton); compare(store.categories, ["Aa", "Bb"]); compare(store.category, "");
         }
-        function test_ctrl_shift_m_makes_the_first_one() {
-            show(); keyClick(Qt.Key_M, Qt.ControlModifier | Qt.ShiftModifier); wait(20); type("Work"); keyClick(Qt.Key_Return); wait(20);
-            compare(store.categories, ["Work"]);
+        function both(key) { keyClick(key, Qt.ControlModifier | Qt.ShiftModifier); wait(20); }
+        function test_ctrl_shift_n_makes_one() {
+            show(); both(Qt.Key_M); compare(body.busy, false);     // no menu without one
+            both(Qt.Key_N); type("Work"); both(Qt.Key_N); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Work"]);
+            both(Qt.Key_N); type("Home"); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Work", "Home"]); compare(store.category, "Home");
+        }
+        function test_enter_on_no_name_makes_none() {
+            for (const blank of ["", "  "]) {
+                if (body) body.destroy(); show();
+                both(Qt.Key_N); verify(body.busy); type(blank); keyClick(Qt.Key_Return); wait(20);
+                compare(store.categories, []); compare(body.busy, false); compare(part("first-category").visible, true);
+                type("x"); compare(body.busy, true); keyClick(Qt.Key_Escape);      // the field has the keyboard
+            }
+            make("Work"); ask("Work", true); mouseClick(part("pick-Rename")); wait(20);
+            keyClick(Qt.Key_Backspace); keyClick(Qt.Key_Return); wait(20); compare(store.categories, ["Work"]); compare(body.busy, false);
         }
         function test_ctrl_n_is_a_new_task_in_the_category() {
             make("Work"); store.showCategory("Work"); store.add("a"); show();

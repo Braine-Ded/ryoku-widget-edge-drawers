@@ -37,7 +37,9 @@ Item {
         fresh.start("");
         Qt.callLater(root.reveal, fresh);
     }
+    // Enter on nothing is the same as not wanting one
     function _add(text) {
+        if (text.trim() === "") { root.stop(); return; }
         root.problem = root.store.addCategory(text, name => {
             const then = root.then;
             if (then) then(name); else root.store.showCategory(name);
@@ -45,6 +47,7 @@ Item {
         if (root.problem === "") root.stop();
     }
     function _rename(name, text) {
+        if (text.trim() === "") { root.stop(); return; }
         root.problem = root.store.renameCategory(name, text);
         if (root.problem === "") root.stop();
     }
@@ -76,13 +79,14 @@ Item {
     }
     function rename(name) { root.adding = false; root.problem = ""; root.renaming = name; }
 
-    // Ctrl+Shift+M: the menu of the one shown, or a first one. Ctrl+Tab, Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
+    // Ctrl+Shift+N: a new one. Ctrl+Shift+M: the menu of the one shown. Ctrl+Tab, Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
     function handleKey(event) {
         const k = event.key, both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
         if (both && k === Qt.Key_M) {
-            if (root.names.length === 0) root.add(); else root.askAbout(tabs.itemAt(root.names.indexOf(root.store.category)) || all);
+            if (root.names.length > 0) root.askAbout(tabs.itemAt(root.names.indexOf(root.store.category)) || all);
             return true;
         }
+        if (both && k === Qt.Key_N) { if (!root.adding) root.add(); return true; }
         // taken without categories too, or a note would get a tab
         if (both && (k === Qt.Key_Backtab || k === Qt.Key_Tab)) { root.step(-1); return true; }
         if (event.modifiers === Qt.ControlModifier && k === Qt.Key_Tab) { root.step(1); return true; }

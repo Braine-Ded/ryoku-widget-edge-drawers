@@ -21,7 +21,7 @@ keys and mouse actions, and the gear its own settings.
 | F1 or Ctrl+/ | show the drawer's keys |
 | Ctrl+, | settings: Up/Down or Tab move, Left/Right change (or close and open "Look"), Enter or Space flip or type |
 | Ctrl+P | pin the drawer, or let it go |
-| Up / Down, or Ctrl+K / Ctrl+J | move through a list, or scroll (calendar: Ctrl+K / Ctrl+J choose the event; notes: the open note) |
+| Up / Down, or Ctrl+K / Ctrl+J | move through a list, or scroll (calendar: Ctrl+K / Ctrl+J choose the event) |
 | Ctrl+N | a new task, note or event |
 | Ctrl+M | what right click does: the menu of the selected task, the note or the selected app |
 | Escape | go back from settings or keys, then close the drawer |
@@ -50,7 +50,8 @@ of tabs. The label button at the top makes the first one; until then there is no
   | Ctrl+Shift+Tab / Ctrl+Tab, or Ctrl+PgUp / Ctrl+PgDn | the category before, or the next |
   | Ctrl+1 to Ctrl+9 | a category by its place; 1 is All |
   | Ctrl+M | move the selected task, or the note |
-  | Ctrl+Shift+M | the menu of the category shown; without categories, make the first |
+  | Ctrl+Shift+N | a new category; Enter without a name makes none |
+  | Ctrl+Shift+M | the menu of the category shown |
 
 - In the todo drawer, "open" and "clear done" are about the category shown.
 - A category of notes is a folder in the notes folder, and every folder there is a
@@ -134,8 +135,9 @@ Notes in tabs, each a `.md` or `.txt` file of its own.
   you never named goes by its first line until you save it.
 - New notes go to the plugin's own folder, or to the one you choose in the gear.
   Ctrl+Shift+S keeps one somewhere else, and Ctrl+O opens any `.md` or `.txt` file.
-- Ctrl+J and Ctrl+K go through the open notes.
-- Ctrl+L lists every note. Deleting moves a note to the trash, and Ctrl+Z
+- Ctrl+L and Ctrl+H go to the next open note, or the one before. Ctrl+J and Ctrl+K
+  scroll the note.
+- Ctrl+Shift+L lists every note. Deleting moves a note to the trash, and Ctrl+Z
   brings it back. A file that is not text stays in the trash: take it back from there.
 - A file another program changed is never written over: yours is saved beside
   it as "(mine)".
