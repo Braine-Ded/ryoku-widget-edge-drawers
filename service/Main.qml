@@ -83,7 +83,7 @@ Item {
         layout: { right: { anchor: "end", items: ["system", "todo"], separators: [24, 8, 24] } },
         // the Hub's fields; the manifest's metadata.settings says the same
         shared: {
-            strip: true, stripStyle: "tab", stripLabel: true, stripThickness: 6, stripOpacity: 70, stripClick: false,
+            strip: true, stripStyle: "ryoku", stripLabel: true, stripThickness: 6, stripOpacity: 70, stripClick: false,
             openDelay: 120, closeOnLeave: true, closeDelay: 500, pinOnClick: true,
             arrangeNow: false
         },

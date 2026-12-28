@@ -1,7 +1,7 @@
 {
   "id": "edge-drawers",
   "name": "Edge drawers",
-  "version": "0.20.1",
+  "version": "0.20.2",
   "author": "Braine-Ded <236178851+Braine-Ded@users.noreply.github.com>",
   "description": "Slide-out drawers on the screen edges that share an edge without overlapping: a todo list, a system monitor, a calendar with events, notes, and the system tray. All with full keyboard control.",
   "license": "MIT",
@@ -128,7 +128,7 @@
         "type": "choice",
         "label": "Style",
         "group": "Look",
-        "default": "tab",
+        "default": "ryoku",
         "options": [
           {
             "value": "ryoku",

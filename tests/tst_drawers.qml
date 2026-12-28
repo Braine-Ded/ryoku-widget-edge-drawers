@@ -190,7 +190,7 @@ Item {
         // a style says how things look, never where they are
         function test_a_style_moves_nothing_data() {
             const out = [];
-            for (const row of each_data()) for (const style of ["ryoku", "cyber", "line", "bracket"]) out.push({ tag: row.tag + " " + style, id: row.tag, style: style });
+            for (const row of each_data()) for (const style of ["tab", "cyber", "line", "bracket"]) out.push({ tag: row.tag + " " + style, id: row.tag, style: style });
             return out;
         }
         function test_a_style_moves_nothing(row) {
@@ -210,10 +210,9 @@ Item {
         function test_only_the_ryoku_style_is_drawn_by_ryoku(row) {
             const d = show(row.tag), layout = svc.pluginApi.pluginSettings.layout;
             d.page = "settings"; wait(20);
-            compare(shapes(slot.item), 0);
-            svc.pluginApi.pluginSettings = { stripStyle: "ryoku", layout: layout }; wait(20);
-            verify(shapes(slot.item) > 0);
-            // and back, with nothing of it left
+            // what someone gets who has chosen nothing
+            compare(d.cfg.stripStyle, "ryoku"); verify(shapes(slot.item) > 0);
+            // nothing of it is left in another
             svc.pluginApi.pluginSettings = { stripStyle: "tab", layout: layout }; wait(20);
             compare(shapes(slot.item), 0); verify(!findChild(slot.item, "ryoku-switch"));
         }
