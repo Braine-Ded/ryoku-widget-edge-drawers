@@ -215,10 +215,6 @@ These are in Ryoku Hub > Add-ons > Edge drawers and apply to every drawer.
   elsewhere.
 - The switch under "Arrange drawers" opens the Arrange view, and turns itself off
   again.
-- The Hub also shows a placement map for this plugin. Ryoku shows it for every
-  popout plugin and the plugin can't hide it. Here it could only move the
-  centred quick view, so the plugin puts that back in the centre (the map may show the old
-  place until you reopen the page).
 
 ## Keyboard
 
@@ -248,7 +244,21 @@ the card in the middle it is turned off. The right button takes it off its edge
 at once, and Escape puts it back. Drag
 either end of a drawer to resize it. The space between drawers is what they leave.
 
-`ryoku-shell plugin edge-drawers` opens a centred quick view of the todo list.
+## Where Ryoku has it
+
+Ryoku loads a plugin by itself only when it is placed on the desktop, so this one is: as an
+empty, locked widget in the corner, 1 px large. "Edit desktop" shows it as "Edge drawers", and
+removing it there turns the drawers off.
+
+`hosts` in the manifest names only `framePopout`, although `defaults.host` is `desktopWidget`:
+the Hub leaves a plugin that lists `desktopWidget` out of Add-ons, and with it the settings.
+
+Until 0.22.0 it was a popout, which loads only when it is opened. Closing that could leave
+Ryoku's own window over the whole screen, unseen and taking every click; `ryoku-shell reload`
+clears that. To have the popout back, a centred quick view of the todo list:
+
+    ryoku-plugins-place edge-drawers host framePopout
+    ryoku-shell plugin edge-drawers
 
 ## Why the service draws the drawers
 
@@ -256,7 +266,7 @@ Ryoku's frame-popout host closes an edge popout as soon as the pointer leaves
 the edge strip (the popout body is outside the input region until it is
 pinned), so a drawer you can click into is drawn by `service/Main.qml` as its
 own layer surface. One service instance per shell draws them (`leader.js`).
-The plugin's framePopout placement is the centred quick view.
+Placed as a framePopout, the plugin is the centred quick view.
 
 ## What it runs, reads and writes
 
@@ -274,7 +284,8 @@ The plugin's framePopout placement is the centred quick view.
 - Runs Ryoku's own `quickshell/plugins/discover.sh` (read-only) at start, when its
   settings change, and once a second while Ryoku Hub's window is in front, to read
   its settings and where the quick view is placed, and
-  `ryoku-plugins-place edge-drawers framePopout center center` if it was moved.
+  `ryoku-plugins-place edge-drawers framePopout center center` if it is placed as a popout
+  and was moved.
 - Reads and writes, in `$XDG_STATE_HOME/ryoku/plugins/edge-drawers/`: `todos.json`
   (an array of `{ id, text, done, created, category }`), `todo-categories.json`, `events.json` (an array of `{ id, date,
   time, endTime, text }`), `notes.json`

@@ -4,15 +4,22 @@ import Quickshell
 import Quickshell.Io
 import "../service"
 
-// The centred quick view (`ryoku-shell plugin edge-drawers`): the todo
-// drawer's list, settings and keys, over the same task file.
+// Ryoku makes this wherever the plugin is placed. By default that is the desktop,
+// where it is nothing at all: a placement there is the only one for which Ryoku
+// loads the service, and so the drawers, by itself.
+//
+// Placed as a popout, it is the centred quick view (`ryoku-shell plugin
+// edge-drawers`): the todo drawer's list, settings and keys, over the same task file.
 Item {
     id: root
 
     property var pluginApi
     property var screen
     property bool active: false
-    property string density: "full"
+    // "compact" on the desktop, "full" in a popout. Set after pluginApi, so until
+    // then nothing is built.
+    property string density: ""
+    readonly property bool asked: root.density === "full"
     property real s: 1
     property real widthBudget: 0
     property bool open: false
@@ -41,13 +48,14 @@ Item {
     }
     Process { id: closer; command: ["ryoku-shell", "plugin", "edge-drawers"] }
 
-    readonly property bool ready: root.todo !== null && root.todo.cfg !== undefined
-    implicitWidth: root.ready ? root.todo.cfg.width : 360
-    implicitHeight: !root.ready ? 200 : Math.min(560, views.item ? views.item.implicitHeight : 200)
+    readonly property bool ready: root.asked && root.todo !== null && root.todo.cfg !== undefined
+    // the desktop's tile adds 18 px a side, which would take clicks on the wallpaper
+    implicitWidth: !root.asked ? -36 : root.ready ? root.todo.cfg.width : 360
+    implicitHeight: !root.asked ? -36 : !root.ready ? 200 : Math.min(560, views.item ? views.item.implicitHeight : 200)
 
     onActiveChanged: {
         if (active) { shim.page = "main"; focusTimer.restart(); }
-        else if (root.service) root.service.commit();
+        else if (root.asked && root.service) root.service.commit();
     }
     Timer { id: focusTimer; interval: 80; onTriggered: if (views.item) views.item.focusInput() }
 

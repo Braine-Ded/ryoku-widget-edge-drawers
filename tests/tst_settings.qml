@@ -114,6 +114,7 @@ TestCase {
         const on = place => JSON.stringify([{ id: "other" }, { id: "edge-drawers", placement: place }]);
         return [
             { tag: "in the centre", text: on({ framePopout: { edge: "center" } }), want: false },
+            { tag: "not in use", text: on({ host: "desktopWidget" }), want: false },
             { tag: "moved to an edge", text: on({ framePopout: { edge: "bottom" } }), want: true },
             { tag: "fresh install, never placed", text: on({}), want: true },
         ];

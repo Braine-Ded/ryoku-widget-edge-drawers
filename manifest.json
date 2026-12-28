@@ -1,7 +1,7 @@
 {
   "id": "edge-drawers",
   "name": "Edge drawers",
-  "version": "0.21.1",
+  "version": "0.22.0",
   "author": "Braine-Ded <236178851+Braine-Ded@users.noreply.github.com>",
   "description": "Slide-out drawers on the screen edges that share an edge without overlapping: a todo list, a system monitor, a calendar with events, notes, and the system tray. All with full keyboard control.",
   "license": "MIT",
@@ -90,9 +90,15 @@
     ]
   },
   "defaults": {
-    "host": "framePopout",
+    "host": "desktopWidget",
     "label": "Todo",
     "icon": "checklist",
+    "desktopWidget": {
+      "x": 0,
+      "y": 0,
+      "locked": true,
+      "bg": "none"
+    },
     "framePopout": {
       "edge": "center",
       "align": "center",

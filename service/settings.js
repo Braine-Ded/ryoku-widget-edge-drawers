@@ -79,9 +79,11 @@ function placement(text) {
     return entry ? entry.placement || {} : null;
 }
 
-// whether the quick view is anywhere but the centre. Never placed counts:
+// whether the quick view, if that is how the plugin is placed, is anywhere but
+// the centre. Never placed counts:
 // Ryoku then docks it at the top.
 function quickViewMoved(placement) {
+    if (placement.host === "desktopWidget") return false;
     const at = placement.framePopout;
     return !at || at.edge !== "center";
 }
