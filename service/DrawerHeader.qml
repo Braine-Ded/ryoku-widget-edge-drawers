@@ -8,23 +8,14 @@ Item {
 
     required property var ctl
     required property string title
+    property string icon: ""             // for the styles that show one
     // goes before the buttons; centre it on the line
     default property alias extra: extras.data
     readonly property real fs: header.ctl.cfg.fontSize
 
     width: parent ? parent.width : 0
     height: header.fs * 2
-    PlainLabel {
-        anchors.left: parent.left
-        anchors.right: buttons.left
-        anchors.rightMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        cfg: header.ctl.cfg
-        text: header.title
-        fs: header.fs + 4
-        strong: true
-        heading: true
-    }
+    HeaderTitle { cfg: header.ctl.cfg; text: header.title; icon: header.icon; end: buttons.width + 8 }
     Row {
         id: buttons
         anchors.right: parent.right

@@ -147,6 +147,7 @@ FocusScope {
         id: header
         ctl: root.ctl
         title: "Notes"
+        icon: "sticky_note_2"
         IconButton { objectName: "first-category"; fs: root.fs; text: "new_label"; visible: !categories.shown; onClicked: categories.add() }
         IconButton { fs: root.fs; text: "add"; onClicked: root.create() }
         IconButton { fs: root.fs; text: "menu_book"; on: root.reading; onClicked: root.toggleReading() }
@@ -248,10 +249,13 @@ FocusScope {
             }
         }
     }
-    Rectangle { id: rule; anchors.top: tabRow.bottom; anchors.topMargin: 6; width: parent.width; height: 1; color: Theme.hair }
+    Rectangle { id: rule; visible: !Theme.trim.sheets; anchors.top: tabRow.bottom; anchors.topMargin: 6; width: parent.width; height: 1; color: Theme.hair }
 
-    Item {
+    Card {
         id: middle
+        cfg: root.cfg
+        sheet: root.page !== "list"
+        pad: 6
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: rule.bottom
@@ -343,7 +347,7 @@ FocusScope {
                 width: listView.width
                 height: root.rowH
                 HoverHandler { id: hover }
-                RowPlate { cfg: root.cfg; hovered: hover.hovered; selected: row.selected }
+                RowPlate { cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
                 PlainLabel {
                     anchors.left: parent.left
                     anchors.leftMargin: 8
@@ -380,6 +384,7 @@ FocusScope {
                         : root.store.category === "" && row.modelData.category ? row.modelData.category
                         : !root.store.inside(row.modelData.path) ? root.store.short(Notes.dirOf(row.modelData.path))
                         : Qt.formatDate(new Date(row.modelData.touched), "d MMM")
+                    figure: true
                     color: row.modelData.uid ? Theme.accent : Theme.faint
                 }
                 MouseArea {

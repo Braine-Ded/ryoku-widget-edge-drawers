@@ -17,6 +17,9 @@ QtObject {
     }
     readonly property bool follows: theme.style === "ryoku" && theme.ryoku !== null
 
+    readonly property QtObject plain: Trim {}
+    readonly property QtObject trim: theme.follows ? theme.ryoku : theme.plain
+
     readonly property color accent: theme.follows ? theme.ryoku.accent : Kit.Theme.accent
     readonly property color accentInk: theme.follows ? theme.ryoku.accentInk : Kit.Theme.cardTop
     readonly property color bright: theme.follows ? theme.ryoku.bright : Kit.Theme.bright

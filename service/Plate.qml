@@ -10,7 +10,7 @@ Item {
     id: plate
 
     required property string style
-    required property string part    // panel | menu | field | chip | button | row | day
+    required property string part    // panel | card | menu | field | chip | button | tool | tile | row | day
     property bool filled: false      // today
     property bool chosen: false      // selected, or has the keyboard
     property bool hovered: false
@@ -20,7 +20,7 @@ Item {
     readonly property bool panel: plate.part === "panel"
     readonly property bool well: plate.part === "field" || plate.part === "menu"
     // these have an edge at rest; rows and days show nothing until used
-    readonly property bool boxed: plate.panel || plate.well || plate.part === "chip" || plate.main
+    readonly property bool boxed: plate.panel || plate.well || plate.part === "chip" || plate.main || plate.part === "card" || plate.part === "tile"
     // the one thing to click: as strong as the style can make it
     readonly property bool main: plate.part === "button"
     readonly property bool solid: (plate.filled || plate.main) && plate.look.solid

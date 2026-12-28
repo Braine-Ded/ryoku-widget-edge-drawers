@@ -129,10 +129,12 @@ FocusScope {
             id: header
             ctl: root.ctl
             title: "Tray"
+            icon: "apps"
             PlainLabel {
                 cfg: root.cfg
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.shown.length + (root.shown.length === 1 ? " app" : " apps")
+                figure: true
                 color: Theme.dim
                 fs: root.fs - 1
             }
@@ -145,118 +147,122 @@ FocusScope {
             onDismissed: root.tray.dismissNotice()
         }
 
-        ListView {
-            id: listView
-            objectName: "rows"
+        Card {
+            cfg: root.cfg
             width: parent.width
             height: Math.max(root.rowH, root.height - root.around - root.noticeH)
-            clip: true
-            model: root.rows
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-
-            PlainLabel {
-                objectName: "empty"
-                cfg: root.cfg
-                anchors.centerIn: parent
-                visible: root.rows.length === 0
-                text: root.missing ? "This Quickshell has no system tray" : root.hiddenCount > 0 ? "All hidden" : "No apps in the tray"
-                color: Theme.faint
-            }
-
-            delegate: Item {
-                id: row
-                required property var modelData
-                required property int index
-                readonly property bool usable: !row.modelData.off
-                objectName: "row-" + row.index
-                width: listView.width
-                height: root.heightOf(row.modelData)
-
-                HoverHandler { id: hover }
-
-                Rectangle {
-                    visible: row.modelData.separator === true
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    height: 1
-                    color: Theme.hair
-                }
-                RowPlate { visible: row.usable; cfg: root.cfg; hovered: hover.hovered; selected: row.index === root.index }
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: row.usable
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: event => {
-                        if (event.button === Qt.LeftButton) root.use(row.index, false);
-                        else if (root.inMenu) return;
-                        else if (event.button === Qt.RightButton) root.openMenu(row.modelData, false);
-                        else root.useSecond(row.modelData);
-                    }
-                }
-
-                TrayIcon {
-                    id: icon
-                    // an entry with neither icon nor mark starts where the others do
-                    visible: !row.modelData.separator
-                    anchors.left: parent.left
-                    anchors.leftMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: root.fs + 5
-                    sources: row.modelData.icon || []
-                    symbol: row.modelData.back ? "chevron_left" : root.inMenu ? row.modelData.mark || "" : "apps"
-                    ink: row.modelData.marked ? Theme.accent : Theme.dim
-                    opacity: row.modelData.faint ? 0.5 : 1
-                    WheelHandler {
-                        enabled: !root.inMenu
-                        onWheel: event => root.tray.scroll(row.modelData.key, event.angleDelta.y / 120)
-                    }
-                }
+            ListView {
+                id: listView
+                objectName: "rows"
+                anchors.fill: parent
+                clip: true
+                model: root.rows
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+    
                 PlainLabel {
-                    id: label
+                    objectName: "empty"
                     cfg: root.cfg
-                    anchors.left: icon.right
-                    anchors.leftMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    // the name matters more than the note
-                    width: Math.min(implicitWidth, end.x - x - 8)
-                    text: row.modelData.name || ""
-                    strong: row.modelData.back === true
-                    color: row.modelData.attention ? Theme.accent : row.modelData.faint ? Theme.faint : Theme.bright
-                }
-                PlainLabel {
-                    cfg: root.cfg
-                    anchors.left: label.right
-                    anchors.leftMargin: 8
-                    anchors.right: end.left
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    horizontalAlignment: Text.AlignRight
-                    visible: width > root.fs * 2
-                    text: row.modelData.note || ""
+                    anchors.centerIn: parent
+                    visible: root.rows.length === 0
+                    text: root.missing ? "This Quickshell has no system tray" : root.hiddenCount > 0 ? "All hidden" : "No apps in the tray"
                     color: Theme.faint
-                    fs: root.fs - 2
                 }
-                Row {
-                    id: end
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    IconButton {
-                        objectName: "hide-" + row.index
-                        visible: !root.inMenu && hover.hovered
-                        fs: root.fs - 2
-                        text: row.modelData.hidden ? "visibility" : "visibility_off"
-                        onClicked: root.hide(row.modelData)
+    
+                delegate: Item {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    readonly property bool usable: !row.modelData.off
+                    objectName: "row-" + row.index
+                    width: listView.width
+                    height: root.heightOf(row.modelData)
+    
+                    HoverHandler { id: hover }
+    
+                    Rectangle {
+                        visible: row.modelData.separator === true
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: 1
+                        color: Theme.hair
                     }
-                    IconButton {
-                        objectName: "more-" + row.index
-                        visible: row.modelData.more === true
+                    RowPlate { visible: row.usable; cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.index === root.index }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: row.usable
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: event => {
+                            if (event.button === Qt.LeftButton) root.use(row.index, false);
+                            else if (root.inMenu) return;
+                            else if (event.button === Qt.RightButton) root.openMenu(row.modelData, false);
+                            else root.useSecond(row.modelData);
+                        }
+                    }
+    
+                    TrayIcon {
+                        id: icon
+                        // an entry with neither icon nor mark starts where the others do
+                        visible: !row.modelData.separator
+                        anchors.left: parent.left
+                        anchors.leftMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: root.fs + 5
+                        sources: row.modelData.icon || []
+                        symbol: row.modelData.back ? "chevron_left" : root.inMenu ? row.modelData.mark || "" : "apps"
+                        ink: row.modelData.marked ? Theme.accent : Theme.dim
+                        opacity: row.modelData.faint ? 0.5 : 1
+                        WheelHandler {
+                            enabled: !root.inMenu
+                            onWheel: event => root.tray.scroll(row.modelData.key, event.angleDelta.y / 120)
+                        }
+                    }
+                    PlainLabel {
+                        id: label
+                        cfg: root.cfg
+                        anchors.left: icon.right
+                        anchors.leftMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        // the name matters more than the note
+                        width: Math.min(implicitWidth, end.x - x - 8)
+                        text: row.modelData.name || ""
+                        strong: row.modelData.back === true
+                        color: row.modelData.attention ? Theme.accent : row.modelData.faint ? Theme.faint : Theme.bright
+                    }
+                    PlainLabel {
+                        cfg: root.cfg
+                        anchors.left: label.right
+                        anchors.leftMargin: 8
+                        anchors.right: end.left
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignRight
+                        visible: width > root.fs * 2
+                        text: row.modelData.note || ""
+                        color: Theme.faint
                         fs: root.fs - 2
-                        text: "chevron_right"
-                        onClicked: if (root.inMenu) root.use(row.index, false); else root.openMenu(row.modelData, false)
+                    }
+                    Row {
+                        id: end
+                        anchors.right: parent.right
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+                        IconButton {
+                            objectName: "hide-" + row.index
+                            visible: !root.inMenu && hover.hovered
+                            fs: root.fs - 2
+                            text: row.modelData.hidden ? "visibility" : "visibility_off"
+                            onClicked: root.hide(row.modelData)
+                        }
+                        IconButton {
+                            objectName: "more-" + row.index
+                            visible: row.modelData.more === true
+                            fs: root.fs - 2
+                            text: "chevron_right"
+                            onClicked: if (root.inMenu) root.use(row.index, false); else root.openMenu(row.modelData, false)
+                        }
                     }
                 }
             }

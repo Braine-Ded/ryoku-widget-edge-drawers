@@ -5,7 +5,6 @@ import Quickshell.Io
 import "kit"
 import "sysinfo.js" as Sys
 import "leader.js" as Leader
-import "look.js" as Look
 
 // The system drawer's page: the machine at a glance, in compact rows.
 // It reads only while showing (`live`), once a second, through
@@ -123,6 +122,8 @@ FocusScope {
     implicitHeight: root.restHeight
 
     // ── pieces ──
+    // rows on a card or a tile keep clear of its sides
+    readonly property real lead: Theme.follows ? 8 : 0
     component Label: PlainLabel {
         cfg: root.cfg
         fs: root.fs - 1
@@ -131,6 +132,7 @@ FocusScope {
     component Value: PlainLabel {
         cfg: root.cfg
         fs: root.fs - 1
+        figure: true
         font.features: { "tnum": 1 }
         horizontalAlignment: Text.AlignRight
     }
@@ -141,12 +143,18 @@ FocusScope {
         property var values: []
         property var second: []
         property real peak: 100
-        width: 72
+        width: parent ? parent.width : 0
         height: root.fs * 1.3
         onValuesChanged: requestPaint()
         onPaint: {
             const g = getContext("2d");
             g.reset();
+            // quarters of the minute, and a floor to stand on
+            if (Theme.trim.grid.a > 0) {
+                g.strokeStyle = Theme.trim.grid; g.lineWidth = 1; g.beginPath();
+                for (let i = 0; i < (Theme.trim.ruled ? 5 : 0); i++) { const x = Math.round(i * (sp.width - 1) / 4) + 0.5; g.moveTo(x, 0); g.lineTo(x, sp.height); }
+                g.moveTo(0, sp.height - 0.5); g.lineTo(sp.width, sp.height - 0.5); g.stroke();
+            }
             const all = sp.values.concat(sp.second);
             const max = sp.peak > 0 ? sp.peak : Math.max(1, ...all);
             const line = (vals, fill) => {
@@ -170,20 +178,6 @@ FocusScope {
             if (sp.second.length > 1) { g.save(); g.globalAlpha = 0.6; line(sp.second, false); g.restore(); }
         }
     }
-    // a thin used/total bar
-    component Bar: Rectangle {
-        property real part: 0
-        width: 72
-        height: 4
-        radius: Math.min(2, Look.of(root.cfg.stripStyle).inner)
-        color: Theme.tileBg
-        Rectangle {
-            width: parent.width * Math.max(0, Math.min(1, parent.part))
-            height: parent.height
-            radius: Math.min(2, Look.of(root.cfg.stripStyle).inner)
-            color: parent.part > 0.9 ? Theme.bright : Theme.accent
-        }
-    }
     // a reading: label, a graph or bar in the middle, value and extra on the right
     component ReadingRow: Item {
         id: r
@@ -191,15 +185,17 @@ FocusScope {
         property string value: ""
         property string extra: ""
         default property alias middle: mid.data
+        property bool last: false
         width: listCol.width
         height: root.rowH
-        Label { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.26; text: r.label }
-        Item { id: mid; x: parent.width * 0.28; anchors.verticalCenter: parent.verticalCenter; width: 72; height: root.fs * 1.3 }
+        RowPlate { cfg: root.cfg; listed: true; last: r.last }
+        Label { anchors.left: parent.left; anchors.leftMargin: root.lead; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.26 - x; text: r.label }
+        Item { id: mid; x: parent.width * 0.28; anchors.verticalCenter: parent.verticalCenter; width: Theme.follows ? Math.max(72, r.width * 0.72 - root.fs * (Theme.trim.ruled ? 16.5 : 14)) : 72; height: root.fs * 1.3 }
         Value { id: valueText; anchors.right: extraText.left; anchors.rightMargin: r.extra === "" ? 0 : 8; anchors.verticalCenter: parent.verticalCenter; text: r.value }
-        Value { id: extraText; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: r.extra; color: Theme.dim }
+        Value { id: extraText; anchors.right: parent.right; anchors.rightMargin: root.lead; anchors.verticalCenter: parent.verticalCenter; text: r.extra; color: Theme.dim }
     }
 
-    DrawerHeader { id: header; ctl: root.ctl; title: "System" }
+    DrawerHeader { id: header; ctl: root.ctl; title: "System"; icon: "monitoring" }
 
     // a drawer set shorter than its rows scrolls
     Keys.onPressed: event => {
@@ -208,14 +204,18 @@ FocusScope {
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, to));
         event.accepted = true;
     }
-    Flickable {
-        id: flick
-        objectName: "rows"
+    Card {
+        id: card
+        cfg: root.cfg
         anchors.top: header.bottom
         anchors.topMargin: 8
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+    Flickable {
+        id: flick
+        objectName: "rows"
+        anchors.fill: parent
         contentHeight: listCol.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -243,7 +243,7 @@ FocusScope {
                 visible: root.cfg.showMem
                 label: "RAM"
                 value: root.s && root.s.mem ? root.bytes(root.s.mem.total - root.s.mem.avail) + " / " + root.bytes(root.s.mem.total) : "–"
-                Bar { anchors.verticalCenter: parent.verticalCenter; part: root.s && root.s.mem ? 1 - root.s.mem.avail / root.s.mem.total : 0 }
+                Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: root.s && root.s.mem ? 1 - root.s.mem.avail / root.s.mem.total : 0 }
             }
             Repeater {
                 model: root.disks
@@ -252,7 +252,7 @@ FocusScope {
                     required property var modelData
                     label: !dr.modelData ? "Disk" : dr.modelData.mount === "/" ? "Disk /" : dr.modelData.mount
                     value: !dr.modelData ? "–" : root.bytes(dr.modelData.used) + " / " + root.bytes(dr.modelData.size)
-                    Bar { anchors.verticalCenter: parent.verticalCenter; part: dr.modelData ? dr.modelData.used / dr.modelData.size : 0 }
+                    Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: dr.modelData ? dr.modelData.used / dr.modelData.size : 0 }
                 }
             }
             ReadingRow {
@@ -269,13 +269,13 @@ FocusScope {
                 label: "Battery"
                 value: !bat.b ? "" : root.pct(bat.b.charge) + (bat.b.watts > 0 ? " · " + bat.b.watts + " W" : "")
                 extra: !bat.b ? "" : bat.b.minutesLeft !== null ? root.mins(bat.b.minutesLeft) + (bat.b.status === "Charging" ? " to full" : " left") : bat.b.status.toLowerCase()
-                Bar { anchors.verticalCenter: parent.verticalCenter; part: bat.b && bat.b.charge !== null ? bat.b.charge / 100 : 0 }
+                Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: bat.b && bat.b.charge !== null ? bat.b.charge / 100 : 0 }
             }
             Item {
                 visible: root.cfg.showTop
                 width: flick.width
                 height: root.rowH
-                SectionLabel { cfg: root.cfg; fs: root.fs - 3; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; text: "Top processes" }
+                SectionLabel { cfg: root.cfg; fs: root.fs - 3; x: root.lead; width: parent.width - 2 * x; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.follows ? 6 : 2; text: "Top processes" }
             }
             Repeater {
                 model: root.cfg.showTop ? 3 : 0
@@ -285,11 +285,13 @@ FocusScope {
                     readonly property var p: root.rates.top.length > pr.index ? root.rates.top[pr.index] : null
                     width: listCol.width
                     height: root.rowH
-                    Label { anchors.left: parent.left; anchors.right: cpuText.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: pr.p ? pr.p.name : (pr.index === 0 ? "–" : ""); color: Theme.bright }
+                    RowPlate { cfg: root.cfg; listed: true; last: pr.index === 2 }
+                    Label { anchors.left: parent.left; anchors.leftMargin: root.lead; anchors.right: cpuText.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: pr.p ? pr.p.name : (pr.index === 0 ? "–" : ""); color: Theme.bright }
                     Value { id: cpuText; anchors.right: memText.left; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.p ? root.share(pr.p.cpu) : "" }
-                    Value { id: memText; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: root.fs * 5; text: pr.p ? root.bytes(pr.p.rss) : ""; color: Theme.dim }
+                    Value { id: memText; anchors.right: parent.right; anchors.rightMargin: root.lead; anchors.verticalCenter: parent.verticalCenter; width: root.fs * 5; text: pr.p ? root.bytes(pr.p.rss) : ""; color: Theme.dim }
                 }
             }
         }
+    }
     }
 }

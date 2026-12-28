@@ -13,6 +13,15 @@ Text {
     font.family: Theme.icons
     font.pixelSize: button.fs + 5
     color: button.hovered || button.on ? Theme.accent : Theme.dim
+    // Ryoku's own buttons show the plate they are on
+    Loader {
+        z: -1
+        anchors.centerIn: parent
+        width: button.fs * 2
+        height: width
+        active: Theme.follows && (button.on || button.hovered)
+        sourceComponent: Component { Plate { style: "ryoku"; part: "tool"; chosen: button.on; hovered: button.hovered } }
+    }
     MouseArea {
         id: area
         anchors.fill: parent

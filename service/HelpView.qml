@@ -40,68 +40,74 @@ FocusScope {
 
     PageHeader { id: head; ctl: root.ctl; title: "Keys" }
 
-    Flickable {
-        id: flick
+    Card {
+        cfg: root.cfg
+        sheet: true
+        pad: 4
         anchors.top: head.bottom
         anchors.topMargin: 8
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        contentHeight: body.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-
-        Column {
-            id: body
-            width: flick.width - 6
-            spacing: 2
-            Repeater {
-                model: root.sections
-                delegate: Column {
-                    id: sec
-                    required property var modelData
-                    width: body.width
-                    spacing: 2
-                    SectionLabel {
-                        cfg: root.cfg
-                        topPadding: 10
-                        bottomPadding: 2
-                        text: sec.modelData[0]
-                    }
-                    Repeater {
-                        model: sec.modelData[1]
-                        delegate: Item {
-                            id: row
-                            required property var modelData
-                            width: sec.width
-                            height: Math.max(keyText.implicitHeight, what.implicitHeight) + 6
-                            PlainLabel {
-                                id: keyText
-                                cfg: root.cfg
-                                width: parent.width * 0.42
-                                text: row.modelData[0]
-                                wrapMode: Text.Wrap
-                                color: Theme.bright
-                                fs: root.fs - 1
-                                strong: true
-                            }
-                            PlainLabel {
-                                id: what
-                                cfg: root.cfg
-                                anchors.left: keyText.right
-                                anchors.leftMargin: 8
-                                anchors.right: parent.right
-                                text: row.modelData[1]
-                                wrapMode: Text.Wrap
-                                color: Theme.dim
-                                fs: root.fs - 1
+        Flickable {
+            id: flick
+            anchors.fill: parent
+            contentHeight: body.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+    
+            Column {
+                id: body
+                width: flick.width - 6
+                spacing: 2
+                Repeater {
+                    model: root.sections
+                    delegate: Column {
+                        id: sec
+                        required property var modelData
+                        width: body.width
+                        spacing: 2
+                        SectionLabel {
+                            cfg: root.cfg
+                            topPadding: 10
+                            bottomPadding: 2
+                            text: sec.modelData[0]
+                        }
+                        Repeater {
+                            model: sec.modelData[1]
+                            delegate: Item {
+                                id: row
+                                required property var modelData
+                                width: sec.width
+                                height: Math.max(keyText.implicitHeight, what.implicitHeight) + 6
+                                PlainLabel {
+                                    id: keyText
+                                    cfg: root.cfg
+                                    width: parent.width * 0.42
+                                    text: row.modelData[0]
+                                    wrapMode: Text.Wrap
+                                    color: Theme.bright
+                                    fs: root.fs - 1
+                                    strong: true
+                                }
+                                PlainLabel {
+                                    id: what
+                                    cfg: root.cfg
+                                    anchors.left: keyText.right
+                                    anchors.leftMargin: 8
+                                    anchors.right: parent.right
+                                    text: row.modelData[1]
+                                    wrapMode: Text.Wrap
+                                    color: Theme.dim
+                                    fs: root.fs - 1
+                                }
                             }
                         }
                     }
                 }
+                Item { width: 1; height: 8 }
             }
-            Item { width: 1; height: 8 }
         }
     }
 }

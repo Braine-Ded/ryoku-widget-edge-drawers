@@ -94,6 +94,7 @@ FocusScope {
         required property var row
         cfg: root.cfg
         text: row.heading
+        leftPadding: Theme.follows ? 6 : 0      // in line with its rows, on their card
         topPadding: 10
     }
     component RowLabel: PlainLabel { cfg: root.cfg }
@@ -326,59 +327,65 @@ FocusScope {
         }
     }
 
-    Flickable {
-        id: flick
+    Card {
+        cfg: root.cfg
+        sheet: true
+        pad: 4
         anchors.top: head.bottom
         anchors.topMargin: 8
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        contentHeight: body.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-
-        Column {
-            id: body
-            width: flick.width - 6
-
-            Repeater {
-                id: list
-                model: root.rows.length
-                delegate: Column {
-                    id: slot
-                    required property int index
-                    readonly property var row: root.rows[slot.index]
-                    readonly property Item item: loader.item
-                    objectName: "set-" + (slot.row.key || slot.row.label || slot.row.heading)
-                    visible: !slot.row.hidden
-                    width: body.width
-                    Loader {
-                        id: loader
-                        width: parent.width
-                        sourceComponent: slot.row.heading ? heading
-                            : ({ action: action, step: step, choice: choice, toggle: toggle, text: text })[slot.row.type]
-                    }
-                    Component { id: heading; Heading { row: slot.row } }
-                    Component { id: action; Action { row: slot.row } }
-                    Component { id: step; Stepper { row: slot.row } }
-                    Component { id: choice; Choice { row: slot.row } }
-                    Component { id: toggle; Toggle { row: slot.row } }
-                    Component { id: text; Entry { row: slot.row } }
-                    RowLabel {
-                        leftPadding: 6
-                        bottomPadding: 4
-                        width: parent.width
-                        visible: !!slot.row.note
-                        text: slot.row.note || ""
-                        wrapMode: Text.Wrap
-                        color: Theme.faint
-                        fs: root.fs - 2
+        Flickable {
+            id: flick
+            anchors.fill: parent
+            contentHeight: body.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+    
+            Column {
+                id: body
+                width: flick.width - 6
+    
+                Repeater {
+                    id: list
+                    model: root.rows.length
+                    delegate: Column {
+                        id: slot
+                        required property int index
+                        readonly property var row: root.rows[slot.index]
+                        readonly property Item item: loader.item
+                        objectName: "set-" + (slot.row.key || slot.row.label || slot.row.heading)
+                        visible: !slot.row.hidden
+                        width: body.width
+                        Loader {
+                            id: loader
+                            width: parent.width
+                            sourceComponent: slot.row.heading ? heading
+                                : ({ action: action, step: step, choice: choice, toggle: toggle, text: text })[slot.row.type]
+                        }
+                        Component { id: heading; Heading { row: slot.row } }
+                        Component { id: action; Action { row: slot.row } }
+                        Component { id: step; Stepper { row: slot.row } }
+                        Component { id: choice; Choice { row: slot.row } }
+                        Component { id: toggle; Toggle { row: slot.row } }
+                        Component { id: text; Entry { row: slot.row } }
+                        RowLabel {
+                            leftPadding: 6
+                            bottomPadding: 4
+                            width: parent.width
+                            visible: !!slot.row.note
+                            text: slot.row.note || ""
+                            wrapMode: Text.Wrap
+                            color: Theme.faint
+                            fs: root.fs - 2
+                        }
                     }
                 }
+    
+                Item { width: 1; height: 8 }
             }
-
-            Item { width: 1; height: 8 }
         }
     }
 }

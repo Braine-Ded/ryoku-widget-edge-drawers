@@ -124,10 +124,12 @@ Item {
             id: header
             ctl: root.ctl
             title: "Todo"
+            icon: "checklist"
             PlainLabel {
                 cfg: root.cfg
                 anchors.verticalCenter: parent.verticalCenter
                 text: (root.todos ? root.todos.openCount : 0) + " open"
+                figure: true
                 color: Theme.dim
                 fs: root.fs - 1
             }
@@ -161,134 +163,140 @@ Item {
             onKey: event => root.handleKey(event)
         }
 
-        ListView {
-            id: listView
+        Card {
+            cfg: root.cfg
             width: parent.width
             height: root.cfg.height > 0 ? Math.max(root.rowH, root.height - root.around - root.noticeH)
                 : Math.max(1, Math.min(root.ordered.length, root.cfg.maxRows)) * root.rowH
-            clip: true
-            model: root.ordered
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-
-            PlainLabel {
-                cfg: root.cfg
-                anchors.centerIn: parent
-                visible: root.ordered.length === 0
-                text: (root.todos ? root.todos.shown : []).length === 0 ? "Nothing to do" : "All done"
-                color: Theme.faint
-            }
-
-            delegate: Item {
-                id: row
-                required property var modelData
-                readonly property bool selected: row.modelData.id === root.selectedId
-                property bool editing: false
-                function startEdit() {
-                    row.editing = true;
-                    edit.start(row.modelData.text);
-                }
-                onEditingChanged: root.editingCount += editing ? 1 : -1
-                Component.onDestruction: if (editing) root.editingCount -= 1
-                width: listView.width
-                height: root.rowH
-
-                objectName: "task-" + row.modelData.id
-                HoverHandler { id: hover }
-                MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: mouse => root.askCategory(row.modelData, row, mouse.x, mouse.y) }
-
-                RowPlate { cfg: root.cfg; hovered: hover.hovered; selected: row.selected }
-
-                Text {
-                    id: check
-                    anchors.left: parent.left
-                    anchors.leftMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: row.modelData.done ? "check_circle" : "radio_button_unchecked"
-                    color: row.modelData.done ? Theme.accent : Theme.dim
-                    font.family: Theme.icons
-                    font.pixelSize: root.fs + 5
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.todos.toggle(row.modelData.id)
-                    }
-                }
-
+            ListView {
+                id: listView
+                anchors.fill: parent
+                clip: true
+                model: root.ordered
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+    
                 PlainLabel {
-                    id: when
                     cfg: root.cfg
-                    anchors.right: del.left
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !row.editing && text.length > 0
-                    // under all, also where it belongs
-                    text: [root.todos.category === "" ? row.modelData.category : "", root.cfg.showDates ? (void root.tick, root.fmtDate(row.modelData.created)) : ""].filter(s => s).join("  ")
+                    anchors.centerIn: parent
+                    visible: root.ordered.length === 0
+                    text: (root.todos ? root.todos.shown : []).length === 0 ? "Nothing to do" : "All done"
                     color: Theme.faint
-                    fs: root.fs - 2
                 }
-
-                PlainLabel {
-                    id: label
-                    cfg: root.cfg
-                    visible: !row.editing
-                    anchors.left: check.right
-                    anchors.leftMargin: 8
-                    anchors.right: when.visible ? when.left : del.left
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: row.modelData.text
-                    color: row.modelData.done ? Theme.faint : Theme.bright
-                    font.strikeout: row.modelData.done
-                    MouseArea {
-                        anchors.fill: parent
-                        onDoubleClicked: row.startEdit()
+    
+                delegate: Item {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    readonly property bool selected: row.modelData.id === root.selectedId
+                    property bool editing: false
+                    function startEdit() {
+                        row.editing = true;
+                        edit.start(row.modelData.text);
                     }
-                }
-
-                NameEdit {
-                    id: edit
-                    cfg: root.cfg
-                    visible: row.editing
-                    anchors.left: check.right
-                    anchors.leftMargin: 4
-                    anchors.right: del.left
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    onDone: next => {
-                        // renaming rebuilds the rows, this one included: do it last
-                        const id = row.modelData.id, clearing = next.trim().length === 0;
-                        row.editing = false;
-                        root.focusInput();
-                        const ok = root.todos.rename(id, next);
-                        if (clearing) root.removed(ok);
+                    onEditingChanged: root.editingCount += editing ? 1 : -1
+                    Component.onDestruction: if (editing) root.editingCount -= 1
+                    width: listView.width
+                    height: root.rowH
+    
+                    objectName: "task-" + row.modelData.id
+                    HoverHandler { id: hover }
+                    MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: mouse => root.askCategory(row.modelData, row, mouse.x, mouse.y) }
+    
+                    RowPlate { cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
+    
+                    Text {
+                        id: check
+                        anchors.left: parent.left
+                        anchors.leftMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Theme.trim.ticks[row.modelData.done ? 1 : 0]
+                        color: row.modelData.done ? Theme.accent : Theme.dim
+                        font.family: Theme.icons
+                        font.pixelSize: root.fs + 5
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.todos.toggle(row.modelData.id)
+                        }
                     }
-                    onCancelled: {
-                        if (!row.editing) return;
-                        row.editing = false;
-                        root.focusInput();
+    
+                    PlainLabel {
+                        id: when
+                        cfg: root.cfg
+                        anchors.right: del.left
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !row.editing && text.length > 0
+                        // under all, also where it belongs
+                        text: [root.todos.category === "" ? row.modelData.category : "", root.cfg.showDates ? (void root.tick, root.fmtDate(row.modelData.created)) : ""].filter(s => s).join("  ")
+                        color: Theme.faint
+                        figure: true
+                        fs: root.fs - 2
                     }
-                }
-
-                Text {
-                    id: del
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    opacity: hover.hovered ? 1 : 0
-                    text: "close"
-                    color: delMa.containsMouse ? Theme.accent : Theme.dim
-                    font.family: Theme.icons
-                    font.pixelSize: root.fs + 3
-                    MouseArea {
-                        id: delMa
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        enabled: hover.hovered
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.removed(root.todos.remove(row.modelData.id))
+    
+                    PlainLabel {
+                        id: label
+                        cfg: root.cfg
+                        visible: !row.editing
+                        anchors.left: check.right
+                        anchors.leftMargin: 8
+                        anchors.right: when.visible ? when.left : del.left
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.text
+                        color: row.modelData.done ? Theme.faint : Theme.bright
+                        font.strikeout: row.modelData.done
+                        MouseArea {
+                            anchors.fill: parent
+                            onDoubleClicked: row.startEdit()
+                        }
+                    }
+    
+                    NameEdit {
+                        id: edit
+                        cfg: root.cfg
+                        visible: row.editing
+                        anchors.left: check.right
+                        anchors.leftMargin: 4
+                        anchors.right: del.left
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        onDone: next => {
+                            // renaming rebuilds the rows, this one included: do it last
+                            const id = row.modelData.id, clearing = next.trim().length === 0;
+                            row.editing = false;
+                            root.focusInput();
+                            const ok = root.todos.rename(id, next);
+                            if (clearing) root.removed(ok);
+                        }
+                        onCancelled: {
+                            if (!row.editing) return;
+                            row.editing = false;
+                            root.focusInput();
+                        }
+                    }
+    
+                    Text {
+                        id: del
+                        anchors.right: parent.right
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        opacity: hover.hovered ? 1 : 0
+                        text: "close"
+                        color: delMa.containsMouse ? Theme.accent : Theme.dim
+                        font.family: Theme.icons
+                        font.pixelSize: root.fs + 3
+                        MouseArea {
+                            id: delMa
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            enabled: hover.hovered
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.removed(root.todos.remove(row.modelData.id))
+                        }
                     }
                 }
             }

@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Quickshell.Io
 import Quickshell.Services.SystemTray
+import Lithic
 import "../service"
 import "../service/leader.js" as Leader
 
@@ -12,6 +13,7 @@ Item {
     Component { id: service; Main {} }
     Component { id: api; QtObject { property var pluginSettings: ({}) } }
     Component { id: trayItem; FakeTrayItem {} }
+    Component { id: plate; Plate {} }
     Component { id: strips; Strip { showLabel: true; thickness: 12; hovered: false; restOpacity: 1; width: 200; height: 200 } }
     Loader { id: slot; focus: true; width: 332; height: item ? item.implicitHeight : 0; onLoaded: item.live = true }
 
@@ -36,6 +38,8 @@ Item {
             slot.item.focusInput();
             return d;
         }
+        // the settings page a row is on
+        function pageOf(item) { while (item && !item.controls) item = item.parent; return item; }
         function part(name) { const p = findChild(slot.item, name); verify(p, name); return p; }
 
         function test_the_test_knows_every_drawer() { compare(svc.drawers.map(d => d.drawerId), each_data().map(r => r.tag)); }
@@ -72,7 +76,7 @@ Item {
         function test_every_setting_can_be_changed_data() { return each_data(); }
         function test_every_setting_can_be_changed(row) {
             const d = show(row.tag); d.page = "settings"; wait(20);
-            const page = part("set-gap").parent.parent.parent.parent;
+            const page = pageOf(part("set-gap"));
             const keys = page.rows.filter(r => r.key).map(r => r.key).sort();
             compare(keys, Object.keys(svc.defaults.drawers[row.tag]).sort());
             for (const key in svc.defaults.shared) verify(keys.indexOf(key) < 0, key + " is the Hub's");
@@ -129,7 +133,7 @@ Item {
         function test_the_strip_says_what_you_type(row) {
             const d = show(row.tag), usual = d.label; compare(usual, row.tag.toUpperCase());
             d.page = "settings"; wait(20);
-            const field = part("set-stripText"); field.parent.parent.parent.parent.current = field.item; keyClick(Qt.Key_Return); wait(0);
+            const field = part("set-stripText"); pageOf(field).current = field.item; keyClick(Qt.Key_Return); wait(0);
             for (const c of "Work and other things") keyClick(c);
             keyClick(Qt.Key_Return); compare(d.cfg.stripText, "Work and other t"); compare(d.label, "Work and other t");
             d.set("stripText", ""); compare(d.label, usual);
@@ -151,7 +155,7 @@ Item {
         }
         function test_a_text_setting() {
             const d = show("notes"); d.page = "settings"; wait(20);
-            const field = part("set-folder"), page = field.parent.parent.parent.parent;
+            const field = part("set-folder"), page = pageOf(field);
             page.current = field.item; keyClick(Qt.Key_Return); wait(0);
             for (const c of "notes") keyClick(c);
             keyClick(Qt.Key_Return); compare(d.cfg.folder, "");             // refused, and told why
@@ -161,7 +165,7 @@ Item {
         }
         function test_choosing_the_task_folder() {
             const d = show("todo"); d.page = "settings"; wait(20);
-            const field = part("set-folder"), page = field.parent.parent.parent.parent;
+            const field = part("set-folder"), page = pageOf(field);
             page.current = field.item; keyClick(Qt.Key_Return); wait(0);
             Fake.output.find = "0 t\n";
             for (const c of "/t") keyClick(c);
@@ -176,7 +180,7 @@ Item {
         }
         function test_a_task_folder_that_fails_says_why() {
             const d = show("todo"); d.page = "settings"; wait(20);
-            const field = part("set-folder"), page = field.parent.parent.parent.parent;
+            const field = part("set-folder"), page = pageOf(field);
             page.current = field.item; keyClick(Qt.Key_Return); wait(0);
             Fake.codes = { mkdir: 1 };
             for (const c of "/t") keyClick(c);
@@ -212,6 +216,33 @@ Item {
             // and back, with nothing of it left
             svc.pluginApi.pluginSettings = { stripStyle: "tab", layout: layout }; wait(20);
             compare(shapes(slot.item), 0); verify(!findChild(slot.item, "ryoku-switch"));
+        }
+        // the desktop's own design may change while the drawers are up
+        function designs() { return ["lithic", "material", "adwaita", "fluent"]; }
+        function test_every_design_of_ryoku_moves_nothing_data() {
+            const out = [];
+            for (const row of each_data()) for (const design of designs()) out.push({ tag: row.tag + " " + design, id: row.tag, design: design });
+            return out;
+        }
+        function test_every_design_of_ryoku_moves_nothing(row) {
+            const d = show(row.id), rest = slot.item.restHeight, layout = svc.pluginApi.pluginSettings.layout;
+            svc.pluginApi.pluginSettings = { stripStyle: "ryoku", layout: layout };
+            Lithic.design = row.design; wait(20);
+            fuzzyCompare(slot.item.restHeight, rest, 3);
+            // ticks belong to the engraved design alone
+            compare(findChild(slot.item, "ruler") !== null, row.design === "lithic");
+            for (const page of ["settings", "help"]) { d.page = page; wait(20); }
+            Lithic.design = "lithic";
+        }
+        // as dark as Ryoku's quick settings, not as light as its dialogs
+        function test_the_panel_has_the_shade_of_the_quick_settings_data() {
+            return [{ tag: "lithic", shade: "#231b14" }, { tag: "material", shade: "#1a120b" }, { tag: "adwaita", shade: "#231b14" }, { tag: "fluent", shade: "#231b14" }];
+        }
+        function test_the_panel_has_the_shade_of_the_quick_settings(row) {
+            show("todo"); svc.pluginApi.pluginSettings = { stripStyle: "ryoku" }; Lithic.design = row.tag;
+            const panel = createTemporaryObject(plate, stage, { style: "ryoku", part: "panel" }); wait(20);
+            compare(String(findChild(panel, "ryoku-shape").fill), row.shade);
+            Lithic.design = "lithic";
         }
         function test_ryokus_switch_shows_and_flips_the_setting() {
             const layout = svc.pluginApi.pluginSettings.layout, d = show("system");

@@ -14,4 +14,21 @@ CutRect {
     cutBottomLeft: shape.edge === "right" || shape.edge === "top" ? shape.cut : 0
     cutBottomRight: shape.edge === "left" || shape.edge === "top" ? shape.cut : 0
     fill: Lithic.stateFill(Lithic.sel, Lithic.onSel, shape.strip.hovered, false, false)
+
+    // the scale of Lithic's rulers, along the screen edge
+    Repeater {
+        readonly property real length: shape.strip.vertical ? shape.height : shape.width
+        model: Theme.ryoku.ruled ? Math.max(0, Math.floor((length - 9) / 8)) : 0
+        Rectangle {
+            required property int index
+            readonly property real along: 8 + index * 8
+            readonly property real tall: index % 5 ? 2 : 4
+            x: shape.edge === "right" ? shape.width - tall : shape.edge === "left" ? 0 : along
+            y: shape.edge === "bottom" ? shape.height - tall : shape.edge === "top" ? 0 : along
+            width: shape.strip.vertical ? tall : 1
+            height: shape.strip.vertical ? 1 : tall
+            color: Lithic.onSel
+            opacity: 0.6
+        }
+    }
 }

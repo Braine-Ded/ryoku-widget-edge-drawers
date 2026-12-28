@@ -93,7 +93,7 @@ Item {
         width: parent.width
         spacing: 8
 
-        DrawerHeader { id: header; ctl: root.ctl; title: "Calendar" }
+        DrawerHeader { id: header; ctl: root.ctl; title: "Calendar"; icon: "calendar_month" }
         Notice { id: notice; cfg: root.cfg; text: root.events.notice; onDismissed: root.events.dismissNotice() }
 
         Item {
@@ -118,160 +118,173 @@ Item {
             }
         }
 
-        Column {
+        Card {
             id: month
+            cfg: root.cfg
+            sheet: true
             width: parent.width
-            Row {
-                Repeater {
-                    model: 7
-                    PlainLabel {
-                        required property int index
-                        width: column.width / 7
-                        height: root.fs * 1.7
-                        horizontalAlignment: Text.AlignHCenter
-                        cfg: root.cfg
-                        fs: root.fs - 2
-                        text: Qt.locale().dayName((root.firstDay + index) % 7, Locale.ShortFormat).slice(0, 2)
-                        color: Theme.faint
-                    }
-                }
-            }
-            Grid {
-                columns: 7
-                WheelHandler {
-                    // one month a notch, however finely a touchpad scrolls
-                    property real turned: 0
-                    onWheel: event => {
-                        turned += event.angleDelta.y;
-                        if (Math.abs(turned) < 120) return;
-                        root.choose(Cal.addMonths(root.day, turned < 0 ? 1 : -1));
-                        turned = 0;
-                    }
-                }
-                Repeater {
-                    model: 42
-                    Item {
-                        id: cell
-                        required property int index
-                        readonly property var d: root.days[cell.index]
-                        readonly property bool isToday: cell.d.key === root.today
-                        readonly property bool chosen: cell.d.key === root.day
-                        objectName: "day-" + cell.d.key
-                        width: column.width / 7
-                        height: root.cellH
-                        Plate {
-                            anchors.centerIn: parent
-                            width: Math.min(cell.width - 4, root.cellH + 6)
-                            height: root.cellH - 2
-                            style: root.cfg.stripStyle
-                            part: "day"
-                            filled: cell.isToday
-                            chosen: cell.chosen
-                            hovered: area.containsMouse
-                        }
+            height: root.fs * 1.7 + 6 * root.cellH
+            Column {
+                width: parent.width
+                Row {
+                    Repeater {
+                        model: 7
                         PlainLabel {
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: -1
+                            required property int index
+                            width: (month.width - 2 * month.inset) / 7
+                            height: root.fs * 1.7
+                            horizontalAlignment: Text.AlignHCenter
                             cfg: root.cfg
-                            text: cell.d.day
-                            color: cell.isToday ? root.inkOnToday : cell.d.inMonth ? Theme.bright : Theme.faint
-                            strong: cell.isToday
+                            fs: root.fs - 2
+                            figure: true
+                            text: Qt.locale().dayName((root.firstDay + index) % 7, Locale.ShortFormat).slice(0, 2)
+                            color: Theme.faint
                         }
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 4
-                            width: 4
-                            height: 4
-                            radius: Math.min(2, root.look.inner)
-                            visible: (void root.events.events, root.events.hasEvents(cell.d.key))
-                            color: cell.isToday ? root.inkOnToday : Theme.accent
+                    }
+                }
+                Grid {
+                    columns: 7
+                    WheelHandler {
+                        // one month a notch, however finely a touchpad scrolls
+                        property real turned: 0
+                        onWheel: event => {
+                            turned += event.angleDelta.y;
+                            if (Math.abs(turned) < 120) return;
+                            root.choose(Cal.addMonths(root.day, turned < 0 ? 1 : -1));
+                            turned = 0;
                         }
-                        MouseArea {
-                            id: area
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { root.choose(cell.d.key); root.focusInput(); }
+                    }
+                    Repeater {
+                        model: 42
+                        Item {
+                            id: cell
+                            required property int index
+                            readonly property var d: root.days[cell.index]
+                            readonly property bool isToday: cell.d.key === root.today
+                            readonly property bool chosen: cell.d.key === root.day
+                            objectName: "day-" + cell.d.key
+                            width: (month.width - 2 * month.inset) / 7
+                            height: root.cellH
+                            Plate {
+                                anchors.centerIn: parent
+                                width: Math.min(cell.width - 4, root.cellH + 6)
+                                height: root.cellH - 2
+                                style: root.cfg.stripStyle
+                                part: "day"
+                                filled: cell.isToday
+                                chosen: cell.chosen
+                                hovered: area.containsMouse
+                            }
+                            PlainLabel {
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: -1
+                                cfg: root.cfg
+                                text: cell.d.day
+                                color: cell.isToday ? root.inkOnToday : cell.d.inMonth ? Theme.bright : Theme.faint
+                                strong: cell.isToday
+                            }
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 4
+                                width: 4
+                                height: 4
+                                radius: Math.min(2, root.look.inner)
+                                visible: (void root.events.events, root.events.hasEvents(cell.d.key))
+                                color: cell.isToday ? root.inkOnToday : Theme.accent
+                            }
+                            MouseArea {
+                                id: area
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.choose(cell.d.key); root.focusInput(); }
+                            }
                         }
                     }
                 }
             }
         }
 
-        Rectangle { id: rule; width: parent.width; height: 1; color: Theme.hair }
-        PlainLabel {
+        Rectangle { id: rule; width: parent.width; height: 1; color: Theme.trim.sheets ? "transparent" : Theme.hair }
+        SectionLabel {
             id: dayName
+            quiet: true
             width: parent.width
             cfg: root.cfg
-            fs: root.fs - 1
             text: (root.day === root.today ? "Today, " : "") + Qt.formatDate(root.date, "dddd d MMMM")
-            color: Theme.dim
         }
 
-        ListView {
-            id: listView
+        Card {
+            cfg: root.cfg
             width: parent.width
             height: root.cfg.height > 0 ? Math.max(root.rowH, root.height - root.around - (notice.visible ? notice.height + column.spacing : 0))
                 : root.cfg.maxRows * root.rowH
-            clip: true
-            model: root.agenda
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-            PlainLabel {
-                anchors.centerIn: parent
-                visible: root.agenda.length === 0
-                cfg: root.cfg
-                text: "Nothing planned"
-                color: Theme.faint
-            }
-            delegate: Item {
-                id: row
-                required property var modelData
-                width: listView.width
-                height: root.rowH
-                HoverHandler { id: hover }
-                RowPlate { cfg: root.cfg; hovered: hover.hovered; selected: row.modelData.id === root.selectedId }
+            ListView {
+                id: listView
+                anchors.fill: parent
+                clip: true
+                model: root.agenda
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
                 PlainLabel {
-                    id: when
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: root.fs * (root.look.mono ? 4.4 : 3.6)
+                    anchors.centerIn: parent
+                    visible: root.agenda.length === 0
                     cfg: root.cfg
-                    fs: root.fs - 1
-                    text: row.modelData.time || "all day"
-                    color: Theme.accent
-                }
-                PlainLabel {
-                    objectName: "event"
-                    anchors.left: when.right
-                    anchors.leftMargin: 6
-                    anchors.right: until.left
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    cfg: root.cfg
-                    text: row.modelData.text
-                }
-                PlainLabel {
-                    id: until
-                    anchors.right: del.left
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    cfg: root.cfg
-                    fs: root.fs - 2
-                    text: row.modelData.endTime ? "until " + row.modelData.endTime : ""
+                    text: "Nothing planned"
                     color: Theme.faint
                 }
-                IconButton {
-                    id: del
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    opacity: hover.hovered ? 1 : 0
-                    fs: root.fs - 2
-                    text: "close"
-                    onClicked: root.remove(row.modelData.id)
+                delegate: Item {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    width: listView.width
+                    height: root.rowH
+                    HoverHandler { id: hover }
+                    RowPlate { cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.modelData.id === root.selectedId }
+                    PlainLabel {
+                        id: when
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: root.fs * (root.look.mono || Theme.trim.ruled ? 4.4 : 3.6)
+                        cfg: root.cfg
+                        fs: root.fs - 1
+                        text: row.modelData.time || "all day"
+                        figure: true
+                        color: Theme.accent
+                    }
+                    PlainLabel {
+                        objectName: "event"
+                        anchors.left: when.right
+                        anchors.leftMargin: 6
+                        anchors.right: until.left
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        cfg: root.cfg
+                        text: row.modelData.text
+                    }
+                    PlainLabel {
+                        id: until
+                        anchors.right: del.left
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        cfg: root.cfg
+                        fs: root.fs - 2
+                        text: row.modelData.endTime ? "until " + row.modelData.endTime : ""
+                        figure: true
+                        color: Theme.faint
+                    }
+                    IconButton {
+                        id: del
+                        anchors.right: parent.right
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        opacity: hover.hovered ? 1 : 0
+                        fs: root.fs - 2
+                        text: "close"
+                        onClicked: root.remove(row.modelData.id)
+                    }
                 }
             }
         }
