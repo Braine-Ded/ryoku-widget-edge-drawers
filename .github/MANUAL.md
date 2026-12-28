@@ -129,7 +129,7 @@ Notes in tabs, each a `.md` or `.txt` file of its own.
 - New notes go to the plugin's own folder, or to the one you choose in the gear.
   Ctrl+Shift+S keeps one somewhere else, and Ctrl+O opens any `.md` or `.txt` file.
 - Ctrl+L lists every note. Deleting moves a note to the trash, and Ctrl+Z
-  brings it back.
+  brings it back. A file that is not text stays in the trash: take it back from there.
 - A file another program changed is never written over: yours is saved beside
   it as "(mine)".
 - Ctrl+R shows the note as Markdown.
@@ -262,9 +262,9 @@ The plugin's framePopout placement is the centred quick view.
 
 - While the system drawer is open, runs its own `bin/edge-drawers-sysinfo`
   once a second. That script reads `/proc` and `/sys` (CPU, memory, network,
-  processes, battery, sensors) with `cat`, `grep`, `head`, `tail` and `getconf`, runs
-  `df` for disk use, and runs `nvidia-smi` (optional; only on NVIDIA machines)
-  only when the GPU is already awake. It also runs once when the shell loads,
+  processes, battery, sensors) itself and with `cat` and `getconf`, runs
+  `df` for the use of local disks, and runs `nvidia-smi` (optional; only on NVIDIA machines)
+  only when the GPU is already awake. `timeout` ends those two if they hang. It also runs once when the shell loads,
   to learn which hardware there is, so the drawer's size on the edge is known
   before it first opens.
 - Runs `mkdir -p` once for its state folder, `cp` to back up a damaged file of
@@ -286,7 +286,7 @@ The plugin's framePopout placement is the centred quick view.
   folder chosen in the gear and its categories' folders, with Ctrl+Shift+S, or by
   saving or renaming a file you opened.
 - While the notes drawer is on an edge, runs `mkdir -p` for its folders, `find` to
-  list notes and folders, `rm` on its own drafts, `mv -n` to rename or
+  list notes and folders, `rm` on its own drafts and on the copy it makes for the trash if that fails, `mv -n` to rename or
   move a note or a category, `rmdir` on an empty category, and `gio trash` when you delete or
   move a note.
 - While the tray drawer is on an edge, talks to the tray apps over the session bus and
@@ -312,5 +312,10 @@ shared and need nothing more.
 `tests/run tst_drawer.qml`. Quickshell's types are stand-ins (`tests/stubs`), and so is
 Ryoku's `Lithic` library.
 `tests/run-disk` checks the notes on a real disk: a full one, being killed while
-typing, the trash, moving notes between categories, and moving the tasks to another folder. `tests/run-vim` compares the vim keys with vim itself. They are
+typing, the trash, moving notes between categories, and moving the tasks to another folder. `tests/run-vim` compares the vim keys with vim itself.
+`tests/run-sysinfo` runs the system drawer's script on a made-up machine, with programs that hang. They are
 left out of `git archive`, so an install from an export skips them.
+
+To have the tests and `ryoku plugin validate` run on what is staged before each commit, run
+`git config core.hooksPath .githooks` once in a clone. It takes about 15 seconds;
+`git commit --no-verify` skips it.
