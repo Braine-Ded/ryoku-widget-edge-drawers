@@ -161,19 +161,6 @@ function move(layout, id, delta, fit) {
     return out;
 }
 
-// separator `k` of `edge` grows by `delta`; the stretching one gives or takes
-function resize(layout, edge, k, delta, fit) {
-    const e = layout[edge];
-    if (k < 0 || k >= e.separators.length || stretching(e).indexOf(k) >= 0) return layout;
-    // the one between a held drawer and its end: the drawer moves off it
-    const n = e.items.length;
-    if (k === 0 && _leavesEnd(e, 0, delta)) return move(layout, e.items[0], delta, fit);
-    if (k === n && _leavesEnd(e, n - 1, -delta)) return move(layout, e.items[n - 1], -delta, fit);
-    const out = _copy(layout);
-    out[edge].separators[k] = Math.max(0, e.separators[k] + Math.min(delta, _room(layout, edge, fit)));
-    return out;
-}
-
 // One end of drawer `id`'s strip (side -1: toward the start of the edge, 1: the end)
 // pulled out by `by` px: { layout, length }. It takes the space from the separator
 // there, so nothing else moves, and stops at the neighbour or at `least`. On a

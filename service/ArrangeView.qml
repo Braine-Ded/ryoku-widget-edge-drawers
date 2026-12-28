@@ -7,7 +7,7 @@ import "layout.js" as Layout
 import "drag.js" as Drag
 import "look.js" as Look
 
-// The Arrange view (ADR-0004): every edge's drawers and separators drawn at
+// The Arrange view (ADR-0004): every edge's drawers drawn at
 // their real places, and the drawers that are off. Edits go through layout.js
 // and show at once in the drawers; leaving saves.
 PanelWindow {
@@ -39,17 +39,6 @@ PanelWindow {
         for (const e of Layout.EDGES) out[e] = view.svc.segmentsOn(e, view.lengthOf(e));
         return out;
     }
-    // separator k of an edge: from the drawer before it to the one after
-    function separatorSpan(edge, k) {
-        // the drawers as `segs` has them: while the layout changes, bindings
-        // can run before `segs` has caught up with it
-        const s = view.segs[edge], items = Object.keys(s);
-        if (k > items.length) return { pos: 0, len: 0 };
-        const from = k === 0 ? 0 : s[items[k - 1]].pos + s[items[k - 1]].len;
-        const to = k === items.length ? view.lengthOf(edge) : s[items[k]].pos;
-        return { pos: from, len: Math.max(0, to - from) };
-    }
-    function stretches(edge, k) { return Layout.stretching(view.layout[edge]).indexOf(k) >= 0; }
 
     // ── strips ──
     // one end (side) of a drawer's strip pulled out by `by` px, from how things
@@ -68,23 +57,19 @@ PanelWindow {
     }
 
     // ── selection ──
-    // every stop in Tab order: each edge's separators and drawers from its
-    // start, then the drawers that are off. Kept by key: "d:<id>", "s:<edge>:<k>".
+    // every stop in Tab order: each edge's drawers from its start, then
+    // those that are off. Kept by key: "d:<id>".
     readonly property var offIds: view.svc.drawers.map(d => d.drawerId).filter(id => Layout.edgeOf(view.layout, id) === "")
     readonly property var stops: {
         const out = [];
         for (const e of Layout.EDGES) {
-            const items = view.layout[e].items;
-            for (let k = 0; k <= items.length; k++) {
-                out.push({ key: "s:" + e + ":" + k, kind: "separator", edge: e, k: k });
-                if (k < items.length) out.push({ key: "d:" + items[k], kind: "drawer", edge: e, id: items[k] });
-            }
+            for (const id of view.layout[e].items) out.push({ key: "d:" + id, edge: e, id: id });
         }
-        for (const id of view.offIds) out.push({ key: "d:" + id, kind: "drawer", edge: "", id: id });
+        for (const id of view.offIds) out.push({ key: "d:" + id, edge: "", id: id });
         return out;
     }
     property string selKey: ""
-    readonly property var selected: view.stops.find(s => s.key === view.selKey) || view.stops.find(s => s.kind === "drawer") || view.stops[0]
+    readonly property var selected: view.stops.find(s => s.key === view.selKey) || view.stops[0]
     function step(d) {
         const i = view.stops.indexOf(view.selected);
         view.selKey = view.stops[(i + d + view.stops.length) % view.stops.length].key;
@@ -198,18 +183,15 @@ PanelWindow {
         else if (k === Qt.Key_Escape || k === Qt.Key_Return || k === Qt.Key_Enter) view.svc.endArrange();
         else if (k === Qt.Key_Tab) view.step(1);
         else if (k === Qt.Key_Backtab) view.step(-1);
-        else if (arrow && alt && s.kind === "drawer") view.apply(Layout.send(view.layout, s.id, view.arrowEdge[k], view.fit));
-        else if (along && s.kind === "drawer") view.apply(shift ? Layout.swap(view.layout, s.id, sign) : Layout.move(view.layout, s.id, sign * px, view.fit));
-        else if (along && s.kind === "separator") view.apply(Layout.resize(view.layout, s.edge, s.k, sign * px, view.fit));
-        else if ((k === Qt.Key_Plus || k === Qt.Key_Equal || k === Qt.Key_Minus) && s.kind === "separator")
-            view.apply(Layout.resize(view.layout, s.edge, s.k, (k === Qt.Key_Minus ? -1 : 1) * px, view.fit));
-        else if ((k === Qt.Key_Plus || k === Qt.Key_Equal || k === Qt.Key_Minus) && s.kind === "drawer" && s.edge !== "")
+        else if (arrow && alt) view.apply(Layout.send(view.layout, s.id, view.arrowEdge[k], view.fit));
+        else if (along) view.apply(shift ? Layout.swap(view.layout, s.id, sign) : Layout.move(view.layout, s.id, sign * px, view.fit));
+        else if ((k === Qt.Key_Plus || k === Qt.Key_Equal || k === Qt.Key_Minus) && s.edge !== "")
             view.grow(s.id, (k === Qt.Key_Minus ? -1 : 1) * px);
         else if (k === Qt.Key_A && s.edge !== "") {
             const a = Layout.ANCHORS;
             view.apply(Layout.setAnchor(view.layout, s.edge, a[(a.indexOf(view.layout[s.edge].anchor) + 1) % a.length], view.fit));
         }
-        else if ((k === Qt.Key_Delete || k === Qt.Key_Backspace || k === Qt.Key_X) && s.kind === "drawer")
+        else if (k === Qt.Key_Delete || k === Qt.Key_Backspace || k === Qt.Key_X)
             view.apply(Layout.send(view.layout, s.id, "", view.fit));
         else return;
         ev.accepted = true;
@@ -239,55 +221,6 @@ PanelWindow {
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: choice.clicked() }
     }
 
-    // ── separators ──
-    // above the drawers, so a 0 px separator can still be picked
-    Repeater {
-        model: Layout.EDGES
-        delegate: Item {
-            id: edgeSeparators
-            z: 1
-            required property string modelData
-            anchors.fill: parent
-            Repeater {
-                // a count, so editing a separator doesn't rebuild the one being dragged
-                model: view.layout[edgeSeparators.modelData].items.length + 1
-                delegate: Rectangle {
-                    id: sep
-                    required property int index
-                    readonly property string edge: edgeSeparators.modelData
-                    readonly property string key: "s:" + sep.edge + ":" + sep.index
-                    readonly property bool fills: view.stretches(sep.edge, sep.index)
-                    readonly property var span: view.separatorSpan(sep.edge, sep.index)
-                    // a separator at 0 px stays big enough to pick
-                    readonly property var rect: view.box(sep.edge, sep.span.pos - Math.max(0, 8 - sep.span.len) / 2, Math.max(8, sep.span.len), 28)
-                    x: sep.rect.x; y: sep.rect.y; width: sep.rect.w; height: sep.rect.h
-                    // in the way while a drawer is dragged
-                    opacity: view.moving ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
-                    color: view.selected.key === sep.key ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35) : Qt.rgba(1, 1, 1, sep.fills ? 0.04 : 0.1)
-                    border.width: view.selected.key === sep.key ? 2 : 1
-                    border.color: view.selected.key === sep.key ? Theme.accent : Theme.hair
-                    Label {
-                        anchors.centerIn: parent
-                        visible: sep.span.len > 40 && !sep.fills && view.selected.key === sep.key
-                        rotation: Layout.vertical(sep.edge) ? -90 : 0
-                        text: Math.round(view.layout[sep.edge].separators[sep.index] || 0) + " px"
-                        color: Theme.dim
-                    }
-                    TapHandler { onTapped: view.selKey = sep.key }
-                    DragHandler {
-                        target: null
-                        enabled: !sep.fills
-                        property var start: null
-                        onActiveChanged: { view.selKey = sep.key; start = active ? view.layout : null; }
-                        onTranslationChanged: if (start) view.apply(Layout.resize(start, sep.edge, sep.index,
-                            Math.round(Layout.vertical(sep.edge) ? translation.y : translation.x), view.fit))
-                    }
-                }
-            }
-        }
-    }
-
     // ── the middle: the drawers that are off; the rest is under More ──
     property bool more: false
     // which way drawers grow with that anchor: away from it
@@ -299,7 +232,7 @@ PanelWindow {
         id: card
         objectName: "card"
         // More opens downward, so what is above it stays under the pointer
-        readonly property real least: 224
+        readonly property real least: 202
         x: Math.round((view.width - card.width) / 2)
         y: Math.round((view.height - card.least) / 2)
         // room for every drawer to be off
@@ -334,7 +267,7 @@ PanelWindow {
             spacing: 6
             Repeater {
                 model: [["Drag a drawer", "move it, on its edge or to another"], ["Drag its ends", "make it longer or shorter"],
-                    ["Drag a gap", "change the space between drawers"], ["Drop it here", "turn it off" + (view.offIds.length > 0 ? "; drag it back out to turn it on" : "")]]
+                    ["Drop it here", "turn it off" + (view.offIds.length > 0 ? "; drag it back out to turn it on" : "")]]
                 delegate: Hint {}
             }
         }

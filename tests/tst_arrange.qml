@@ -97,6 +97,20 @@ Item {
             compare(at("right"), data.at); compare(drawerB.own, data.len); compare(rect("b")[3], data.len);
             compare(drawerA.own, 0); compare(drawerC.own, 0);
         }
+        // the space between drawers is what they leave; it can't be picked or dragged
+        function test_a_gap_is_nothing_to_grab_data() { return [{ tag: "between two", y: 550 }, { tag: "at the end", y: 990 }]; }
+        function test_a_gap_is_nothing_to_grab(data) {
+            start(three); mouseClick(win.contentItem, 1890, 650);
+            const was = JSON.stringify(fakeSvc.layout);
+            mouseClick(win.contentItem, 1900, data.y); compare(win.selected.id, "b");
+            drag(1900, data.y, 1900, data.y + 40, Qt.LeftButton);
+            compare(JSON.stringify(fakeSvc.layout), was); compare(win.selected.id, "b");
+        }
+        function test_tab_goes_from_drawer_to_drawer() {
+            start({ right: edge("end", ["a", "b"], [24, 24, 24]) }); const seen = [win.selected.id];
+            for (let i = 0; i < 3; i++) { keyClick(Qt.Key_Tab); seen.push(win.selected.id); }
+            compare(seen, ["a", "b", "c", "a"]);
+        }
         function test_there_and_back_in_one_drag_changes_nothing() {
             start(three); press(1890, 605); go(1890, 605, 1890, 100, Qt.LeftButton); go(1890, 100, 1890, 605, Qt.LeftButton); release(1890, 605);
             compare(at("right"), "a400 b600 c800"); compare(drawerB.own, 100);
@@ -440,7 +454,7 @@ Item {
         function test_the_card_shows_the_mouse_and_More_the_rest() {
             start(three);
             const words = () => said(findChild(win.contentItem, "card")).split(/\s+/).filter(w => w).length;
-            for (const t of ["Drag a drawer", "Drag its ends", "Drag a gap", "Drop it here"]) verify(said(findChild(win.contentItem, "card")).indexOf(t) >= 0, t);
+            for (const t of ["Drag a drawer", "Drag its ends", "Drop it here"]) verify(said(findChild(win.contentItem, "card")).indexOf(t) >= 0, t);
             verify(words() <= 45, words() + " words: " + said(findChild(win.contentItem, "card")));
             verify(!findChild(win.contentItem, "anchor-start").visible);
             const at = middle("more"), done = middle("done"), before = words();

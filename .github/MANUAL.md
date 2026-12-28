@@ -164,7 +164,7 @@ The apps in the system tray, for a desktop without a bar.
   until it is free again, or until you click it.
 - Each edge holds its drawers in order with a separator before, between and
   after them. Its anchor (start, center or end) picks the separator that
-  stretches to fill what is left; you set the others. A strip that grows
+  stretches to fill what is left; the others are set by where you put the drawers. A strip that grows
   (one more tray icon) pushes only the strips beyond it, away from the anchor.
 - Too long for the screen: the separators you set shrink first, then the
   strips. So a strip can go all the way to either end of its edge, and
@@ -227,9 +227,8 @@ Ryoku Hub > Keybinds:
 The same target takes `open`, `close`, `settings` and `state`, each with the
 drawer's name, and `arrange`.
 
-In the Arrange view: Tab moves between drawers and separators; an arrow along
-the edge moves a drawer (its two separators trade) or resizes a separator
-(Ctrl: 1 px); Shift+arrow swaps a drawer with its neighbour; Alt+arrow sends it
+In the Arrange view: Tab moves between drawers; an arrow along the edge
+moves a drawer (Ctrl: 1 px); Shift+arrow swaps a drawer with its neighbour; Alt+arrow sends it
 to that edge; A cycles the edge's anchor; X or Delete turns a drawer off;
 Enter or Escape saves and leaves.
 
@@ -240,8 +239,8 @@ along its edge: its neighbours step aside as it passes. Pull it away from the
 edge and it is in your hand; bring it to another edge and it clicks on there, or
 let go anywhere and it goes to the closest edge, where the outline is. Dropped on
 the card in the middle it is turned off. The right button takes it off its edge
-at once, and Escape puts it back. Drag a
-separator, or either end of a drawer, to resize it.
+at once, and Escape puts it back. Drag
+either end of a drawer to resize it. The space between drawers is what they leave.
 
 `ryoku-shell plugin edge-drawers` opens a centred quick view of the todo list.
 

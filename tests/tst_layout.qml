@@ -130,20 +130,6 @@ TestCase {
         compare(Layout.move(l, "a", -200, fit(300)).right.separators, [0, 100, 300]);
     }
 
-    // ── resize a separator: the stretching one gives or takes ──
-    function test_resize_data() {
-        return [
-            { tag: "grows", at: 1, by: 16, separators: [24, 24, 24] },
-            { tag: "never below 0", at: 2, by: -100, separators: [24, 8, 0] },
-            { tag: "limited by the room left", at: 2, by: 1000, separators: [24, 8, 392] }, // 1000 - 600 - 8
-            { tag: "the stretching one can't be set", at: 0, by: 50, separators: [24, 8, 24] },
-        ];
-    }
-    function test_resize(data) {
-        const l = layout({ right: edge("end", ["a", "b"], [24, 8, 24]) });
-        compare(Layout.resize(l, "right", data.at, data.by, fit(300)).right.separators, data.separators);
-    }
-
     // ── swap with a neighbour ──
     function test_swap() {
         const l = layout({ left: edge("start", ["a", "b", "c"], [8, 16, 32, 0]) });
@@ -237,8 +223,7 @@ TestCase {
             case 0: l = Layout.send(l, id, targets[rnd(5)], fit(250)); break;
             case 1: if (e) l = Layout.move(l, id, rnd(601) - 300, fit(250)); break;
             case 2: if (e) l = Layout.swap(l, id, rnd(2) ? 1 : -1); break;
-            case 3: if (e) l = Layout.resize(l, e, rnd(l[e].separators.length), rnd(601) - 300, fit(250)); break;
-            case 4: l = Layout.setAnchor(l, Layout.EDGES[rnd(4)], ["start", "center", "end"][rnd(3)], fit(250)); break;
+            case 3: l = Layout.setAnchor(l, Layout.EDGES[rnd(4)], ["start", "center", "end"][rnd(3)], fit(250)); break;
             }
             compare(JSON.stringify(from), was, "step " + i + ": changed the layout it was given");
             const seen = [];
@@ -327,7 +312,6 @@ TestCase {
     function test_leaving_the_end_lets_go_data() {
         return [
             { tag: "moved", act: l => Layout.move(l, "a", 50, fit(100)) },
-            { tag: "its separator resized", act: l => Layout.resize(l, "right", 0, 50, fit(100)) },
         ];
     }
     function test_leaving_the_end_lets_go(data) {
@@ -339,7 +323,7 @@ TestCase {
         let l = pushed("end", "a", -2000);
         l = Layout.move(l, "b", 30, fit(100));
         compare(pos(l, [100, 100]), [0, 830]);
-        l = Layout.resize(l, "right", 2, 20, fit(100));
+        l = Layout.move(l, "b", -20, fit(100));
         compare(pos(l, [100, 100]), [0, 810]);
         l = Layout.swap(l, "a", 1);
         compare(l.right.items, ["b", "a"]);
