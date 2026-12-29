@@ -76,6 +76,13 @@ function move(drag, x, y, overOff, fit) {
     return d;
 }
 
+// the layout with drawer `id` on `edge`, at the corner where that starts (end -1) or ends (1)
+function around(layout, id, edge, end, w, h, fit) {
+    const d = { id: id, start: layout, w: w, h: h, fit: fit, on: "", target: edge, along: 0.5, index: -1, entered: -1 };
+    _land(d, end < 0 ? 0 : fit.length[edge]);
+    return Layout.move(d.layout, id, -end * Layout.EDGE_SEPARATOR, fit);
+}
+
 function _depth(d, edge, x, y) {
     return edge === "left" ? x : edge === "right" ? d.w - x : edge === "top" ? y : d.h - y;
 }

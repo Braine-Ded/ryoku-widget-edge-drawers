@@ -251,22 +251,22 @@ In the Arrange view:
 
 | Key | Does |
 | --- | --- |
-| Ctrl+J / Ctrl+K, or Tab | select the next drawer, or the one before |
-| Ctrl+L / Ctrl+H | select the next edge, or the one before |
-| Arrow along the edge | move the drawer (Ctrl: 1 px) |
-| Shift+arrow | swap it with its neighbour |
-| Alt+arrow | send it to that edge |
-| + / - | make its strip longer or shorter |
+| H J K L, or the arrows | select the next drawer that way: along the edge, around the corner, across, or in the middle, where the drawers that are off are |
+| Shift + those | carry the selected drawer that way: past its neighbour, around the corner, into the middle to turn it off, or from there to an edge to turn it on |
+| Ctrl + those | nudge it along its edge (with Shift: 1 px) |
+| + / - | make its strip longer or shorter (Ctrl: 1 px) |
+| D twice, or X or Delete | turn it off |
+| U | undo the last change, and the ones before it, since the view opened |
+| M or Enter, right click | the drawer's menu |
+| Shift+M | the edge's menu, which can also turn all its drawers off |
 | A | change the edge's anchor |
-| Ctrl+N | turn a drawer on, on the edge last selected |
-| Ctrl+M, right click | the drawer's menu |
-| Ctrl+Shift+M | the edge's menu |
-| Ctrl+D twice, or X or Delete | turn the drawer off |
-| Ctrl+Shift+D twice | turn off every drawer on the edge |
-| Ctrl+Z | undo turning off, until you change something else |
-| F1 or Ctrl+/ | show the keys |
-| Ctrl+, | leave for Ryoku Settings |
-| Enter or Escape | save and leave |
+| Tab | the next drawer, wherever it is |
+| , | leave for Ryoku Settings |
+| ? or F1 | show the keys |
+| Escape or Q | save and leave |
+
+So Shift+L puts a drawer that is off on the right edge, and Shift+H takes it off again.
+Ctrl+M, Ctrl+, and Ctrl+/ work here too, as in the drawers.
 
 The mouse can do all of it too. **Done** on the card in the middle saves and
 leaves. **More** on it shows the keys, and which way drawers on the selected

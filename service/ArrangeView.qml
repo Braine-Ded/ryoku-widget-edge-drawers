@@ -75,40 +75,79 @@ PanelWindow {
         view.selKey = view.stops[(i + d + view.stops.length) % view.stops.length].key;
     }
 
-    // the edge before, or the next one, that has drawers; those that are off count as one
-    function stepEdge(d) {
-        const edges = view.stops.map(s => s.edge).filter((e, i, all) => all.indexOf(e) === i);
-        const to = edges[(edges.indexOf(view.selected.edge) + d + edges.length) % edges.length];
-        view.selKey = view.stops.find(s => s.edge === to).key;
+    // ── by direction: the edges lie around the middle, where those that are off are ──
+    function rectOf(id) { return blocks.itemAt(view.svc.drawers.findIndex(d => d.drawerId === id)).rect; }
+    // whether `to` leads along `edge`, and which way
+    function runs(edge, to) { return edge !== "" && Layout.vertical(edge) !== Layout.vertical(to); }
+    function sign(to) { return to === "right" || to === "bottom" ? 1 : -1; }
+    // select the next drawer that way
+    function look(to) {
+        const s = view.selected, i = view.sign(to), side = Layout.vertical(to);
+        const list = s.edge === "" ? view.offIds : view.layout[s.edge].items, beside = list[list.indexOf(s.id) + i];
+        const there = view.layout[to].items;
+        let id;
+        if (view.runs(s.edge, to))       // past the last one, around the corner
+            id = beside || there[s.edge === "left" || s.edge === "top" ? 0 : there.length - 1];
+        else if (s.edge === "" && side && beside) id = beside;
+        else if (to === s.edge) return;
+        else if (s.edge !== "" && view.offIds.length > 0)
+            id = side ? view.offIds[i > 0 ? 0 : view.offIds.length - 1] : view.nearest(view.offIds, false);
+        else id = view.nearest(there, side);
+        if (id) view.selKey = "d:" + id;
     }
-    // where one is turned on: the edge last chosen
-    property string lastEdge: "right"
-    onSelectedChanged: if (view.selected && view.selected.edge !== "") view.lastEdge = view.selected.edge
+    function nearest(ids, upright) {
+        const middle = id => { const r = view.rectOf(id); return upright ? r.y + r.h / 2 : r.x + r.w / 2; }, from = middle(view.selected.id);
+        return ids.slice().sort((a, b) => Math.abs(middle(a) - from) - Math.abs(middle(b) - from))[0];
+    }
+    // take the selected drawer that way: past its neighbour, around the corner,
+    // off into the middle, or from there onto an edge
+    function carry(to) {
+        const s = view.selected, i = view.sign(to);
+        if (to === s.edge) return;
+        view.keep("");
+        if (s.edge === "") view.apply(Layout.send(view.layout, s.id, to, view.fit));
+        else if (!view.runs(s.edge, to)) view.apply(Layout.send(view.layout, s.id, "", view.fit));
+        else if (view.layout[s.edge].items[view.layout[s.edge].items.indexOf(s.id) + i]) view.apply(Layout.swap(view.layout, s.id, i));
+        else view.apply(Drag.around(view.layout, s.id, to, s.edge === "left" || s.edge === "top" ? -1 : 1, view.width, view.height, view.fit));
+    }
 
-    // ── on and off ──
-    property var off: null       // how it was before the last ones were turned off, and after
-    readonly property bool canUndo: view.off !== null && JSON.stringify(view.layout) === view.off.after
+    // ── undo ──
+    // how things were before each change since the view opened; the same change
+    // again and again, as with a key held down, is one
+    property var past: []
+    property string kept: ""
+    readonly property string now: JSON.stringify({ layout: view.layout, lengths: view.svc.drawers.map(d => d.cfg.stripLength) })
+    readonly property bool canUndo: view.past.some(p => p !== view.now)
+    function keep(what) {
+        if (what !== "" && what === view.kept) return;
+        view.kept = what;
+        view.past = view.past.concat(view.now);
+    }
+    function undo() {
+        const past = view.past.slice();
+        view.kept = "";
+        // one that came to nothing, like a drag put back, is passed over
+        while (past.length > 0 && past[past.length - 1] === view.now) past.pop();
+        const was = past.length > 0 ? JSON.parse(past.pop()) : null;
+        view.past = past;
+        if (!was) return;
+        view.svc.drawers.forEach((d, i) => { if (d.cfg.stripLength !== was.lengths[i]) d.set("stripLength", was.lengths[i]); });
+        view.apply(was.layout);
+    }
+
     function turnOff(ids) {
-        const before = view.layout;
-        let l = before;
+        view.keep("");
+        let l = view.layout;
         for (const id of ids) l = Layout.send(l, id, "", view.fit);
-        if (l === before) return;
         view.apply(l);
-        view.off = { before: before, after: JSON.stringify(view.layout) };
     }
-    function undo() { if (view.canUndo) { view.apply(view.off.before); view.off = null; } }
-    function send(id, edge) { view.selKey = "d:" + id; view.apply(Layout.send(view.layout, id, edge, view.fit)); }
-    // the one selected, or the only one; else it asks which
-    function turnOn() {
-        const s = view.selected, ids = s.edge === "" ? [s.id] : view.offIds, to = view.lastEdge;
-        if (ids.length === 1) view.send(ids[0], to);
-        else if (ids.length > 1) view.ask([{ heading: "Turn on, " + to + " edge" }].concat(ids.map(id => ({ name: view.svc.drawer(id).label, run: () => view.send(id, to) }))));
-    }
+    function send(id, edge) { view.selKey = "d:" + id; view.keep(""); view.apply(Layout.send(view.layout, id, edge, view.fit)); }
+    function anchor(edge, a) { view.keep(""); view.apply(Layout.setAnchor(view.layout, edge, a, view.fit)); }
 
     // ── menus ──
     // beside the selected drawer
     function ask(rows) {
-        const block = blocks.itemAt(view.svc.drawers.findIndex(d => d.drawerId === view.selected.id)), r = block.rect, e = view.selected.edge;
+        const r = view.rectOf(view.selected.id), e = view.selected.edge;
         menu.open(rows, e === "right" ? r.x - 224 : e === "left" ? r.x + r.w + 4 : r.x,
             e === "bottom" ? r.y - rows.length * menu.rowH - 16 : e === "" || e === "top" ? r.y + r.h + 4 : r.y);
     }
@@ -123,7 +162,7 @@ PanelWindow {
         if (e === "") return;
         const ids = view.layout[e].items.slice();
         view.ask([{ heading: "Drawers on the " + e + " edge grow" }]
-            .concat(Layout.ANCHORS.map(a => ({ name: view.growsTo(e, a), on: view.layout[e].anchor === a, run: () => view.apply(Layout.setAnchor(view.layout, e, a, view.fit)) })))
+            .concat(Layout.ANCHORS.map(a => ({ name: view.growsTo(e, a), on: view.layout[e].anchor === a, run: () => view.anchor(e, a) })))
             .concat([{ name: ids.length === 1 ? "Turn its drawer off" : "Turn its " + ids.length + " drawers off", run: () => view.turnOff(ids) }]));
     }
     function openSettings(d) {
@@ -164,6 +203,7 @@ PanelWindow {
     }
     function beginDrag(id, press, box, inHand) {
         view.selKey = "d:" + id;
+        view.keep("");
         // caught on its way from the last drag, it stays where it is
         const caught = settle.id === id && settle.away > 0.02;
         settle.finish();
@@ -226,42 +266,39 @@ PanelWindow {
     function overCard(p) { return p.x >= card.x && p.x < card.x + card.width && p.y >= card.y && p.y < card.y + card.height; }
 
     // ── keys ──
-    readonly property var arrowEdge: ({ [Qt.Key_Left]: "left", [Qt.Key_Right]: "right", [Qt.Key_Up]: "top", [Qt.Key_Down]: "bottom" })
+    // like Vim's: h j k l or an arrow looks that way, Shift takes the drawer along
+    readonly property var way: ({ [Qt.Key_H]: "left", [Qt.Key_L]: "right", [Qt.Key_K]: "top", [Qt.Key_J]: "bottom",
+        [Qt.Key_Left]: "left", [Qt.Key_Right]: "right", [Qt.Key_Up]: "top", [Qt.Key_Down]: "bottom" })
     Twice { id: sure }
     function key(ev) {
-        const s = view.selected;
+        const s = view.selected, k = ev.key, to = view.way[k];
         view.selKey = s.key;     // the first one is only selected for want of another, until it moves
-        const mods = ev.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier), only = mods === Qt.ControlModifier, both = mods === (Qt.ControlModifier | Qt.ShiftModifier);
-        const offKey = (only && ev.key === Qt.Key_D) || (mods === 0 && [Qt.Key_Delete, Qt.Key_Backspace, Qt.Key_X].indexOf(ev.key) >= 0);
-        if (!offKey) sure.seen(ev);
-        const shift = ev.modifiers & Qt.ShiftModifier, ctrl = ev.modifiers & Qt.ControlModifier, alt = ev.modifiers & Qt.AltModifier;
-        const k = ev.key;
-        const arrow = k in view.arrowEdge;
-        const sign = k === Qt.Key_Right || k === Qt.Key_Down ? 1 : -1;
-        // an arrow along the selected thing's edge
-        const along = arrow && s.edge !== "" && Layout.vertical(s.edge) === (k === Qt.Key_Up || k === Qt.Key_Down);
-        const px = ctrl ? 1 : 8;
+        const shift = (ev.modifiers & Qt.ShiftModifier) !== 0, ctrl = (ev.modifiers & Qt.ControlModifier) !== 0;
+        if (ev.modifiers & (Qt.AltModifier | Qt.MetaModifier)) return;
+        const plain = !shift && !ctrl;
+        if (!(plain && k === Qt.Key_D)) sure.seen(ev);
         if (view.drag) { if (k === Qt.Key_Escape) view.cancelDrag(); }
-        else if (k === Qt.Key_Escape || k === Qt.Key_Return || k === Qt.Key_Enter) view.svc.endArrange();
-        else if (k === Qt.Key_F1 || (ctrl && k === Qt.Key_Slash)) view.more = !view.more;
-        else if (offKey) { if (s.edge !== "" && sure.press(s.id, ev)) view.turnOff([s.id]); }
-        else if (both && k === Qt.Key_D) { if (s.edge !== "" && sure.press("edge " + s.edge, ev)) view.turnOff(view.layout[s.edge].items); }
-        else if (only && k === Qt.Key_Z) view.undo();
-        else if (only && k === Qt.Key_N) view.turnOn();
-        else if (only && k === Qt.Key_M) view.askDrawer();
-        else if (both && k === Qt.Key_M) view.askEdge();
-        else if (only && (k === Qt.Key_L || k === Qt.Key_H)) view.stepEdge(k === Qt.Key_L ? 1 : -1);
-        else if (ctrl && k === Qt.Key_Comma) { view.svc.endArrange(); view.svc.openHub(); }
-        else if (k === Qt.Key_Tab || (ctrl && k === Qt.Key_J)) view.step(1);
-        else if (k === Qt.Key_Backtab || (ctrl && k === Qt.Key_K)) view.step(-1);
-        else if (arrow && alt) view.apply(Layout.send(view.layout, s.id, view.arrowEdge[k], view.fit));
-        else if (along) view.apply(shift ? Layout.swap(view.layout, s.id, sign) : Layout.move(view.layout, s.id, sign * px, view.fit));
-        else if ((k === Qt.Key_Plus || k === Qt.Key_Equal || k === Qt.Key_Minus) && s.edge !== "")
-            view.grow(s.id, (k === Qt.Key_Minus ? -1 : 1) * px);
-        else if (k === Qt.Key_A && s.edge !== "") {
-            const a = Layout.ANCHORS;
-            view.apply(Layout.setAnchor(view.layout, s.edge, a[(a.indexOf(view.layout[s.edge].anchor) + 1) % a.length], view.fit));
+        else if (k === Qt.Key_Escape || (plain && k === Qt.Key_Q)) view.svc.endArrange();
+        else if (to && ctrl) {
+            if (view.runs(s.edge, to)) { view.keep("nudge " + s.id); view.apply(Layout.move(view.layout, s.id, view.sign(to) * (shift ? 1 : 8), view.fit)); }
         }
+        else if (to) { if (shift) view.carry(to); else view.look(to); }
+        else if (k === Qt.Key_Tab) view.step(1);
+        else if (k === Qt.Key_Backtab) view.step(-1);
+        else if (k === Qt.Key_Plus || k === Qt.Key_Equal || k === Qt.Key_Minus) {
+            if (s.edge !== "") { view.keep("length " + s.id); view.grow(s.id, (k === Qt.Key_Minus ? -1 : 1) * (ctrl ? 1 : 8)); }
+        }
+        else if (plain && k === Qt.Key_D) { if (s.edge !== "" && sure.press(s.id, ev)) view.turnOff([s.id]); }
+        else if (plain && (k === Qt.Key_X || k === Qt.Key_Delete || k === Qt.Key_Backspace)) { if (s.edge !== "") view.turnOff([s.id]); }
+        else if (plain && k === Qt.Key_U) view.undo();
+        else if (shift && k === Qt.Key_M) view.askEdge();
+        else if (k === Qt.Key_M || k === Qt.Key_Return || k === Qt.Key_Enter) { if (!ev.isAutoRepeat) view.askDrawer(); }
+        else if (plain && k === Qt.Key_A) {
+            const a = Layout.ANCHORS;
+            if (s.edge !== "") view.anchor(s.edge, a[(a.indexOf(view.layout[s.edge].anchor) + 1) % a.length]);
+        }
+        else if (k === Qt.Key_Comma) { view.svc.endArrange(); view.svc.openHub(); }
+        else if (k === Qt.Key_Question || k === Qt.Key_F1 || (ctrl && k === Qt.Key_Slash)) view.more = !view.more;
         else return;
         ev.accepted = true;
     }
@@ -348,9 +385,9 @@ PanelWindow {
             width: card.width - 40
             elide: Text.ElideRight
             color: sure.waiting !== "" ? Theme.danger : Theme.dim
-            text: sure.waiting === "" ? (view.canUndo ? "Ctrl+Z to undo" : "")
-                : sure.waiting === view.selected.id ? "Press again to turn off " + view.svc.drawer(view.selected.id).label
-                : "Press again to turn off every drawer on the " + view.selected.edge + " edge"
+            text: sure.waiting !== "" ? "Press d again to turn off " + view.svc.drawer(view.selected.id).label
+                : [view.selected.edge === "" ? "Shift + arrow puts " + view.svc.drawer(view.selected.id).label + " on that edge" : "",
+                    view.canUndo ? "u to undo" : "", "? for the keys"].filter(t => t).join("  \u00b7  ")
         }
         Label { x: 20; y: card.least - 42; visible: view.offIds.length === 0; color: Theme.dim; text: "No drawers are off." }
 
@@ -379,7 +416,7 @@ PanelWindow {
                         visible: view.selected.edge !== ""
                         text: view.growsTo(view.selected.edge, modelData)
                         chosen: visible && view.layout[view.selected.edge].anchor === modelData
-                        onClicked: view.apply(Layout.setAnchor(view.layout, view.selected.edge, modelData, view.fit))
+                        onClicked: view.anchor(view.selected.edge, modelData)
                     }
                 }
             }
@@ -390,11 +427,9 @@ PanelWindow {
                 columnSpacing: 24
                 rowSpacing: 6
                 Repeater {
-                    model: [["Ctrl + J/K, Tab", "select a drawer"], ["Ctrl + H/L", "select an edge"], ["Arrows", "move (Ctrl: 1 px)"], ["Shift + arrows", "swap places"], ["Alt + arrows", "send to an edge"],
-                        ["+  \u2212", "resize"], ["A", "change the anchor"],
-                        ["Ctrl + N", "turn one on"], ["Ctrl + D twice", "turn it off; X too"], ["Ctrl + M", "the drawer's menu"],
-                        ["Ctrl + Shift + M", "the edge's menu"], ["Ctrl + Shift + D", "twice: turn all off"], ["Enter", "done"],
-                        ["F1, Ctrl + /", "these keys"], ["Ctrl + ,", "settings"]]
+                    model: [["h j k l, arrows", "select that way"], ["Shift + those", "carry: to an edge, or off"], ["Ctrl + those", "nudge along the edge"],
+                        ["+  \u2212", "longer, shorter"], ["d d, x", "turn it off"], ["u", "undo"], ["m, Enter", "the drawer's menu"], ["M", "the edge's menu"],
+                        ["a", "change the anchor"], [",", "Ryoku Settings"], ["?", "these keys"], ["Esc, q", "save and leave"]]
                     delegate: Hint {}
                 }
             }
@@ -541,7 +576,7 @@ PanelWindow {
                     cursorShape: end.upright ? Qt.SizeVerCursor : Qt.SizeHorCursor
                     property var from: null     // where it was taken, and how things were then
                     function along(mouse) { const p = end.mapToItem(null, mouse.x, mouse.y); return end.upright ? p.y : p.x; }
-                    onPressed: mouse => { view.selKey = block.key; end.from = { at: end.along(mouse), layout: view.layout, fit: view.fit }; }
+                    onPressed: mouse => { view.selKey = block.key; view.keep(""); end.from = { at: end.along(mouse), layout: view.layout, fit: view.fit }; }
                     onPositionChanged: mouse => { if (end.from) view.stretch(block.drawerId, end.side, (end.along(mouse) - end.from.at) * end.side, end.from); }
                     onReleased: end.from = null
                     onCanceled: end.from = null

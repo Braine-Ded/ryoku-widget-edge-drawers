@@ -36,10 +36,10 @@ FocusScope {
             if (menu.rows[i].run) { list.currentIndex = i; return; }
     }
     Keys.onPressed: event => {
-        const ctrl = event.modifiers === Qt.ControlModifier, k = event.key;
-        if (k === Qt.Key_Down || (ctrl && k === Qt.Key_J)) menu.move(1);
-        else if (k === Qt.Key_Up || (ctrl && k === Qt.Key_K)) menu.move(-1);
-        else if (k === Qt.Key_Return || k === Qt.Key_Enter) menu.pick(menu.rows[list.currentIndex]);
+        const plain = event.modifiers === Qt.ControlModifier || event.modifiers === Qt.NoModifier, k = event.key;
+        if (k === Qt.Key_Down || (plain && k === Qt.Key_J)) menu.move(1);
+        else if (k === Qt.Key_Up || (plain && k === Qt.Key_K)) menu.move(-1);
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter) { if (!event.isAutoRepeat) menu.pick(menu.rows[list.currentIndex]); }
         else if (k === Qt.Key_Escape || ((event.modifiers & Qt.ControlModifier) && k === Qt.Key_M)) menu.close();
         // nothing typed goes to the page behind it
         event.accepted = true;
