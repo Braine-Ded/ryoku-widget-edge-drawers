@@ -7,8 +7,8 @@ import "leader.js" as Leader
 import "look.js" as Look
 
 // A drawer's settings page. Every control goes through the drawer's DrawerCtl,
-// which writes plugins.json with ryoku-plugins-place. Where the drawer sits is
-// set in the Arrange view, and what all drawers share in Ryoku Hub.
+// which hands it to the set. Where the drawer sits is set in the Arrange view, and
+// what all drawers share in the tile's settings pane.
 //
 // A page is a list of rows, the ones every drawer has and then its `own`:
 //   { heading, folds }          folds: a click shows or hides the rows under it,
@@ -36,8 +36,7 @@ FocusScope {
 
     readonly property var common: [
         { heading: "All drawers" },
-        { type: "action", label: "Arrange drawers…", run: () => root.ctl.arrange() },
-        { type: "action", label: "Style, opening and closing…", run: () => root.ctl.openHub() },
+        { type: "action", label: "Turn on or off, arrange, style…", run: () => root.ctl.openPane() },
 
         { heading: "Look", folds: true },
         { type: "step", key: "gap", label: "Gap from screen edge", from: 0, to: 48, step: 2, suffix: " px" },

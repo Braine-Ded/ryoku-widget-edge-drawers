@@ -17,6 +17,6 @@ QtObject {
     function resetSettings() { ctl.changed = {}; }
     function close() { ctl.calls = ctl.calls.concat(["close"]); }
     function arrange() { ctl.calls = ctl.calls.concat(["arrange"]); }
-    function openHub() { ctl.calls = ctl.calls.concat(["openHub"]); }
+    function openPane() { ctl.calls = ctl.calls.concat(["openPane"]); }
     function reset() { ctl.changed = {}; ctl.calls = []; ctl.page = "main"; ctl.mode = "key"; }
 }

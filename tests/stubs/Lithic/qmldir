@@ -5,3 +5,7 @@ Toggle 1.0 Toggle.qml
 
 Notch 1.0 Notch.qml
 Blade 1.0 Blade.qml
+Label 1.0 Label.qml
+Plaque 1.0 Plaque.qml
+Segmented 1.0 Segmented.qml
+singleton LithicTokens 1.0 LithicTokens.qml

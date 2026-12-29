@@ -52,7 +52,7 @@ Item {
         property int ended: 0
         function endArrange() { fakeSvc.ended++; }
         property int hub: 0
-        function openHub() { fakeSvc.hub++; }
+        function openPane() { fakeSvc.hub++; }
     }
     Component { id: viewC; ArrangeView { svc: fakeSvc; modelData: ({ name: "TEST-1" }); width: 1920; height: 1080 } }
 

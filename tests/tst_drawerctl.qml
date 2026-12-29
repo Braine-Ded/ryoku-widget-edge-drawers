@@ -3,10 +3,8 @@ import QtTest
 import "../qml/drawers"
 import "../qml/drawers/leader.js" as Leader
 
-// When a drawer's edits are saved. Ryoku rebuilds the service after every
-// plugins.json write and sets pluginApi only after the new instance exists,
-// so a save during construction sees no stored settings and writes each
-// edited drawer's object with only the edited keys in it.
+// When a drawer's edits are saved: when it closes or its settings are left, never
+// while it is being built.
 Item {
     id: top
     property int commits: 0

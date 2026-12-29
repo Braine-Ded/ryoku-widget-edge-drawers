@@ -10,8 +10,7 @@ import "../qml/drawers/leader.js" as Leader
 Item {
     id: stage
     width: 420; height: 900
-    Component { id: service; Main {} }
-    Component { id: api; QtObject { property var pluginSettings: ({}) } }
+    Host { id: host }
     Component { id: trayItem; FakeTrayItem {} }
     Component { id: plate; Plate {} }
     Component { id: strips; Strip { showLabel: true; thickness: 12; hovered: false; restOpacity: 1; width: 200; height: 200 } }
@@ -21,14 +20,13 @@ Item {
         name: "Drawers"
         when: windowShown
         property var svc
+        property var layout
         function init() {
-            Fake.reset(); Leader.owner = null;
-            Object.assign(Leader.state, { drawers: {}, pending: {}, unfolded: {}, arrangeScreen: "" });
+            host.reset();
             SystemTray.items = { values: ["a", "b", "c"].map(id => createTemporaryObject(trayItem, stage, { id: id })) };
-            svc = service.createObject(stage);
-            const ids = svc.drawers.map(d => d.drawerId), layout = { top: { anchor: "start", items: ids, separators: ids.concat([""]).map(() => 8) } };
-            const a = api.createObject(svc); a.pluginSettings = { layout: layout }; svc.pluginApi = a;
-            for (let i = 0; i < 6; i++) Fake.finishAll();
+            const ids = ["system", "todo", "calendar", "notes", "tray"];
+            layout = { top: { anchor: "start", items: ids, separators: ids.concat([""]).map(() => 8) } };
+            svc = host.start({ layout: layout }, stage);
         }
         function cleanup() { slot.sourceComponent = undefined; wait(0); svc.destroy(); wait(0); }
         function each_data() { return ["system", "todo", "calendar", "notes", "tray"].map(id => ({ tag: id })); }
@@ -44,7 +42,7 @@ Item {
 
         function test_the_test_knows_every_drawer() { compare(svc.drawers.map(d => d.drawerId), each_data().map(r => r.tag)); }
         function test_new_drawers_start_off() {
-            svc.pluginApi.pluginSettings = {};
+            host.write({});
             compare(svc.drawers.filter(d => d.isOn).map(d => d.drawerId), ["system", "todo"]);
         }
         // side by side on an edge, strips of different depths look like a mistake
@@ -106,7 +104,7 @@ Item {
         function test_look_opens_and_closes_by_key() {
             const d = show("todo"); d.page = "settings"; wait(20);
             const page = pageOf(part("set-Look")), head = part("set-Look").item;
-            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Down);
+            for (let i = 0; i < 2; i++) keyClick(Qt.Key_Down);
             compare(page.current, head);
             keyClick(Qt.Key_Down); compare(page.current, part("set-stripText").item);   // past what is hidden
             keyClick(Qt.Key_Up); keyClick(Qt.Key_Right); compare(shownLook(), lookKeys);
@@ -193,14 +191,14 @@ Item {
 
         function test_changes_reset_and_save() {
             const d = show("notes"); d.page = "settings"; wait(20);
-            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Down);    // past the two actions, Look
+            for (let i = 0; i < 2; i++) keyClick(Qt.Key_Down);    // past the one action, Look
             keyClick(Qt.Key_Return); keyClick(Qt.Key_Down);       // open it, the gap
             keyClick(Qt.Key_Right); compare(d.cfg.gap, 10);
             compare(svc.drawer("todo").cfg.gap, 8);
             mouseClick(part("reset")); compare(d.cfg.gap, 8);
             keyClick(Qt.Key_Right); keyClick(Qt.Key_Escape);
-            const saved = Fake.ran("ryoku-plugins-place").filter(c => c[2] === "settings").map(c => JSON.parse(c[3]));
-            compare(saved[0].notes.gap, 10); compare(saved[0].todo, undefined);
+            const saved = host.saved();
+            compare(saved.notes.gap, 10); compare(saved.todo, undefined);
         }
         function test_a_text_setting() {
             const d = show("notes"); d.page = "settings"; wait(20);
@@ -222,8 +220,8 @@ Item {
             for (let i = 0; i < 6; i++) Fake.finishAll();
             compare(d.cfg.folder, "/t");
             // saved at once: the tasks have moved already
-            const saved = Fake.ran("ryoku-plugins-place").filter(c => c[2] === "settings").map(c => JSON.parse(c[3]));
-            compare(saved[0].todo.folder, "/t");
+            const saved = host.saved();
+            compare(saved.todo.folder, "/t");
             // Reset is for how a drawer looks and works, not for where things are
             mouseClick(part("reset")); compare(d.cfg.folder, "/t");
         }
@@ -243,8 +241,8 @@ Item {
             return out;
         }
         function test_a_style_moves_nothing(row) {
-            const d = show(row.id), rest = slot.item.restHeight, layout = svc.pluginApi.pluginSettings.layout;
-            svc.pluginApi.pluginSettings = { stripStyle: row.style, layout: layout }; wait(20);
+            const d = show(row.id), rest = slot.item.restHeight;
+            host.write({ stripStyle: row.style, layout: layout }); wait(20);
             compare(d.cfg.stripStyle, row.style);
             fuzzyCompare(slot.item.restHeight, rest, 3);
             for (const page of ["settings", "help"]) { d.page = page; wait(20); }
@@ -257,12 +255,12 @@ Item {
         }
         function test_only_the_ryoku_style_is_drawn_by_ryoku_data() { return each_data(); }
         function test_only_the_ryoku_style_is_drawn_by_ryoku(row) {
-            const d = show(row.tag), layout = svc.pluginApi.pluginSettings.layout;
+            const d = show(row.tag);
             d.page = "settings"; wait(20);
             // what someone gets who has chosen nothing
             compare(d.cfg.stripStyle, "ryoku"); verify(shapes(slot.item) > 0);
             // nothing of it is left in another
-            svc.pluginApi.pluginSettings = { stripStyle: "tab", layout: layout }; wait(20);
+            host.write({ stripStyle: "tab", layout: layout }); wait(20);
             compare(shapes(slot.item), 0); verify(!findChild(slot.item, "ryoku-switch"));
         }
         // the desktop's own design may change while the drawers are up
@@ -273,8 +271,8 @@ Item {
             return out;
         }
         function test_every_design_of_ryoku_moves_nothing(row) {
-            const d = show(row.id), rest = slot.item.restHeight, layout = svc.pluginApi.pluginSettings.layout;
-            svc.pluginApi.pluginSettings = { stripStyle: "ryoku", layout: layout };
+            const d = show(row.id), rest = slot.item.restHeight;
+            host.write({ stripStyle: "ryoku", layout: layout });
             Lithic.design = row.design; wait(20);
             fuzzyCompare(slot.item.restHeight, rest, 3);
             // ticks belong to the engraved design alone
@@ -287,14 +285,14 @@ Item {
             return [{ tag: "lithic", shade: "#231b14" }, { tag: "material", shade: "#1a120b" }, { tag: "adwaita", shade: "#231b14" }, { tag: "fluent", shade: "#231b14" }];
         }
         function test_the_panel_has_the_shade_of_the_quick_settings(row) {
-            show("todo"); svc.pluginApi.pluginSettings = { stripStyle: "ryoku" }; Lithic.design = row.tag;
+            show("todo"); host.write({ stripStyle: "ryoku" }); Lithic.design = row.tag;
             const panel = createTemporaryObject(plate, stage, { style: "ryoku", part: "panel" }); wait(20);
             compare(String(findChild(panel, "ryoku-shape").fill), row.shade);
             Lithic.design = "lithic";
         }
         function test_ryokus_switch_shows_and_flips_the_setting() {
-            const layout = svc.pluginApi.pluginSettings.layout, d = show("system");
-            svc.pluginApi.pluginSettings = { stripStyle: "ryoku", layout: layout }; d.page = "settings"; wait(20);
+            const d = show("system");
+            host.write({ stripStyle: "ryoku", layout: layout }); d.page = "settings"; wait(20);
             const row = part("set-showCpu"), sw = findChild(row, "ryoku-switch");
             verify(sw); compare(sw.checked, true);
             row.parent.parent.parent.contentY = row.y; wait(20);
@@ -312,8 +310,7 @@ Item {
         }
         function test_closed_drawers_start_nothing() {
             // no notes folder is made while the notes are off
-            svc.destroy(); wait(0); Fake.reset(); Leader.owner = null;
-            svc = service.createObject(stage); svc.pluginApi = api.createObject(svc); Fake.finishAll();
+            svc.destroy(); wait(0); host.reset(); svc = host.start({}, stage);
             verify(!Fake.ran("mkdir").some(c => c.join(" ").indexOf("/notes") >= 0));
             // and Quickshell's tray, which can't be stopped again, is not touched
             compare(svc.drawer("tray").icons, []); verify(!Fake.views.some(v => v.path.indexOf("/tray.json") >= 0));

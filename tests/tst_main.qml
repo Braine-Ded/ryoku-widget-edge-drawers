@@ -2,71 +2,107 @@ import QtQuick
 import QtTest
 import Quickshell.Io
 import Quickshell.Hyprland
-import Ryoku.PluginKit.Singletons
+import shell.services as Ryoku
+import shell.modules.desktop.Singletons as Desktop
 import "../qml/drawers"
 import "../qml/drawers/kit" as Own
-import "../qml/drawers/leader.js" as Leader
 import "../qml/drawers/layout.js" as Layout
 
-// What the service does with settings made in Ryoku Hub, which it only sees
-// as a changed plugins.json.
+// The set: which drawers are drawn where, and what its settings file holds.
 Item {
     id: top
-    Component { id: service; Main {} }
-    Component { id: api; QtObject { property var pluginSettings: ({}) } }
+    Host { id: host }
 
     TestCase {
         name: "Main"
         property var svc: null
 
-        function init() {
-            Fake.reset();
-            Leader.owner = null;
-            Object.assign(Leader.state, { drawers: {}, pending: {}, arrangeScreen: "" });
-        }
+        function init() { host.reset(); }
         function cleanup() { if (svc) svc.destroy(); svc = null; wait(0); }
-        // as Ryoku does it: built first, its settings handed over after
-        function start(settings) {
-            svc = service.createObject(top);
-            // assigned, not passed to createObject, which would turn arrays
-            // into something Array.isArray says no to
-            const a = api.createObject(svc);
-            a.pluginSettings = settings;
-            svc.pluginApi = a;
+        function start(settings) { svc = host.start(settings); }
+        function later() { wait(0); host.settle(); }
+
+        // ── when it draws ──
+        function test_a_tile_brings_the_drawers() {
+            svc = host.make({}); host.settle(); wait(0); compare(svc.drawing, false);
+            host.tile(svc); later(); compare(svc.drawing, true); compare(svc.screens.map(s => s.name), ["TEST-1"]);
         }
-        function saved() {
-            return Fake.ran("ryoku-plugins-place").filter(c => c[2] === "settings").map(c => JSON.parse(c[3]));
+        // Ryoku's widget list shows a real tile as its picture
+        function test_a_preview_does_not() {
+            Desktop.Config.on = {}; svc = host.make({}); host.tile(svc); host.settle(); later(); compare(svc.drawing, false);
+        }
+        function test_nothing_is_drawn_before_the_settings_are_read() {
+            svc = host.make({ stripStyle: "line" }); host.tile(svc); wait(0); compare(svc.drawing, false);
+            later(); wait(0); compare(svc.drawing, true); compare(svc.cfg.shared.stripStyle, "line");
+        }
+        function test_a_monitor_that_is_gone_for_a_moment_changes_nothing() {
+            start({}); const keep = svc.keep, t = svc.tiles[0];
+            svc.leave(t); wait(50); compare(svc.drawing, true); compare(svc.screens.length, 1);
+            svc.join(t); wait(5200); compare(svc.drawing, true); compare(svc.keep, keep);
+        }
+        function test_one_gone_for_good_takes_them_along() {
+            start({}); svc.leave(svc.tiles[0]); tryCompare(svc, "drawing", false, 7000);
+        }
+        function test_turned_off_by_the_user_they_go_at_once() {
+            start({}); Desktop.Config.on = {}; compare(svc.drawing, false);
+            Desktop.Config.on = { "TEST-1": true }; later(); compare(svc.drawing, true);
+        }
+        // an update loads as a second set from another folder
+        function test_a_replaced_version_stops_at_once_and_saves_first() {
+            start({}); svc.set("todo/width", 500);
+            Ryoku.Shells.folder = "file:///elsewhere/"; compare(svc.drawing, false); compare(host.saved().todo.width, 500);
+            wait(20); compare(svc.drawing, false);
+        }
+        function test_a_note_being_typed_is_in_its_draft_when_it_stops() {
+            start({ layout: { right: { anchor: "end", items: ["notes"], separators: [8, 8] } } });
+            tryVerify(() => { host.settle(); return svc.keep.notes.ready; });
+            svc.keep.notes.edit(svc.keep.notes.current, "half a though");
+            Ryoku.Shells.folder = "file:///elsewhere/";
+            verify(Object.keys(Fake.files).some(f => f.includes("/drafts/") && Fake.files[f].includes("half a though")));
+        }
+        function test_it_waits_while_the_plugin_is_on() {
+            Fake.files[host.plugins] = JSON.stringify({ "edge-drawers": { enabled: true } });
+            start({}); compare(svc.pluginOn, true); compare(svc.drawing, false);
+            Fake.write(host.plugins, JSON.stringify({ "edge-drawers": { enabled: false } })); later(); compare(svc.drawing, true);
+            Fake.write(host.plugins, JSON.stringify({ "edge-drawers": { enabled: true } })); compare(svc.drawing, false);
         }
 
-        // ── one set of drawers, whatever happens to the copy that drew them ──
-        function test_another_copy_takes_over() {
-            start({});
-            const second = service.createObject(top), third = service.createObject(top);
-            compare([svc.isLeader, second.isLeader, third.isLeader], [true, false, false]);
-            svc.destroy(); svc = null;
-            tryCompare(second, "isLeader", true); compare(third.isLeader, false);
-            second.destroy(); tryCompare(third, "isLeader", true);
-            third.destroy(); wait(0); compare(Leader.owner, null);
+        // ── the settings file ──
+        function test_an_edit_shows_at_once_and_is_saved_with_the_rest() {
+            start({ openDelay: 20, todo: { width: 360, sort: "name" } });
+            svc.set("todo/width", 400); compare(svc.cfg.todo.width, 400); compare(host.saved().todo.width, 360);
+            svc.commit(); compare(host.saved(), { openDelay: 20, todo: { width: 400, sort: "name" } }); compare(svc.pending, {});
         }
-        function test_a_copy_that_goes_first_is_not_asked() {
-            start({});
-            const second = service.createObject(top);
-            second.destroy(); wait(0); svc.destroy(); svc = null; wait(20);
-            compare(Leader.owner, null); compare(Leader.waiting, []);
+        function test_a_change_from_outside_shows() {
+            start({}); host.write({ stripThickness: 18 }); compare(svc.cfg.shared.stripThickness, 18);
         }
-        function test_all_going_at_once_leaves_none() {
-            start({});
-            const second = service.createObject(top);
-            svc.destroy(); second.destroy(); svc = null; wait(20);
-            compare(Leader.owner, null);
+        function test_a_damaged_file_keeps_the_last_good_settings_and_is_copied() {
+            start({ stripThickness: 18 }); Fake.write(host.file, "{ nonsense"); compare(svc.cfg.shared.stripThickness, 18);
+            tryVerify(() => { Fake.finishAll(); return svc.problem !== ""; }, 3000);
+            compare(Fake.ran("cp").length, 1); compare(host.saved(), { stripThickness: 18 }); compare(svc.drawing, true);
+        }
+
+        // ── on and off ──
+        function test_a_drawer_goes_back_to_its_edge() {
+            start({ layout: { left: { anchor: "end", items: ["todo", "notes"], separators: [8, 8, 8] } } });
+            svc.turn("todo", false); compare(svc.drawer("todo").isOn, false); compare(host.saved().layout.last, { todo: "left" });
+            svc.turn("todo", true); compare(svc.edgeOf("todo"), "left"); verify(!host.saved().layout.last);
+        }
+        function test_so_does_one_taken_off_in_the_arrange_view() {
+            start({ layout: { top: { anchor: "end", items: ["todo"], separators: [8, 8] } } });
+            svc.setLayout(Layout.send(svc.layout, "todo", "", svc.fit(1920, 1080))); svc.turn("todo", true); compare(svc.edgeOf("todo"), "top");
+        }
+        function test_with_its_edge_full_it_goes_to_another() {
+            start({ layout: { right: { anchor: "end", items: ["todo", "notes"], separators: [8, 8, 8] } }, notes: { stripLength: 1000 } });
+            svc.turn("todo", false); svc.turn("todo", true); compare(svc.edgeOf("todo"), "left");
         }
 
         // ── Ryoku's own style ──
         function test_the_colours_follow_the_style() {
             start({ stripStyle: "tab" });
             const plain = String(Own.Theme.accent);
-            svc.pluginApi.pluginSettings = { stripStyle: "ryoku" }; tryCompare(Own.Theme, "follows", true); verify(String(Own.Theme.accent) !== plain);
-            svc.pluginApi.pluginSettings = { stripStyle: "line" }; tryCompare(Own.Theme, "follows", false); compare(String(Own.Theme.accent), plain);
+            host.write({ stripStyle: "ryoku" }); tryCompare(Own.Theme, "follows", true); verify(String(Own.Theme.accent) !== plain);
+            host.write({ stripStyle: "line" }); tryCompare(Own.Theme, "follows", false); compare(String(Own.Theme.accent), plain);
         }
         function test_without_ryokus_library_it_is_drawn_as_tab() {
             const had = Own.Theme.ryoku; Own.Theme.ryoku = null;
@@ -76,130 +112,11 @@ Item {
             compare(svc.cfg.shared.stripStyle, "ryoku");
         }
 
-        // ── the Hub's Arrange switch ──
-        function test_button_opens_the_arrange_view() {
-            start({ arrangeNow: true });
-            tryCompare(svc, "arrangeScreen", "TEST-1");
-            // cleared at once: a shell restart now must not open it again
-            compare(saved(), [{ arrangeNow: false }]);
-        }
-        // the Hub's button for a choice acts only when another option is picked
-        function test_every_choice_in_the_hub_has_another_option() {
-            const x = new XMLHttpRequest(); x.open("GET", Qt.resolvedUrl("../manifest.json"), false); x.send();
-            for (const f of JSON.parse(x.responseText).metadata.settings)
-                if (f.type === "choice") { verify(f.options.length > 1, f.key); verify(f.options.some(o => o.value === f.default), f.key); }
-        }
-        function test_button_pressed_while_running() {
-            start({});
-            compare(svc.arrangeScreen, "");
-            svc.pluginApi.pluginSettings = { arrangeNow: true };
-            tryCompare(svc, "arrangeScreen", "TEST-1");
-        }
-        // plugins.json can reload, and the service be rebuilt, before the
-        // press has been cleared
-        function test_leaving_does_not_reopen_it() {
-            start({ arrangeNow: true });
-            tryCompare(svc, "arrangeScreen", "TEST-1");
-            svc.endArrange();
-            svc.pluginApi.pluginSettings = { arrangeNow: true, stripOpacity: 50 };
-            wait(20);
-            compare(svc.arrangeScreen, "");
-            cleanup();
-            start({ arrangeNow: true });
-            wait(20);
-            compare(svc.arrangeScreen, "");
-        }
-        function test_button_works_again() {
-            start({ arrangeNow: true });
-            tryCompare(svc, "arrangeScreen", "TEST-1");
-            svc.endArrange();
-            svc.pluginApi.pluginSettings = { arrangeNow: false };
-            svc.pluginApi.pluginSettings = { arrangeNow: true };
-            tryCompare(svc, "arrangeScreen", "TEST-1");
-        }
-        // a copy on another monitor leaves it to the one that draws
-        function test_only_the_leader_opens_it() {
-            start({});
-            const other = service.createObject(top);
-            other.pluginApi = api.createObject(other, { pluginSettings: { arrangeNow: true } });
-            wait(20);
-            compare(other.arrangeScreen, "");
-            other.destroy();
-        }
-
-        // a drawer opened by a key holds the keyboard, which the Hub needs
-        function test_opening_the_hub_closes_the_drawer() {
-            start({});
-            const d = svc.drawer("todo");
-            d.open("TEST-1", "key");
-            d.openHub();
-            compare(d.mode, "");
-            compare(Fake.ran("ryoku-shell"), [["ryoku-shell", "hub", "open", "addons"]]);
-        }
-
-        // ── settings changed in the Hub ──
-        // Ryoku's popout host hands the settings over once, at the start, and
-        // never again, so its copy stays as it was in all of these.
-        function hubWrites(settings) {
-            Fake.output["bash"] = JSON.stringify([{ id: "edge-drawers", placement: { settings: settings, framePopout: { edge: "center" } } }]);
-        }
-        function front(app) { Hyprland.rawEvent({ name: "activewindow", data: app + ",A title" }); }
-        function test_a_hub_change_shows_while_the_hub_is_in_front() {
-            start({ stripThickness: 6 }); Fake.finishAll();
-            front("ryoku-hub"); Fake.finishAll();
-            hubWrites({ stripThickness: 18, stripStyle: "line" });
-            tryVerify(() => { Fake.finishAll(); return svc.cfg.shared.stripThickness === 18; }, 3000);
-            compare(svc.cfg.shared.stripStyle, "line");
-        }
-        function test_the_last_change_is_seen_when_the_hub_is_left() {
-            start({ openDelay: 120 }); Fake.finishAll();
-            front("ryoku-hub"); Fake.finishAll();
-            hubWrites({ openDelay: 20 });
-            front("kitty"); Fake.finishAll();
-            compare(svc.cfg.shared.openDelay, 20);
-        }
-        function test_nothing_is_asked_while_the_hub_is_not_in_front() {
-            start({}); front("ryoku-hub"); front("kitty");
-            // let what was already asked for finish
-            for (let i = 0; i < 4; i++) { Fake.finishAll(); wait(5); }
-            const before = Fake.ran("bash").length;
-            wait(1500); compare(Fake.ran("bash").length, before);
-        }
-        function test_the_hubs_arrange_button_works() {
-            start({ arrangeNow: false }); Fake.finishAll();
-            front("ryoku-hub"); hubWrites({ arrangeNow: true });
-            tryVerify(() => { Fake.finishAll(); return svc.arrangeScreen === "TEST-1"; }, 3000);
-        }
-        // a drawer's own edit is kept, and not saved over the Hub's
-        function test_a_drawers_edit_and_the_hubs_both_stay() {
-            start({ openDelay: 120, todo: { width: 360 } }); Fake.finishAll();
-            hubWrites({ openDelay: 20, todo: { width: 360 } });
-            svc.set("todo/width", 400); svc.commit();
-            for (let i = 0; i < 3; i++) Fake.finishAll();
-            compare(svc.cfg.shared.openDelay, 20); compare(svc.cfg.todo.width, 400);
-            compare(saved(), [{ todo: { width: 400 } }]);
-        }
-
-        // ── the quick view, when placed as a popout ──
-        function placed(edge) {
-            Fake.output["bash"] = JSON.stringify([{ id: "edge-drawers", placement: { framePopout: { edge: edge } } }]);
-        }
-        function moves() { return Fake.ran("ryoku-plugins-place").filter(c => c[2] === "framePopout"); }
-        function test_quick_view_goes_back_to_the_centre() {
-            placed("center");
-            start({});
-            Fake.finishAll();
-            compare(moves().length, 0);
-            placed("bottom");
-            svc.pluginApi.pluginSettings = {};     // plugins.json reloaded
-            Fake.finishAll();
-            compare(moves(), [["ryoku-plugins-place", "edge-drawers", "framePopout", "center", "center"]]);
-        }
-        function test_quick_view_found_moved_at_start() {
-            placed("top");
-            start({});
-            Fake.finishAll();
-            compare(moves().length, 1);
+        // ── the settings pane ──
+        // a drawer opened by a key holds the keyboard, which the pane needs
+        function test_opening_the_pane_closes_the_drawer() {
+            start({}); const d = svc.drawer("todo"); d.open("TEST-1", "key"); d.openPane();
+            compare(d.mode, ""); compare(Ryoku.ShellState.asked, [["TEST-1", "edgeDrawers"]]);
         }
 
         // ── arranging ──
@@ -250,17 +167,17 @@ Item {
         // ── the frame's rim ──
         function test_rim_follows_the_frame_and_the_bars() {
             Hyprland.reserved = [2, 2, 2, 2];
-            Config.normalizedFrameBars = { rails: {} };
+            Ryoku.Config.normalizedFrameBars = { rails: {} };
             start({});
             compare(svc.rimOn({}, "right"), 2);
-            Config.normalizedFrameBars = { rails: { right: { enabled: true, center: ["clock"] } } };
+            Ryoku.Config.normalizedFrameBars = { rails: { right: { enabled: true, center: ["clock"] } } };
             compare(svc.rimOn({}, "right"), 0);
         }
         // a bar or the frame can change size without any window coming or going
         function test_reserved_space_is_asked_for_again_data() {
             return [
                 { tag: "a window opens", act: () => Hyprland.rawEvent({ name: "openlayer", data: "x" }) },
-                { tag: "a bar is moved or resized", act: () => Config.normalizedFrameBars = { rails: {} } },
+                { tag: "a bar is moved or resized", act: () => Ryoku.Config.normalizedFrameBars = { rails: {} } },
                 { tag: "a drawer's edge got longer or shorter", act: () => svc.askReserved() },
             ];
         }
@@ -277,19 +194,6 @@ Item {
             compare(svc.frameOpened, before);
             Hyprland.rawEvent({ name: "openlayer", data: "ryoku-frame" });
             compare(svc.frameOpened, before + 1);
-        }
-
-        // ── the Hub's fields ──
-        // Ryoku seeds them from the manifest, the service falls back to its own
-        function test_manifest_and_service_agree_on_defaults() {
-            const xhr = new XMLHttpRequest();
-            xhr.open("GET", Qt.resolvedUrl("../manifest.json"), false);
-            xhr.send();
-            start({});
-            const fields = JSON.parse(xhr.responseText).metadata.settings;
-            const got = {};
-            for (const f of fields) got[f.key] = f.default;
-            compare(got, svc.defaults.shared);
         }
     }
 }

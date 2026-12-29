@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the tests and `ryoku plugin validate` before a commit, on a copy of what
+# Runs the tests and the Store's check before a commit, on a copy of what
 # is staged, so that edits left out of the commit are not judged. To turn it on:
 #   git config core.hooksPath .githooks
 set -uo pipefail
@@ -18,11 +18,11 @@ if [ -x /usr/lib/qt6/bin/qmltestrunner ]; then
 else
 	echo "pre-commit: no qmltestrunner, so the tests are skipped" >&2
 fi
-if command -v ryoku >/dev/null; then
-	ryoku plugin validate "$copy" >"$out/findings" 2>"$out/errors" &
+if command -v ryostore >/dev/null; then
+	ryostore test "$copy" --check >"$out/findings" 2>"$out/errors" &
 	check=$!
 else
-	echo "pre-commit: no ryoku, so its check is skipped" >&2
+	echo "pre-commit: no ryostore, so its check is skipped" >&2
 fi
 
 status=0
@@ -36,10 +36,7 @@ if [ -n "$tests" ] && ! wait "$tests"; then
 fi
 if [ -n "$check" ] && ! wait "$check"; then
 	status=1
-	echo "pre-commit: ryoku plugin validate objects" >&2
-	# the blocking findings come first, and the last line starts with how many
-	blocking="$(tail -n 1 "$out/findings" | grep -oE '^[0-9]+')"
-	head -n "${blocking:-0}" "$out/findings" >&2
-	cat "$out/errors" >&2
+	echo "pre-commit: the Store's check objects" >&2
+	cat "$out/findings" "$out/errors" >&2
 fi
 exit $status

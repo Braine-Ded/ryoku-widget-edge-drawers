@@ -9,7 +9,8 @@
 //           The stretching one(s) keep a value but it plays no part.
 //   stretches: set while a drawer is held at an end the anchor is not at: the
 //           separator that stretches instead of the anchor's (move)
-// A drawer is on at most one edge; on none, it is off.
+// A drawer is on at most one edge; on none, it is off. `last` has the edge each
+// one that is off was on: { <id>: edge }.
 //
 // Edits return a new layout. `fit` bounds how far separators may grow:
 //   { length: { <edge>: px }, sizes: { <edge>: { <id>: length } } }
@@ -72,6 +73,9 @@ function normalize(stored, ids) {
         if (rawSeparators && items.length === raw.length && items.length > 0
             && typeof k === "number" && k % 1 === 0 && k >= 0 && k <= items.length) _stretch(out[e], k);
     }
+    const last = {};
+    for (const id of ids) if (!seen[id] && stored && stored.last && EDGES.indexOf(stored.last[id]) >= 0) last[id] = stored.last[id];
+    if (Object.keys(last).length > 0) out.last = last;
     return out;
 }
 
@@ -210,6 +214,10 @@ function send(layout, id, to, fit) {
     if (from === to) return layout;
     const out = _copy(layout);
     if (from) _takeOff(out[from], id);
+    const last = Object.assign({}, out.last);
+    delete last[id];
+    if (!to) last[id] = from;
+    if (Object.keys(last).length > 0) out.last = last; else delete out.last;
     if (!to) return out;
     const e = out[to];
     const n = e.items.length;
@@ -230,6 +238,16 @@ function send(layout, id, to, fit) {
     if (_held(e)) _stretch(e, atEnd ? i : i + 1);
     e.separators[k] = Math.min(gap, _room(out, to, fit));
     return out;
+}
+
+// drawer `id` on or off. On puts it back on the edge it was last on, or the first
+// one with room for its strip; with room on none, on the one it was on.
+function turn(layout, id, on, fit) {
+    if (on === (edgeOf(layout, id) !== "")) return layout;
+    if (!on) return send(layout, id, "", fit);
+    const was = layout.last && layout.last[id] || "right";
+    const holds = e => _sum(layout[e].items.concat([id]).map(d => fit.sizes[e][d] || 0)) <= fit.length[e];
+    return send(layout, id, [was, "right", "left", "top", "bottom"].find(holds) || was, fit);
 }
 
 // `edge` with its drawers at the given places, in that order, `length` long:

@@ -2,9 +2,9 @@
 // How settings combine. No I/O: Main.qml owns the stored copy and the writer.
 //
 // defaults: { layout: {...}, shared: { key: v }, drawers: { <id>: { key: v } } }
-// stored:   pluginApi.pluginSettings: the layout whole under "layout" (see
-//           layout.js), the settings every drawer shares as flat keys (Ryoku
-//           Hub writes those), and each drawer's own as one object under its id
+// stored:   the settings file: the layout whole under "layout" (see
+//           layout.js), the settings every drawer shares as flat keys,
+//           and each drawer's own as one object under its id
 // pending:  unsaved edits: "layout" for the whole layout, "key" for a shared
 //           setting, "<id>/key" for one of a drawer's
 
@@ -45,8 +45,8 @@ function _same(a, b) {
     return typeof a === "object" || typeof b === "object" ? JSON.stringify(a) === JSON.stringify(b) : String(a) === String(b);
 }
 
-// what to hand ryoku-plugins-place: the layout and shared settings that
-// changed, and each changed drawer's whole object (the writer replaces it, so it carries the rest along)
+// what to change in the stored settings: the layout and shared settings that
+// changed, and each changed drawer's whole object (it carries the rest along)
 function changes(stored, pending) {
     const out = {};
     for (const k in pending) {
@@ -66,24 +66,4 @@ function settle(stored, pending) {
     for (const k in pending)
         if (!_same(_storedValue(stored, k), pending[k])) out[k] = pending[k];
     return out;
-}
-
-// this plugin's placement, its settings included, or null. `text` is what
-// Ryoku's discover.sh prints: every enabled plugin with its placement. A plugin
-// that is off or gone is not listed, so removing this one does not bring its
-// entry back.
-function placement(text) {
-    let all;
-    try { all = JSON.parse(text); } catch (e) { return null; }
-    const entry = Array.isArray(all) ? all.find(p => p.id === "edge-drawers") : null;
-    return entry ? entry.placement || {} : null;
-}
-
-// whether the quick view, if that is how the plugin is placed, is anywhere but
-// the centre. Never placed counts:
-// Ryoku then docks it at the top.
-function quickViewMoved(placement) {
-    if (placement.host === "desktopWidget") return false;
-    const at = placement.framePopout;
-    return !at || at.edge !== "center";
 }

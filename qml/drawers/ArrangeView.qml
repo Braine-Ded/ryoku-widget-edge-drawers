@@ -297,7 +297,7 @@ PanelWindow {
             const a = Layout.ANCHORS;
             if (s.edge !== "") view.anchor(s.edge, a[(a.indexOf(view.layout[s.edge].anchor) + 1) % a.length]);
         }
-        else if (k === Qt.Key_Comma) { view.svc.endArrange(); view.svc.openHub(); }
+        else if (k === Qt.Key_Comma) { view.svc.endArrange(); view.svc.openPane(); }
         else if (k === Qt.Key_Question || k === Qt.Key_F1 || (ctrl && k === Qt.Key_Slash)) view.more = !view.more;
         else return;
         ev.accepted = true;

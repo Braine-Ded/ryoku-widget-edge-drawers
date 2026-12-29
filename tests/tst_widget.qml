@@ -1,51 +1,50 @@
 import QtQuick
 import QtTest
 import Quickshell.Io
-import "../qml/drawers"
+import shell.modules.desktop.Singletons as Desktop
+import "../qml/set"
 import "../qml/components/desktopWidgets/edge-drawers"
-import "../qml/drawers/leader.js" as Leader
 
-// Nothing on the desktop. Placed as a popout, it is the quick view: the todo drawer's
-// content through a stand-in for its DrawerCtl, which has to do what the real one does.
+// The tile and its settings pane, as Ryoku makes and drives them.
 Item {
     id: top
-    width: 440; height: 560
-    Component { id: service; Main {} }
-    Component { id: api; QtObject { property var pluginSettings: ({}); property var mainInstance } }
-    Component { id: widget; Widget { anchors.fill: parent; active: true; density: "full" } }
-    Component { id: hosted; Widget {} }
+    width: 400; height: 600
+    Host { id: host }
+    Component { id: tile; Widget {} }
+    Component { id: pane; EdgeDrawersOptions {} }
     TestCase {
         name: "Widget"
         when: windowShown
-        // As Ryoku's hosts do: pluginApi first, then the density. On the desktop it
-        // is only there so that Ryoku loads the drawers; its tile adds 18 px a side.
-        function test_it_is_nothing_on_the_desktop_and_the_list_in_a_popout_data() {
-            return [{ tag: "desktop", density: "compact", width: -36, list: false }, { tag: "popout", density: "full", width: 440, list: true }];
+        property var svc
+        function init() { host.reset(); }
+        function cleanup() { if (svc) svc.destroy(); svc = null; wait(0); }
+        function test_the_tile_brings_the_drawers_and_shows_nothing() {
+            const t = createTemporaryObject(tile, top); t.screen = { name: "TEST-1" };      // Ryoku sets it after
+            compare(t.slotHidden, true); compare(DrawerSet.wanted, ["TEST-1"]);
+            host.settle(); tryCompare(DrawerSet, "drawing", true); t.destroy(); wait(0);
+            compare(DrawerSet.wanted, []);
+            Desktop.Config.on = {};
         }
-        function test_it_is_nothing_on_the_desktop_and_the_list_in_a_popout(row) {
-            Fake.reset(); Leader.owner = null;
-            const svc = createTemporaryObject(service, top), a = api.createObject(svc);
-            a.mainInstance = svc; svc.pluginApi = a;
-            const w = createTemporaryObject(hosted, top);
-            w.pluginApi = a; w.density = row.density; w.active = true; wait(20);
-            compare(w.implicitWidth, row.width); compare(w.implicitHeight > 0, row.list);
-            compare(findChild(w, "set-folder") !== null, row.list);
+        function open(settings) { svc = host.start(settings); const p = createTemporaryObject(pane, top, { set: svc }); wait(20); return p; }
+        function test_its_switches_and_the_layout_agree() {
+            const p = open({}), todo = findChild(p, "on-todo"), cal = findChild(p, "on-calendar");
+            compare([todo.checked, cal.checked], [true, false]);
+            cal.toggle(); cal.toggled(); compare(svc.drawer("calendar").isOn, true); verify(host.saved().layout);
+            svc.turn("calendar", false); compare(cal.checked, false);       // as the Arrange view does
+            todo.toggle(); todo.toggled(); compare(svc.drawer("todo").isOn, false);
         }
-        function test_choosing_the_task_folder_is_saved() {
-            Fake.reset(); Leader.owner = null;
-            Object.assign(Leader.state, { drawers: {}, pending: {}, arrangeScreen: "" });
-            const svc = createTemporaryObject(service, top), a = api.createObject(svc);
-            a.mainInstance = svc; svc.pluginApi = a;
-            for (let i = 0; i < 6; i++) Fake.finishAll();
-            const w = createTemporaryObject(widget, top, { pluginApi: a }); wait(20);
-            const field = findChild(w, "set-folder"); verify(field);
-            Fake.output.find = "0 t\n";
-            let told = null;
-            field.row.apply("/t", wrong => told = wrong);
-            for (let i = 0; i < 6; i++) Fake.finishAll();
-            compare(told, "");
-            const saved = Fake.ran("ryoku-plugins-place").filter(c => c[2] === "settings").map(c => JSON.parse(c[3]));
-            compare(saved[0].todo.folder, "/t");
+        function test_the_style_is_chosen_there() {
+            const p = open({}), s = findChild(p, "style"); compare(s.currentIndex, 0);
+            s.activated(3); compare(host.saved().stripStyle, "line"); compare(s.currentIndex, 3);
+        }
+        function test_arrange_opens_from_there() {
+            const p = open({}); findChild(p, "arrange").clicked(); compare(svc.arrangeScreen, "TEST-1");
+        }
+        // Ryoku makes a tab of each: read from the pane's own children
+        function test_its_headings_are_tabs() {
+            const p = open({}), tabs = [];
+            for (const c of p.children) if (c.ryoSection === true && c.label) tabs.push(c.label);
+            compare(tabs, ["Drawers", "Style"]);
         }
     }
 }

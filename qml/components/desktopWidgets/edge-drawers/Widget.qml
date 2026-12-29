@@ -1,74 +1,59 @@
-pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
-import Quickshell.Io
-import "../../../drawers"
+import Lithic
+import shell.services as Ryoku
+import shell.barkit as Style
+import "../../../set"
 
-// Ryoku makes this wherever the plugin is placed. By default that is the desktop,
-// where it is nothing at all: a placement there is the only one for which Ryoku
-// loads the service, and so the drawers, by itself.
-//
-// Placed as a popout, it is the centred quick view (`ryoku-shell plugin
-// edge-drawers`): the todo drawer's list, settings and keys, over the same task file.
+// The tile. Ryoku makes one on every monitor that has it on, and it tells the set
+// of drawers so. It is hidden: only while the desktop is edited does it show what
+// it is, so that it can be found, moved and set up.
 Item {
-    id: root
+    id: tile
 
-    property var pluginApi
-    property var screen
-    property bool active: false
-    // "compact" on the desktop, "full" in a popout. Set after pluginApi, so until
-    // then nothing is built.
-    property string density: ""
-    readonly property bool asked: root.density === "full"
-    property real s: 1
-    property real widthBudget: 0
-    property bool open: false
-    property real reveal: 0
-    property bool tabActive: false
-    signal requestClose()
+    // set by Ryoku
+    property string faceId: ""
+    property string kind: ""
+    property string prefix: ""
+    property var screen: null
+    property real hostX: 0
+    property real hostY: 0
+    property real scaleCfg: 1
+    property real radiusCfg: -1
+    property string sizeCfg: ""
+    property string inkColorA: ""
+    property bool ryokuStyle: false
+    property var optionOverrides: ({})
 
-    readonly property var service: pluginApi ? pluginApi.mainInstance : null
-    readonly property var todo: root.service ? root.service.drawer("todo") : null
+    readonly property bool slotHidden: true
+    readonly property string monitor: tile.screen ? String(tile.screen.name || "") : ""
+    property var set: DrawerSet
+    Component.onCompleted: tile.set.join(tile)
+    Component.onDestruction: tile.set.leave(tile)
 
-    // what the todo views drive here: a page switch and a close
-    QtObject {
-        id: shim
-        readonly property string drawerId: "todo"
-        property string mode: "key"
-        property string page: "main"
-        onPageChanged: if (page !== "settings" && root.service) root.service.commit()
-        function close() { closer.running = true; }
-        readonly property var cfg: root.todo ? root.todo.cfg : ({})
-        readonly property string name: "TODO"
-        function set(k, v) { if (root.todo) root.todo.set(k, v); }
-        function arrange() { if (root.todo) { root.todo.arrange(); closer.running = true; } }
-        function openHub() { if (root.service) { root.service.openHub(); closer.running = true; } }
-        function resetSettings() { if (root.todo) root.todo.resetSettings(); }
-        function commit() { if (root.todo) root.todo.commit(); }
-    }
-    Process { id: closer; command: ["ryoku-shell", "plugin", "edge-drawers"] }
+    readonly property real s: tile.scaleCfg > 0 ? tile.scaleCfg : 1
+    implicitWidth: card.width * tile.s
+    implicitHeight: card.height * tile.s
 
-    readonly property bool ready: root.asked && root.todo !== null && root.todo.cfg !== undefined
-    // the desktop's tile adds 18 px a side, which would take clicks on the wallpaper
-    implicitWidth: !root.asked ? -36 : root.ready ? root.todo.cfg.width : 360
-    implicitHeight: !root.asked ? -36 : !root.ready ? 200 : Math.min(560, views.item ? views.item.implicitHeight : 200)
-
-    onActiveChanged: {
-        if (active) { shim.page = "main"; focusTimer.restart(); }
-        else if (root.asked && root.service) root.service.commit();
-    }
-    Timer { id: focusTimer; interval: 80; onTriggered: if (views.item) views.item.focusInput() }
-
-    Loader {
-        id: views
-        anchors.fill: parent
-        active: root.ready
-        focus: true
-        sourceComponent: Component {
-            TodoBody {
-                ctl: shim
-                todos: root.service.todos
-                live: root.active
+    Style.StyleRect {
+        id: card
+        width: 240
+        height: column.implicitHeight + LithicTokens.space.s4 * 2
+        scale: tile.s
+        transformOrigin: Item.TopLeft
+        color: tile.ryokuStyle ? "transparent" : Ryoku.Theme.surface
+        radius: tile.radiusCfg >= 0 ? tile.radiusCfg : Ryoku.Theme.designRadius(16, Ryoku.Theme.cuts.small)
+        Column {
+            id: column
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: LithicTokens.space.s4 }
+            spacing: LithicTokens.space.s2
+            Label { text: "Edge drawers" }
+            Label {
+                objectName: "why"
+                width: parent.width
+                wrapMode: Text.Wrap
+                typeRole: "detail"
+                text: tile.set.pluginOn ? "Waiting: the Edge drawers plugin is on. Turn it off in Ryoku Settings › Add-ons."
+                    : "Hidden. Open this tile's settings to turn drawers on or off."
             }
         }
     }

@@ -4,27 +4,92 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-import Ryoku.PluginKit.Singletons as Kit
+import shell.services as Ryoku
+import shell.modules.desktop.Singletons as Desktop
 import "kit"
 import "leader.js" as Leader
 import "settings.js" as Settings
 import "layout.js" as Layout
 
-// The plugin's logic: every drawer's settings and state, and the layout of each
-// screen edge. None of Ryoku's own places for a plugin can hold a drawer, so they
-// are drawn here, once per shell (the first service instance to load wins; see
-// leader.js), on every screen. The plugin is placed on the desktop only so that
-// Ryoku loads this at login (content/Widget.qml).
+// The set: everything about the drawers, once for the whole shell (qml/set).
+// Ryoku makes a tile on every monitor (Widget.qml), and the tiles say where the
+// drawers are wanted; the windows belong here, so hiding or moving a tile does
+// nothing to them. The tile's settings pane and the drawers read and change this.
 //
-// Settings live in plugins.json like every plugin's: the layout of the four
-// edges (layout.js, ADR-0004), edited in the Arrange view; what every drawer
-// shares (its strip, how it opens and closes), edited in Ryoku Settings;
-// and each drawer's own settings, one object under its id, edited in the
-// drawer.
+// The settings are one file of ours, which only this writes: the layout of the
+// four edges (layout.js, ADR-0004), what every drawer shares (its strip, how it
+// opens and closes), and each drawer's own, one object under its id.
 Item {
     id: svc
 
-    property var pluginApi
+    // ── when it draws ──
+    // Three things that a prototype showed to go wrong, one rule each:
+    // - A tile that exists is not one in use: Ryoku's widget list loads a real
+    //   one as a preview. A monitor counts only if Ryoku has the tile on there.
+    // - An update loads from a folder of its own, so it is a second set beside
+    //   this one. The one whose folder is no longer in use stops at once, and the
+    //   new one starts a turn later.
+    // - Quickshell refuses a second IPC handler of a name and never tries again,
+    //   so the old one's is switched off, not left to be destroyed later.
+    readonly property string prefix: "edgeDrawers"       // the tile's, in roster.json
+    property var tiles: []
+    function join(tile) { svc.tiles = svc.tiles.concat([tile]); }
+    function leave(tile) { svc.tiles = svc.tiles.filter(t => t !== tile); }
+    function tileOn(monitor) { return Desktop.Config.get(svc.prefix + "Enabled", monitor) === true; }
+    readonly property string folder: Qt.resolvedUrl("../..").toString().replace(/\/*$/, "/")
+    readonly property bool current: Ryoku.Shells.contributions("desktopWidgets").some(c => c.itemId === "edge-drawers" && String(c.widgetUrl).startsWith(svc.folder))
+    readonly property var wanted: svc.tiles.map(t => t.monitor).filter((m, i, all) => m !== "" && all.indexOf(m) === i && svc.tileOn(m))
+    // the plugin this comes from draws the same drawers and has the same IPC name
+    property bool pluginOn: false
+    readonly property bool barred: !svc.current || svc.pluginOn
+    // nothing before the settings are known, or the strips would jump at login
+    readonly property bool asked: svc.wanted.length > 0 && !svc.barred && svc.known && rival.known
+    property bool drawing: false
+    property var monitors: []            // where they are drawn, kept while waiting
+    readonly property var screens: Quickshell.screens.filter(s => svc.monitors.includes(s.name))
+    onWantedChanged: if (svc.wanted.length > 0) svc.monitors = svc.wanted
+    onAskedChanged: {
+        if (svc.asked) { linger.stop(); Qt.callLater(svc.start); return; }
+        if (!svc.drawing || svc.barred) return;
+        // a monitor that sleeps or is plugged in again takes its tile along for a
+        // moment; one the user turned off is not waited for
+        if (svc.monitors.some(svc.tileOn)) linger.restart(); else svc.stop();
+    }
+    onBarredChanged: if (svc.barred) svc.stop()
+    Timer { id: linger; interval: 5000; onTriggered: if (!svc.asked) svc.stop() }
+    function start() {
+        if (!svc.asked || svc.drawing) return;
+        keeper.active = true;
+        svc.keep = keeper.item;
+        windows.active = true;
+        svc.drawing = true;
+        svc.askReserved();
+    }
+    function stop() {
+        linger.stop();
+        if (!svc.drawing) return;
+        if (svc.arrangeScreen !== "") svc.endArrange(); else svc.commit();
+        svc.keep.flush();                // another version may read them next
+        Object.assign(Leader.state, { undo: [], undoEvents: [] });      // the files may be others' by the next start
+        svc.drawing = false;
+        windows.active = false;          // before what the drawers show
+        keeper.active = false;
+    }
+    FileView {
+        id: rival
+        property bool known: false
+        path: svc.config + "/ryoku/plugins.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let all = null;
+            try { all = JSON.parse(rival.text()); } catch (e) {}      // half written: it is read again
+            if (all) svc.pluginOn = !!all["edge-drawers"] && all["edge-drawers"].enabled === true;
+            rival.known = true;
+        }
+        onLoadFailed: { svc.pluginOn = false; rival.known = true; }
+    }
 
     // ── drawers ──
     // To add a drawer: a DrawerCtl here and its defaults below. It starts off;
@@ -34,7 +99,7 @@ Item {
         svc: svc
         drawerId: "todo"
         name: "TODO"
-        body: Component { TodoBody { ctl: todoCtl; todos: tasks } }
+        body: Component { TodoBody { ctl: todoCtl; todos: svc.keep.tasks } }
     }
     DrawerCtl {
         id: systemCtl
@@ -49,14 +114,14 @@ Item {
         drawerId: "calendar"
         name: "CALENDAR"
         face: calendarCtl.cfg.stripShows === "time" ? dateFace : null
-        body: Component { CalendarBody { ctl: calendarCtl; events: calendarEvents; now: clock.date } }
+        body: Component { CalendarBody { ctl: calendarCtl; events: svc.keep.events; now: clock.date } }
     }
     DrawerCtl {
         id: notesCtl
         svc: svc
         drawerId: "notes"
         name: "NOTES"
-        body: Component { NotesBody { ctl: notesCtl; store: notes } }
+        body: Component { NotesBody { ctl: notesCtl; store: svc.keep.notes } }
     }
     DrawerCtl {
         id: trayCtl
@@ -64,9 +129,9 @@ Item {
         drawerId: "tray"
         name: "TRAY"
         // no more icons than rows, so that many apps don't take the whole edge
-        readonly property var icons: trayItems.item && trayCtl.cfg.stripShows === "icons" ? trayItems.item.shown.slice(0, trayCtl.cfg.maxRows) : []
+        readonly property var icons: svc.tray.item && trayCtl.cfg.stripShows === "icons" ? svc.tray.item.shown.slice(0, trayCtl.cfg.maxRows) : []
         face: trayCtl.icons.length > 0 ? trayFace : null
-        body: Component { TrayBody { ctl: trayCtl; tray: trayItems.item; missing: trayItems.status === Loader.Error } }
+        body: Component { TrayBody { ctl: trayCtl; tray: svc.tray.item; missing: svc.tray.status === Loader.Error } }
     }
     Component { id: dateFace; DateFace { now: clock.date; timeFormat: calendarCtl.cfg.timeFormat; stacked: calendarCtl.cfg.stripLines === "stacked" } }
     Component { id: trayFace; TrayFace { apps: trayCtl.icons } }
@@ -82,11 +147,9 @@ Item {
         // the first layout. A drawer added later stays out of it, so it
         // starts off for everyone.
         layout: { right: { anchor: "end", items: ["system", "todo"], separators: [24, 8, 24] } },
-        // the Hub's fields; the manifest's metadata.settings says the same
         shared: {
             strip: true, stripStyle: "ryoku", stripLabel: true, stripThickness: 6, stripOpacity: 70, stripClick: false,
-            openDelay: 120, closeOnLeave: true, closeDelay: 500, pinOnClick: true,
-            arrangeNow: false
+            openDelay: 120, closeOnLeave: true, closeDelay: 500, pinOnClick: true
         },
         drawers: {
             todo: Object.assign({}, svc.look, {
@@ -101,63 +164,63 @@ Item {
             tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 })
         }
     })
-    // Not every Ryoku host hands over later changes: a popout gets its copy
-    // once. So the stored settings are read here too (`placement`).
-    readonly property var handed: (svc.pluginApi && svc.pluginApi.pluginSettings) ? svc.pluginApi.pluginSettings : ({})
-    onHandedChanged: if (svc.isLeader) placement.ask()
-    property var read: null
-    readonly property var stored: svc.read || svc.handed
+    readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
+    property var stored: ({})
+    property bool known: false           // read, or found missing
+    property string problem: ""          // with the settings file
+    JsonFile {
+        id: settingsFile
+        dir: svc.config + "/ryoku/subshells/edge-drawers"
+        name: "settings"
+        what: "settings file"
+        lead: svc.current
+        value: svc.stored
+        // one that is damaged changes nothing: the last good ones stay
+        read: text => {
+            let all = {};
+            if (text !== "") try { all = JSON.parse(text); } catch (e) { all = null; }
+            const ok = all !== null && typeof all === "object" && !Array.isArray(all);
+            if (ok) svc.stored = all;
+            svc.known = true;
+            return { damaged: !ok };
+        }
+        onProblem: text => { svc.problem = text; svc.known = true; }
+        onWritableChanged: if (settingsFile.writable) svc.commit()
+    }
     // without Ryoku's library its style can't be drawn; what is stored stays as it is
     readonly property var usable: svc.stored.stripStyle === "ryoku" && Theme.ryoku === null ? Object.assign({}, svc.stored, { stripStyle: "tab" }) : svc.stored
-    // an edit shows at once; the stored copy catches up when plugins.json
-    // reloads, which drops the edits it now carries
+    // an edit shows at once and is dropped when the stored copy carries it
     property var pending: Leader.state.pending
     onPendingChanged: Leader.state.pending = svc.pending
-    // Ryoku loads one service per monitor; only the leader keeps the unsaved
-    // edits, so a copy that is not drawing can't write a stale set back
     onStoredChanged: {
-        if (!svc.isLeader) return;
         const left = Settings.settle(svc.stored, svc.pending);
         if (Object.keys(left).length !== Object.keys(svc.pending).length) svc.pending = left;
     }
     readonly property var cfg: Settings.resolve(svc.defaults, svc.usable, svc.pending)
     Binding { target: Theme; property: "style"; value: svc.cfg.shared.stripStyle; restoreMode: Binding.RestoreNone }
 
-    // Edits apply live and are saved by commit(), when a settings page is left
-    // or a drawer closes: saving rewrites plugins.json, which makes Ryoku
-    // rebuild this service.
-    // The quick view may talk to any monitor's copy: edits and saves go to
-    // the leader's.
-    function set(key, value) {
-        if (!svc.isLeader && Leader.owner) { Leader.owner.set(key, value); return; }
-        const p = Object.assign({}, svc.pending); p[key] = value; svc.pending = p;
-    }
+    // Edits apply live and are saved by commit(), when a settings page is left or
+    // a drawer closes. The Arrange view saves once, when it is left. What could
+    // not be saved is tried again with the next one.
+    function set(key, value) { const p = Object.assign({}, svc.pending); p[key] = value; svc.pending = p; }
     function commit() {
-        if (!svc.isLeader && Leader.owner) { Leader.owner.commit(); return; }
-        // no pluginApi yet (being built): the stored copy is not known, and a
-        // write now would replace each edited drawer's object with just the
-        // edits. The Arrange view saves once, when it is left.
-        if (!svc.pluginApi || svc.arrangeScreen !== "") return;
-        if (writer.running) { svc.again = true; return; }
+        if (svc.arrangeScreen !== "") return;
         const out = Settings.changes(svc.stored, svc.pending);
         if (Object.keys(out).length === 0) return;
-        writer.command = ["ryoku-plugins-place", "edge-drawers", "settings", JSON.stringify(out)];
-        writer.running = true;
-    }
-    // a save asked for while one is being written runs after it
-    property bool again: false
-    Process {
-        id: writer
-        onExited: {
-            placement.ask();
-            if (svc.again) { svc.again = false; svc.commit(); }
-        }
+        const next = Object.assign({}, svc.stored, out);
+        if (settingsFile.save(next)) svc.stored = next;
     }
 
     // ── layout ──
     readonly property var layout: Layout.normalize(svc.cfg.layout, svc.drawers.map(d => d.drawerId))
     function edgeOf(id) { return Layout.edgeOf(svc.layout, id); }
     function setLayout(l) { svc.set("layout", l); }
+    // on goes back to the edge it was last on, if there is room
+    function turn(id, on) {
+        const all = svc.screens.length > 0 ? svc.screens : Quickshell.screens;
+        svc.setLayout(Layout.turn(svc.layout, id, on, svc.fit(Math.min(...all.map(s => s.width)), Math.min(...all.map(s => s.height)))));
+        svc.commit();
+    }
     // where each drawer's strip is on `edge`, `length` px long
     function segmentsOn(edge, length) {
         const e = svc.layout[edge];
@@ -178,7 +241,7 @@ Item {
     // how far a drawer on `edge` reaches over reserved space (layout.js). Only
     // Hyprland tells what is reserved; on other compositors this is 0.
     function rimOn(screen, edge) {
-        const rails = Kit.Config.normalizedFrameBars ? Kit.Config.normalizedFrameBars.rails : null;
+        const rails = Ryoku.Config.normalizedFrameBars ? Ryoku.Config.normalizedFrameBars.rails : null;
         return Layout.rim(svc.reservedOn(screen), edge, rails ? rails[edge] : null);
     }
     // px on the left, top, right and bottom, or null
@@ -191,9 +254,9 @@ Item {
     // or a drawer's edge changed length (Drawer.qml). Ryoku slides the change
     // in over 250 ms, hence the wait.
     function askReserved() { askTimer.restart(); }
-    Timer { id: askTimer; interval: 500; running: svc.isLeader; onTriggered: Hyprland.refreshMonitors() }
+    Timer { id: askTimer; interval: 500; onTriggered: Hyprland.refreshMonitors() }
     Connections {
-        target: Kit.Config
+        target: Ryoku.Config
         function onNormalizedFrameBarsChanged() { svc.askReserved(); }
     }
     // counts the times the frame's window opened: on a new monitor, or when
@@ -201,9 +264,8 @@ Item {
     property int frameOpened: 0
     Connections {
         target: Hyprland
-        enabled: svc.isLeader
+        enabled: svc.drawing
         function onRawEvent(event) {
-            if (event.name === "activewindow") { svc.hubShown = event.data.startsWith("ryoku-hub,"); return; }
             if (["openlayer", "closelayer", "configreloaded"].indexOf(event.name) < 0) return;
             svc.askReserved();
             if (event.name === "openlayer" && event.data === "ryoku-frame") svc.frameOpened++;
@@ -215,6 +277,7 @@ Item {
     property string arrangeScreen: Leader.state.arrangeScreen || ""
     onArrangeScreenChanged: Leader.state.arrangeScreen = svc.arrangeScreen
     function arrange() {
+        if (!svc.drawing) return;        // there is nothing to show it on
         for (const d of svc.drawers) d.close();
         svc.arrangeScreen = svc.focusedScreenName();
     }
@@ -223,78 +286,48 @@ Item {
         svc.commit();
     }
 
-    // The Hub opens it with a switch, its only control that a plugin can use as
-    // a button: a choice with one option never fires. It is turned off at once, before the view holds back saves, so a
-    // restart doesn't open the view again; until the stored copy catches up,
-    // the unsaved edit keeps a reload or a rebuild from doing so.
-    readonly property bool arrangeAsked: svc.isLeader && svc.cfg.shared.arrangeNow === true
-    onArrangeAskedChanged: Qt.callLater(svc.answerButton)
-    function answerButton() {
-        if (!svc.arrangeAsked) return;
-        svc.set("arrangeNow", false);
-        svc.commit();
-        svc.arrange();
-    }
-
-    // the settings every drawer shares are in the Hub
-    function openHub() { hub.running = true; }
-    Process { id: hub; command: ["ryoku-shell", "hub", "open", "addons"] }
-
-    // ── what Ryoku has stored for the plugin ──
-    // Its settings, and where it is placed. When a user has placed it as a
-    // popout, that is the quick view, and Ryoku's placement map could move it
-    // onto a hover zone of its own. It belongs in the centre, so it is put back.
-    //
-    // Only the Hub changes these from outside, so they are asked for while its
-    // window is in front, and once more when it no longer is.
-    property bool hubShown: false
-    onHubShownChanged: placement.ask()
-    Timer { interval: 1000; repeat: true; running: svc.hubShown; onTriggered: placement.ask() }
-    Process {
-        id: placement
-        property bool again: false
-        property string last: ""
-        // asked while it runs: it may have read already, so it runs once more
-        function ask() { if (placement.running) placement.again = true; else placement.running = true; }
-        readonly property string root: Quickshell.env("RYOKU_SHELL_DIR") || Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
-        command: ["bash", placement.root + "/quickshell/plugins/discover.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const p = Settings.placement(this.text);
-                if (!p) return;
-                const now = JSON.stringify(p.settings || null);
-                if (now !== placement.last) { placement.last = now; svc.read = p.settings || null; }
-                if (Settings.quickViewMoved(p)) centre.running = true;
-            }
-        }
-        onExited: if (placement.again) { placement.again = false; Qt.callLater(placement.ask); }
-    }
-    Process {
-        id: centre
-        command: ["ryoku-plugins-place", "edge-drawers", "framePopout", "center", "center"]
-    }
+    // the tile's settings pane, which opens though the tile is hidden
+    function openPane() { Ryoku.ShellState.requestWidgetCustomize(svc.focusedScreenName(), svc.prefix); }
 
     // ── what the drawers keep ──
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ryoku/plugins/edge-drawers"
-    TaskStore { id: tasks; stateDir: svc.stateDir; home: Quickshell.env("HOME"); chosen: todoCtl.cfg.folder; lead: svc.isLeader }
-    readonly property alias todos: tasks
-    EventStore { id: calendarEvents; dir: svc.stateDir; lead: svc.isLeader }
-    NoteFiles { id: noteFiles }
-    NoteStore {
-        id: notes
-        on: svc.isLeader && notesCtl.isOn
-        files: noteFiles
-        home: Quickshell.env("HOME")
-        stateDir: svc.stateDir
-        chosen: notesCtl.cfg.folder
-    }
-    // by file name, so that a Quickshell without a tray breaks only this drawer
+    // read when the drawers are first drawn and let go when they stop, so a set
+    // that comes back can't hold notes or tasks from before
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ryoku/subshells/edge-drawers"
+    property var keep: null
+    readonly property var tray: svc.keep ? svc.keep.tray : ({ item: null, status: Loader.Null })
     Loader {
-        id: trayItems
-        readonly property bool on: svc.isLeader && trayCtl.isOn
-        onOnChanged: if (trayItems.on) trayItems.setSource("TrayItems.qml", { dir: svc.stateDir }); else trayItems.source = "";
+        id: keeper
+        active: false
+        sourceComponent: Component {
+            Item {
+                readonly property alias tasks: tasks
+                readonly property alias events: calendarEvents
+                readonly property alias notes: notes
+                readonly property alias tray: trayItems
+                function flush() { if (notes.ready) { notes.writeDrafts(); noteFiles.finish(); } }
+                TaskStore { id: tasks; stateDir: svc.stateDir; home: Quickshell.env("HOME"); chosen: todoCtl.cfg.folder }
+                EventStore { id: calendarEvents; dir: svc.stateDir }
+                NoteFiles { id: noteFiles }
+                NoteStore {
+                    id: notes
+                    on: notesCtl.isOn
+                    files: noteFiles
+                    home: Quickshell.env("HOME")
+                    stateDir: svc.stateDir
+                    chosen: notesCtl.cfg.folder
+                }
+                // by file name, so that a Quickshell without a tray breaks only this drawer
+                Loader {
+                    id: trayItems
+                    readonly property bool on: trayCtl.isOn
+                    onOnChanged: trayItems.fill()
+                    Component.onCompleted: trayItems.fill()
+                    function fill() { if (trayItems.on) trayItems.setSource("TrayItems.qml", { dir: svc.stateDir }); else trayItems.source = ""; }
+                }
+            }
+        }
     }
-    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: calendarCtl.isOn }
+    SystemClock { id: clock; precision: SystemClock.Minutes; enabled: svc.drawing && calendarCtl.isOn }
 
     // ── open state ──
     function drawer(name) { return svc.drawers.find(d => d.drawerId === name) || null; }
@@ -305,23 +338,15 @@ Item {
         for (const d of svc.drawers) if (d.drawerId !== except && d.inUse) d.close();
     }
     function focusedScreenName() {
-        const m = Hyprland.focusedMonitor;
-        if (m && m.name) return m.name;
-        const s = Quickshell.screens;
-        return s.length > 0 ? s[0].name : "";
+        const m = Hyprland.focusedMonitor, shown = svc.screens.map(s => s.name);
+        // a monitor without the tile has no drawers to open
+        if (m && m.name && (shown.length === 0 || shown.includes(m.name))) return m.name;
+        return shown[0] || (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "");
     }
 
-    // ── one set of drawers per shell ──
-    property bool isLeader: false
-    // asked again when the one that leads is gone (leader.js)
-    function lead() { svc.isLeader = Leader.claim(svc); }
-    function leaderLeft() { Qt.callLater(svc.lead); }
-    Component.onCompleted: svc.lead()
-    onIsLeaderChanged: if (svc.isLeader && svc.pluginApi) placement.ask()
-    Component.onDestruction: Leader.release(svc)
-
     Loader {
-        active: svc.isLeader
+        id: windows
+        active: false
         sourceComponent: Component {
             Item {
                 // every drawer, loaded while it is on an edge; a layout edit
@@ -334,7 +359,7 @@ Item {
                         active: slot.modelData.isOn
                         sourceComponent: Component {
                             Variants {
-                                model: Quickshell.screens
+                                model: svc.screens
                                 Drawer {
                                     ctl: slot.modelData
                                     svc: svc
@@ -347,19 +372,20 @@ Item {
                     model: Quickshell.screens.filter(s => s.name === svc.arrangeScreen)
                     ArrangeView { svc: svc }
                 }
-                IpcHandler {
-                    target: "edgeDrawers"
-                    function toggle(name: string): void { const d = svc.drawer(name); if (d) d.toggle(); }
-                    function open(name: string): void { const d = svc.drawer(name); if (d) d.open(svc.focusedScreenName(), "key"); }
-                    function close(name: string): void { const d = svc.drawer(name); if (d) d.close(); }
-                    function settings(name: string): void {
-                        const d = svc.drawer(name);
-                        if (d) { d.page = "settings"; d.open(svc.focusedScreenName(), "key"); }
-                    }
-                    function state(name: string): string { const d = svc.drawer(name); return !d ? "unknown" : d.mode === "" ? "closed" : d.mode; }
-                    function arrange(): void { if (svc.arrangeScreen) svc.endArrange(); else svc.arrange(); }
-                }
             }
         }
+    }
+    IpcHandler {
+        enabled: svc.drawing
+        target: "edgeDrawers"
+        function toggle(name: string): void { const d = svc.drawer(name); if (d) d.toggle(); }
+        function open(name: string): void { const d = svc.drawer(name); if (d) d.open(svc.focusedScreenName(), "key"); }
+        function close(name: string): void { const d = svc.drawer(name); if (d) d.close(); }
+        function settings(name: string): void {
+            const d = svc.drawer(name);
+            if (d) { d.page = "settings"; d.open(svc.focusedScreenName(), "key"); }
+        }
+        function state(name: string): string { const d = svc.drawer(name); return !d ? "unknown" : d.mode === "" ? "closed" : d.mode; }
+        function arrange(): void { if (svc.arrangeScreen) svc.endArrange(); else svc.arrange(); }
     }
 }

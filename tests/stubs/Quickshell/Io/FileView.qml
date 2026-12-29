@@ -15,6 +15,7 @@ QtObject {
     signal saveFailed(int error)
     signal fileChanged()
     function text() { return Fake.files[view.path] || ""; }
+    function data() { return null; }
     function reload() {
         if (view.path in Fake.files) view.loaded();
         else if (view.path !== "") view.loadFailed(FileViewError.FileNotFound);

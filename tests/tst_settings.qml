@@ -88,12 +88,12 @@ TestCase {
         compare(JSON.stringify(Settings.settle({ layout: leftLayout }, { layout: leftLayout })), "{}");
     }
 
-    // ── shared settings: flat keys, set in Ryoku Hub, in force for every drawer ──
-    readonly property var withShared: Object.assign({}, defaults, { shared: { stripThickness: 6, stripStyle: "tab", arrangeNow: false } })
+    // ── shared settings: flat keys, in force for every drawer ──
+    readonly property var withShared: Object.assign({}, defaults, { shared: { stripThickness: 6, stripStyle: "tab", stripLabel: true } })
     function test_shared_data() {
         return [
             { tag: "nothing stored gives the default", stored: {}, key: "stripStyle", want: "tab" },
-            { tag: "a Hub edit reaches the drawer", stored: { stripStyle: "cyber" }, key: "stripStyle", want: "cyber" },
+            { tag: "an edit reaches the drawer", stored: { stripStyle: "cyber" }, key: "stripStyle", want: "cyber" },
             { tag: "a stored 0 stays 0", stored: { stripThickness: 0 }, key: "stripThickness", want: 0 },
             { tag: "a drawer's old copy of it plays no part", stored: { todo: { stripStyle: "line" }, stripStyle: "cyber" }, key: "stripStyle", want: "cyber" },
         ];
@@ -104,24 +104,8 @@ TestCase {
         compare(cfg.todo.width, 360);
     }
     function test_unsaved_shared_edit_wins_and_is_written_flat() {
-        const stored = { arrangeNow: true }, pending = { arrangeNow: false };
-        compare(Settings.resolve(withShared, stored, pending).shared.arrangeNow, false);
-        compare(JSON.stringify(Settings.changes(stored, pending)), JSON.stringify({ arrangeNow: false }));
-    }
-
-    // ── the quick view, when placed as a popout: Ryoku's placement map may move it; it belongs in the centre ──
-    function test_quick_view_moved_data() {
-        const on = place => JSON.stringify([{ id: "other" }, { id: "edge-drawers", placement: place }]);
-        return [
-            { tag: "in the centre", text: on({ framePopout: { edge: "center" } }), want: false },
-            { tag: "not in use", text: on({ host: "desktopWidget" }), want: false },
-            { tag: "moved to an edge", text: on({ framePopout: { edge: "bottom" } }), want: true },
-            { tag: "fresh install, never placed", text: on({}), want: true },
-        ];
-    }
-    function test_quick_view_moved(data) { compare(Settings.quickViewMoved(Settings.placement(data.text)), data.want); }
-    function test_no_placement_when_off_removed_or_the_command_failed() {
-        compare(Settings.placement(JSON.stringify([{ id: "other" }])), null);
-        compare(Settings.placement(""), null);
+        const stored = { stripLabel: true }, pending = { stripLabel: false };
+        compare(Settings.resolve(withShared, stored, pending).shared.stripLabel, false);
+        compare(JSON.stringify(Settings.changes(stored, pending)), JSON.stringify({ stripLabel: false }));
     }
 }

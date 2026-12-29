@@ -1,5 +1,8 @@
 # Edge drawers: the manual
 
+> Copied from the plugin. What it says about installing, Ryoku Settings and the quick view
+> is not true of the widget; that is rewritten in step 2.
+
 Slide-out drawers on the edges of the screen for the Ryoku shell. Put any
 drawer on any of the four edges, in any order, or turn it off, in the
 **Arrange view**: open it from a drawer's gear ("Arrange drawers…") or with
@@ -299,7 +302,7 @@ clears that. To have the popout back, a centred quick view of the todo list:
 
 Ryoku's frame-popout host closes an edge popout as soon as the pointer leaves
 the edge strip (the popout body is outside the input region until it is
-pinned), so a drawer you can click into is drawn by `service/Main.qml` as its
+pinned), so a drawer you can click into is drawn by `qml/drawers/Main.qml` as its
 own layer surface. One service instance per shell draws them (`leader.js`).
 Placed as a framePopout, the plugin is the centred quick view.
 
@@ -341,14 +344,14 @@ Placed as a framePopout, the plugin is the centred quick view.
 
 ## Colours and Ryoku's library
 
-`service/kit/` is the only place that knows them. `Theme` has the colours and fonts every
+`qml/drawers/kit/` is the only place that knows them. `Theme` has the colours and fonts every
 view uses. The `Ryoku*.qml` files beside it draw the "ryoku" style with `import Lithic`,
 and are loaded by file name, so nothing else depends on that library.
 
 ## Adding a drawer
 
-Its content is a `DrawerBody` (`service/DrawerBody.qml`): the drawer's own page,
-its settings and its keys as data. `service/Main.qml` gets a `DrawerCtl` for it and
+Its content is a `DrawerBody` (`qml/drawers/DrawerBody.qml`): the drawer's own page,
+its settings and its keys as data. `qml/drawers/Main.qml` gets a `DrawerCtl` for it and
 its defaults. The header, settings, help, strip, window, layout and saving are
 shared and need nothing more.
 

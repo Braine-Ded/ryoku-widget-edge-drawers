@@ -20,8 +20,8 @@ QtObject {
     readonly property string edge: ctl.svc.edgeOf(ctl.drawerId)
     readonly property bool isOn: ctl.edge !== ""
     function arrange() { ctl.svc.arrange(); }
-    // closed first: opened by a key it holds the keyboard, which the Hub needs
-    function openHub() { ctl.close(); ctl.svc.openHub(); }
+    // closed first: opened by a key it holds the keyboard, which the pane needs
+    function openPane() { ctl.close(); ctl.svc.openPane(); }
     function set(key, value) { ctl.svc.set(ctl.drawerId + "/" + key, value); }
     // how it looks and works, not where the user keeps things
     function resetSettings() {
@@ -58,7 +58,7 @@ QtObject {
     property string page: Leader.drawer(ctl.drawerId).page   // main | settings | help
     property string openScreen: Leader.drawer(ctl.drawerId).openScreen
     // save on closing and on leaving settings, never while being built: the
-    // bindings above settle during construction, before Ryoku sets pluginApi
+    // bindings above settle during construction
     property string lastMode: ""
     property string lastPage: ""
     onModeChanged: {
