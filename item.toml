@@ -2,7 +2,7 @@
 
 id = "edge-drawers"
 name = "Edge Drawers"
-version = "0.2.0"
+version = "0.3.0"
 summary = "Slide-out drawers on the edges of your screen: todo, system, calendar, notes and tray"
 description = "Slide-out drawers on the edges of your screen, over any window: a todo list, a system monitor, a calendar with events, notes, and the system tray. Push the pointer against a strip to peek, click to stay, or use a key. One hidden tile on the desktop holds the switches, the style and where each drawer sits."
 license = "MIT"
@@ -19,8 +19,8 @@ listed = false
 windowManager = "hyprland"
 
 [access]
-commands = "Reads /proc, /sys, df and nvidia-smi for the system drawer, makes and renames the folders and files of your notes and tasks, and moves deleted notes to the trash with gio."
-files = "Keeps tasks, events and notes in its own folder, or in a folder you choose."
+commands = "Reads /proc, /sys, df and nvidia-smi for the system drawer, makes and renames the folders and files of your notes and tasks, and moves deleted notes to the trash with gio. Sends a notification if a drawer cannot be loaded. If you set a command for the tile, a click runs it."
+files = "Keeps tasks, events and notes in its own folder, or in a folder you choose. Shows an image you choose on the tile."
 
 [shell]
 componentsOnly = true

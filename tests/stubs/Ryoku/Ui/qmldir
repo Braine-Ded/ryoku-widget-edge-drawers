@@ -1,2 +1,2 @@
 module Ryoku.Ui
-FileDialogHost 1.0 FileDialogHost.qml
+PickFile 1.0 PickFile.qml

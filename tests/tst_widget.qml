@@ -43,8 +43,8 @@ Item {
             compare(t.slotHidden, true); compare(findChild(t, "face").item, null);
             const on = findChild(p, "tile-shown"); on.toggle(); on.toggled(); wait(0);
             compare(t.slotHidden, false); const face = findChild(t, "face").item; verify(face); compare(face.shape, "Circle");
-            findChild(p, "tile-pick").clicked(); const files = findChild(p, "tile-files"); compare(files.opened, 1);
-            files.selectedFile = "file:///home/test/my%20cat.png"; files.accepted();
+            findChild(p, "tile-pick").clicked(); verify(p.browser); const files = findChild(p.browser.contentItem, "picker"); compare(files.opened, 1);
+            files.picked("file:///home/test/my%20cat.png"); compare(p.browser, null);
             compare(host.saved().tile, { shown: true, image: "/home/test/my cat.png" }); compare(face.image, "/home/test/my cat.png");
             mouseClick(findChild(p, "shape-Heart")); compare(face.shape, "Heart"); tryCompare(face, "broken", true);
             findChild(p, "tile-clear").clicked(); compare(face.broken, false);
@@ -53,6 +53,17 @@ Item {
             const p = open({});
             for (const k in svc.defaults.shared) verify(findChild(p, "set-" + k), k);
             const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved(); compare(host.saved().stripThickness, 14);
+        }
+        function test_reset_is_for_the_tab_it_is_on() {
+            const p = open({ stripStyle: "line", stripThickness: 14, openDelay: 20 }), b = findChild(p, "reset-Strips");
+            verify(b.enabled); b.clicked(); compare([svc.cfg.shared.stripThickness, svc.cfg.shared.stripStyle, svc.cfg.shared.openDelay], [6, "line", 20]); verify(!b.enabled);
+        }
+        function test_what_a_click_on_the_tile_does_is_chosen_there() {
+            const p = open({ tile: { shown: true } }), t = createTemporaryObject(tile, top, { set: svc }), field = findChild(p, "tile-command");
+            compare(findChild(p, "click-settings").kind, "gold"); compare(field.visible, false);
+            findChild(p, "click-command").clicked(); compare(findChild(p, "click-command").kind, "gold"); compare(field.visible, true);
+            field.text = " kitty btop "; field.editingFinished(); compare(host.saved().tile.command, "kitty btop");
+            t.tapped(5, 5); compare(Fake.ran("sh"), [["sh", "-c", "kitty btop"]]);
         }
         function test_changing_a_setting_opens_no_drawer() {
             const p = open({ layout: { left: { anchor: "end", items: ["todo"], separators: [8, 8] } } });

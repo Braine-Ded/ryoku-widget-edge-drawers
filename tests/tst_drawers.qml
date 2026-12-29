@@ -28,11 +28,11 @@ Item {
             layout = { top: { anchor: "start", items: ids, separators: ids.concat([""]).map(() => 8) } };
             svc = host.start({ layout: layout }, stage);
         }
-        function cleanup() { slot.sourceComponent = undefined; wait(0); svc.destroy(); wait(0); }
+        function cleanup() { slot.source = ""; wait(0); svc.destroy(); wait(0); }
         function each_data() { return ["system", "todo", "calendar", "notes", "tray"].map(id => ({ tag: id })); }
         function show(id) {
             const d = svc.drawer(id);
-            slot.sourceComponent = d.body; d.open("TEST-1", "key"); wait(50);
+            d.fill(slot); d.open("TEST-1", "key"); wait(50);
             slot.item.focusInput();
             return d;
         }
@@ -121,7 +121,7 @@ Item {
         // saving rebuilds the service, and every drawer has a page of its own
         function test_an_open_look_stays_open_in_the_next_drawer() {
             let d = show("todo"); d.page = "settings"; wait(20); mouseClick(part("set-Look"));
-            d.close(); slot.sourceComponent = undefined; wait(0);
+            d.close(); slot.source = ""; wait(0);
             d = show("notes"); d.page = "settings"; wait(20); compare(shownLook(), lookKeys);
         }
         // ── height ──
@@ -195,6 +195,8 @@ Item {
             mouseClick(part("set-All drawers")); verify(part("set-stripStyle").visible);
             part("set-stripThickness").item.nudge(1); compare(other.cfg.stripThickness, 8);
             keyClick(Qt.Key_Escape); compare(host.saved().stripThickness, 8); verify(!host.saved()[row.tag]);
+            d.page = "settings"; wait(20); part("set-Reset these for every drawer").item.activate(); compare(other.cfg.stripThickness, 6);
+            compare(d.cfg.width, svc.defaults.drawers[row.tag].width);
         }
         function test_changes_reset_and_save() {
             const d = show("notes"); d.page = "settings"; wait(20);

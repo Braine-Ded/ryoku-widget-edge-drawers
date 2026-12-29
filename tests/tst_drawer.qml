@@ -55,6 +55,9 @@ Item {
         property int fronts: 0
         function toFront() { fronts++; }
         property string typed: ""
+        property bool failed: false
+        property string broken: ""
+        function fill(loader) { if (fakeCtl.broken) loader.setSource(fakeCtl.broken); else loader.sourceComponent = fakeCtl.body; }
         property Component body: Component {
             FocusScope {
                 id: page
@@ -116,6 +119,10 @@ Item {
         // here the window that takes clicks elsewhere gets activated too, unlike on a desktop
         function activate() { win.requestActivate(); wait(150); }
         // opened by hovering, the drawer gets the keyboard with a click, wherever that is
+        function test_one_that_cannot_be_loaded_says_so() {
+            fakeCtl.broken = "Nope.qml"; ignoreWarning(/Nope.qml/); start("right"); const was = fakeCtl.failed;
+            fakeCtl.broken = ""; fakeCtl.failed = false; compare(was, true);
+        }
         function test_a_click_beside_the_field_still_types_in_it() {
             start("right", {}); fakeCtl.typed = ""; win.requestActivate(); fakeCtl.open("TEST-1", "hover"); wait(300);
             click("right", 450, 150); activate(); keyClick("x"); compare(fakeCtl.typed, "x");

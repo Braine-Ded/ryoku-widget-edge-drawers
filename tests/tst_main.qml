@@ -122,6 +122,24 @@ Item {
             start({}); svc.peek("todo"); svc.arrange(); wait(300); compare(svc.drawer("todo").peek, "");
         }
 
+        // ── a drawer that is broken ──
+        function test_a_broken_drawer_is_told_of_and_the_others_stay() {
+            start({}); svc.drawer("todo").failed = true;
+            compare([svc.drawer("todo").failed, svc.drawer("system").failed, svc.drawing], [true, false, true]);
+            const told = Fake.ran("notify-send"); compare(told.length, 1); verify(told[0].join(" ").includes("Todo drawer could not be loaded"));
+        }
+
+        // ── a click on the tile ──
+        function test_a_click_on_the_tile_does_what_was_chosen() {
+            start({}); const click = (what, more) => { host.write({ tile: Object.assign({ click: what }, more) }); svc.tileClicked("TEST-1"); };
+            click("todo"); compare(svc.drawer("todo").mode, "key"); svc.tileClicked("TEST-1"); compare(svc.drawer("todo").isOpen, false);
+            click("notes"); compare(svc.drawer("notes").isOpen, false);       // it is off
+            click("command", { command: "echo 'a b'" }); compare(Fake.ran("sh"), [["sh", "-c", "echo 'a b'"]]);
+            click("command", {}); click("none"); compare(Fake.ran("sh").length, 1);
+            click("settings"); compare(Ryoku.ShellState.asked.length, 1);
+            click("arrange"); compare(svc.arrangeScreen, "TEST-1");
+        }
+
         // ── the settings pane ──
         // a drawer opened by a key holds the keyboard, which the pane needs
         function test_opening_the_pane_closes_the_drawer() {

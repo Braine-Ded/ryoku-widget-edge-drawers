@@ -13,7 +13,7 @@ import "look.js" as Look
 // rest of the screen stays clickable. The window keeps out of space Ryoku's bar and dock reserve,
 // but reaches over a thin rim to the edge of the screen (`rim`).
 //
-// The content is the drawer's `body` component, a DrawerBody.
+// The content is the drawer's own file, a DrawerBody.
 PanelWindow {
     id: win
 
@@ -281,10 +281,21 @@ PanelWindow {
                 width: scroller.width
                 height: Math.max(scroller.height, body.item ? body.item.implicitHeight : 0)
                 focus: true
-                sourceComponent: win.ctl.body
+                Component.onCompleted: win.ctl.fill(body)
+                onStatusChanged: if (body.status === Loader.Error) win.ctl.failed = true
                 onLoaded: body.item.live = Qt.binding(() => win.out)
             }
             }
+        }
+        PlainLabel {
+            objectName: "broken"
+            anchors.centerIn: parent
+            width: scope.width
+            visible: win.ctl.failed
+            cfg: win.cfg
+            text: "This drawer could not be loaded."
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
         }
         // A press anywhere inside keeps a hover-opened drawer open. In front of
         // the content, which keeps presses to itself; this lets them through.

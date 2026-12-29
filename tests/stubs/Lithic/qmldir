@@ -10,3 +10,4 @@ Plaque 1.0 Plaque.qml
 Segmented 1.0 Segmented.qml
 singleton LithicTokens 1.0 LithicTokens.qml
 Slider 1.0 Slider.qml
+TextField 1.0 TextField.qml

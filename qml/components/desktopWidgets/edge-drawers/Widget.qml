@@ -32,6 +32,9 @@ Item {
     Component.onCompleted: tile.set.join(tile)
     Component.onDestruction: tile.set.leave(tile)
 
+    // Ryoku hands clicks over; while the desktop is edited they are its own
+    function tapped(x, y) { if (tile.look.shown) tile.set.tileClicked(tile.monitor); }
+
     readonly property real s: tile.scaleCfg > 0 ? tile.scaleCfg : 1
     implicitWidth: (tile.look.shown ? 128 : card.width) * tile.s
     implicitHeight: (tile.look.shown ? 128 : card.height) * tile.s

@@ -1,8 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Lithic
-import Ryoku.Ui as Ui
 import "../../../set"
+import "../../../drawers"
 import "../../../drawers/shared.js" as Shared
 
 // The tile's settings, in Ryoku's own pane for a widget. It holds nothing itself:
@@ -16,6 +17,7 @@ Column {
     readonly property bool openFirst: true
     property var set: DrawerSet
     readonly property var tile: pane.set.cfg.tile
+    property alias browser: files.item
 
     width: parent ? parent.width : 0
     spacing: LithicTokens.space.s2
@@ -99,6 +101,15 @@ Column {
                 }
             }
         }
+        Plaque {
+            readonly property var keys: rows.list.map(r => r.key)
+            objectName: "reset-" + rows.group
+            kind: "tonal"
+            small: true
+            text: "Reset"
+            enabled: keys.some(k => pane.set.cfg.shared[k] !== pane.set.defaults.shared[k])
+            onClicked: { pane.set.resetShared(keys); pane.set.commit(); }
+        }
     }
 
     // above the first heading Ryoku shows nothing, so this is under it
@@ -122,13 +133,16 @@ Column {
     }
     Repeater {
         model: pane.set.drawers
-        delegate: Switch {
+        delegate: Column {
             id: row
             required property var modelData
-            name: "on-" + row.modelData.drawerId
-            label: row.modelData.name.charAt(0) + row.modelData.name.slice(1).toLowerCase()
-            on: row.modelData.isOn
-            onFlipped: on => pane.set.turn(row.modelData.drawerId, on)
+            Switch {
+                name: "on-" + row.modelData.drawerId
+                label: row.modelData.title
+                on: row.modelData.isOn
+                onFlipped: on => pane.set.turn(row.modelData.drawerId, on)
+            }
+            Told { objectName: "failed-" + row.modelData.drawerId; text: row.modelData.failed && row.modelData.isOn ? "This drawer could not be loaded." : "" }
         }
     }
     Plaque {
@@ -154,10 +168,42 @@ Column {
         spacing: LithicTokens.space.s2
         Row {
             spacing: LithicTokens.space.s2
-            Plaque { objectName: "tile-pick"; small: true; text: pane.tile.image === "" ? "Choose an image" : "Change the image"; onClicked: files.open() }
+            Plaque { objectName: "tile-pick"; small: true; text: pane.tile.image === "" ? "Choose an image" : "Change the image"; onClicked: files.active = true }
             Plaque { objectName: "tile-clear"; small: true; visible: pane.tile.image !== ""; text: "Remove it"; onClicked: pane.save("tile/image", "") }
         }
         Told { text: pane.tile.image === "" ? "Without one it shows an icon." : pane.tile.image; elide: Text.ElideMiddle; wrapMode: Text.WrapAnywhere }
+        Label { text: "A click opens" }
+        // not a Picker: its list would hang out of the pane, where the editor takes no clicks
+        Flow {
+            id: click
+            objectName: "tile-click"
+            readonly property var opens: pane.set.drawer(pane.tile.click)
+            width: pane.width
+            spacing: LithicTokens.space.s1
+            Repeater {
+                model: [["settings", "These settings"], ["arrange", "Arrange view"]]
+                    .concat(pane.set.drawers.map(d => [d.drawerId, d.title]), [["command", "A command"], ["none", "Nothing"]])
+                delegate: Plaque {
+                    required property var modelData
+                    objectName: "click-" + modelData[0]
+                    small: true
+                    kind: pane.tile.click === modelData[0] ? "gold" : "tonal"
+                    text: modelData[1]
+                    onClicked: pane.save("tile/click", modelData[0])
+                }
+            }
+        }
+        Told { text: click.opens && !click.opens.isOn ? click.opens.title + " is turned off, so a click does nothing until you turn it on." : "" }
+        TextField {
+            id: command
+            objectName: "tile-command"
+            visible: pane.tile.click === "command"
+            width: pane.width
+            mono: true
+            placeholderText: "Such as: kitty btop"
+            Binding on text { value: pane.tile.command; restoreMode: Binding.RestoreNone }
+            onEditingFinished: if (command.text !== pane.tile.command) pane.save("tile/command", command.text.trim())
+        }
         Label { text: "Shape" }
         Loader {
             id: shapes
@@ -168,11 +214,14 @@ Column {
             Connections { target: shapes.item; function onChosen(shape) { pane.save("tile/shape", shape); } }
         }
     }
-    Ui.FileDialogHost {
+    LazyLoader {
         id: files
-        objectName: "tile-files"
-        title: "Choose an image for the tile"
-        nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.svg *.bmp *.gif)"]
-        onAccepted: pane.save("tile/image", decodeURIComponent(files.selectedFile.toString().replace(/^file:\/\//, "")))
+        active: false
+        ImageBrowser {
+            objectName: "tile-files"
+            screen: Quickshell.screens.find(s => s.name === pane.set.focusedScreenName()) || null
+            onPicked: path => { pane.save("tile/image", path); files.active = false; }
+            onCanceled: files.active = false
+        }
     }
 }

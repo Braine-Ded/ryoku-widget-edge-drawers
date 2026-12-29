@@ -40,6 +40,7 @@ FocusScope {
 
         { heading: "All drawers", folds: true }
     ].concat(Shared.rows(root.cfg), [
+        { type: "action", label: "Reset these for every drawer", run: () => root.ctl.resetShared() },
         { heading: "Look", folds: true },
         { type: "step", key: "gap", label: "Gap from screen edge", from: 0, to: 48, step: 2, suffix: " px" },
         { type: "step", key: "width", label: "Width", from: 260, to: 720, step: 20, suffix: " px" },

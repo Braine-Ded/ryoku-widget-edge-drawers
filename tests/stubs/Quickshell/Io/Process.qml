@@ -6,6 +6,7 @@ QtObject {
     property var stdout
     property var stderr
     signal exited(int code, int status)
+    function startDetached() { Fake.commands.push(proc.command); }
     function _changed() {
         if (proc.running) { Fake.commands.push(proc.command); Fake.running.push(proc); }
         else {

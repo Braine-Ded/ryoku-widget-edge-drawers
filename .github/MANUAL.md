@@ -1,14 +1,38 @@
 # Edge drawers: the manual
 
-> Copied from the plugin. What it says about installing, Ryoku Settings and the quick view
-> is not true of the widget; that is rewritten in step 2.
+Slide-out drawers on the edges of the screen, a widget for the Ryoku shell. Put any
+drawer on any of the four edges, in any order, or turn it off, in the **Arrange
+view**: open it from the widget's settings or with
+`qs -c shell ipc call edgeDrawers arrange`. The settings all drawers share are in the
+widget's settings and, the same ones, under "All drawers" in every drawer's gear. The
+rest of the gear is that drawer's own.
 
-Slide-out drawers on the edges of the screen for the Ryoku shell. Put any
-drawer on any of the four edges, in any order, or turn it off, in the
-**Arrange view**: open it from a drawer's gear ("Arrange drawers…") or with
-`qs -c shell ipc call edgeDrawers arrange`. What all drawers share, their
-strips and how they open and close, is in **Ryoku Settings > Apps > Desktop
-add-ons > Edge drawers**. The rest is in each drawer's own settings (the gear).
+## Adding it, and its settings
+
+- Install it from the Store and turn on **Edge Drawers** among the desktop's widgets. Its
+  tile is hidden, and the drawers appear on every monitor that has it.
+- **Its settings:** edit the desktop and double-click the tile, or in any drawer's gear choose
+  "Turn drawers on or off, arrange…". They have five tabs: Drawers (on and off, Arrange),
+  Style, Strips, Opening and Tile. Style, Strips and Opening each have a **Reset** for that tab;
+  "Reset these for every drawer" in a gear does all three. Neither touches the layout,
+  the tile or a drawer's own settings, which have their own "Reset" in the gear.
+- A drawer you turn on slides out for a moment to show where it is. No other setting
+  opens one.
+- Removing the tile, or turning desktop widgets off, takes the drawers away. Nothing you
+  wrote is lost.
+- **If the older Edge drawers plugin is on**, the widget waits, so that there are never two
+  sets. Its settings say so and have a button to turn the plugin off. The two keep their
+  tasks, notes and settings apart.
+- A drawer that cannot be loaded, or a settings file that cannot be read, is told of in a
+  notification and in the widget's settings. The other drawers go on.
+
+## The tile
+
+Hidden until you turn on "Show on the desktop" under Tile. Then it shows an image of yours
+in one of Ryoku's shapes, or an icon without one. Its size and place are Ryoku's own controls.
+"A click opens" chooses what clicking it does: open these settings, the Arrange view or one
+drawer (a second click closes it), run a command, or nothing. The command runs in `sh` as you, just as
+a keybind's would, so quotes, pipes and `&&` work.
 
 There are five drawers: a todo list, a system monitor, a calendar, notes and the
 system tray. By default the system drawer and the todo list sit on the right edge
@@ -87,7 +111,7 @@ of tabs. The label button at the top makes the first one; until then there is no
 - If the task file is ever damaged, it is copied to a dated
   `todos.corrupt-*.json` beside it before anything is written, and the drawer
   says where.
-- The tasks are kept in the plugin's own folder, or in the one you choose under
+- The tasks are kept in the widget's own folder, or in the one you choose under
   "Where tasks are kept" in the gear (a synced folder, say). They move there when
   you choose it. If that folder has a `todos.json` already, that list is used and
   the one from before stays where it was. A chosen folder that is missing, on a
@@ -144,7 +168,7 @@ Notes in tabs, each a `.md` or `.txt` file of its own.
   loses it. A dot on the tab means unsaved.
 - Double-click a note's tab, or press F2, to name it. That renames its file. One
   you never named goes by its first line until you save it.
-- New notes go to the plugin's own folder, or to the one you choose in the gear.
+- New notes go to the widget's own folder, or to the one you choose in the gear.
   Ctrl+Shift+S keeps one somewhere else, and Ctrl+O opens any `.md` or `.txt` file.
 - Ctrl+L and Ctrl+H go to the next open note, or the one before. Ctrl+J and Ctrl+K
   scroll the note.
@@ -184,7 +208,7 @@ The apps in the system tray, for a desktop without a bar.
   gear) to make it longer or shorter, from what is written on it up to the next
   strip. One that is alone can take the whole edge. The strip is also what you
   hover, so a shorter one is harder to hit; that goes for the invisible zone too,
-  with strips off. Every strip is as thick as Ryoku Settings says.
+  with strips off. Every strip is as thick as "Strip thickness" says.
 - Open drawers may overlap. The one opened last lies on top. One you only
   hovered closes when it is covered; one you clicked in or pinned is greyed out
   until it is free again, or until you click it.
@@ -212,7 +236,7 @@ The apps in the system tray, for a desktop without a bar.
 
 ## Style, edge strips and opening
 
-These are in Ryoku Settings > Apps > Desktop add-ons > Edge drawers and apply to
+These are in the widget's settings and under "All drawers" in every gear, and apply to
 every drawer.
 
 - One style for the drawers and their strips. The colours are always Ryoku's.
@@ -234,18 +258,17 @@ every drawer.
 - Also there: names on or off, thickness, opacity until hovered, the open and
   close delays, and whether a click inside keeps a drawer open until a click
   elsewhere.
-- The switch under "Arrange drawers" opens the Arrange view, and turns itself off
-  again.
 
 ## Keyboard
 
-The plugin binds no keys. Bind a key to one drawer's command, for example in
+The widget binds no keys. Bind a key to one drawer's command, for example in
 Ryoku Settings > Windows > Keyboard shortcuts:
 
     qs -c shell ipc call edgeDrawers toggle todo
     qs -c shell ipc call edgeDrawers toggle system
     qs -c shell ipc call edgeDrawers toggle calendar
     qs -c shell ipc call edgeDrawers toggle notes
+    qs -c shell ipc call edgeDrawers toggle tray
 
 The same target takes `open`, `close`, `settings` and `state`, each with the
 drawer's name, and `arrange`.
@@ -264,7 +287,7 @@ In the Arrange view:
 | Shift+M | the edge's menu, which can also turn all its drawers off |
 | A | change the edge's anchor |
 | Tab | the next drawer, wherever it is |
-| , | leave for Ryoku Settings |
+| , | leave for the widget's settings |
 | ? or F1 | show the keys |
 | Escape or Q | save and leave |
 
@@ -283,28 +306,16 @@ either end of a drawer to resize it. The space between drawers is what they leav
 
 ## Where Ryoku has it
 
-Ryoku loads a plugin by itself only when it is placed on the desktop, so this one is: as an
-empty, locked widget in the corner, 1 px large. "Edit desktop" shows it as "Edge drawers", and
-removing it there turns the drawers off.
+It is a Store item of components only. Ryoku loads the tile
+(`qml/components/desktopWidgets/edge-drawers/Widget.qml`) on each monitor that has the widget,
+and the settings pane beside it. Every tile joins one set of drawers, made once per shell.
 
-`hosts` in the manifest names only `framePopout`, although `defaults.host` is `desktopWidget`:
-Ryoku Settings leaves a plugin that lists `desktopWidget` out of Desktop add-ons, and with it
-the settings.
+## Why the drawers are not in the tile
 
-Until 0.22.0 it was a popout, which loads only when it is opened. Closing that could leave
-Ryoku's own window over the whole screen, unseen and taking every click; `ryoku-shell reload`
-clears that. To have the popout back, a centred quick view of the todo list:
-
-    ryoku-plugins-place edge-drawers host framePopout
-    ryoku-shell plugin edge-drawers
-
-## Why the service draws the drawers
-
-Ryoku's frame-popout host closes an edge popout as soon as the pointer leaves
-the edge strip (the popout body is outside the input region until it is
-pinned), so a drawer you can click into is drawn by `qml/drawers/Main.qml` as its
-own layer surface. One service instance per shell draws them (`leader.js`).
-Placed as a framePopout, the plugin is the centred quick view.
+A tile lies on the wallpaper, under every window. So the set (`qml/drawers/Main.qml`) draws each
+drawer as a layer surface of its own, on the monitors that have a tile. It stops when the last tile
+is gone for 5 seconds (a reload brings it back sooner), at once when you turn the widget off, and
+it does not draw while the plugin is on or an update has replaced it.
 
 ## What it runs, reads and writes
 
@@ -315,16 +326,15 @@ Placed as a framePopout, the plugin is the centred quick view.
   only when the GPU is already awake. `timeout` ends those two if they hang. It also runs once when the shell loads,
   to learn which hardware there is, so the drawer's size on the edge is known
   before it first opens.
-- Runs `mkdir -p` once for its state folder, `cp` to back up a damaged file of
-  its own, `ryoku-plugins-place edge-drawers settings <json>` to save settings,
-  `ryoku-shell plugin edge-drawers` to close the centred view, and
-  `ryoku-shell hub open addons` when you ask for the shared settings.
-- Runs Ryoku's own `quickshell/plugins/discover.sh` (read-only) at start, when its
-  settings change, and once a second while Ryoku Settings' window is in front, to read
-  its settings and where the quick view is placed, and
-  `ryoku-plugins-place edge-drawers framePopout center center` if it is placed as a popout
-  and was moved.
-- Reads and writes, in `$XDG_STATE_HOME/ryoku/plugins/edge-drawers/`: `todos.json`
+- Runs `mkdir -p` for its own folders and `cp` to back up a damaged file of its own.
+- Runs `notify-send` when a drawer or its settings file cannot be loaded.
+- Runs the command you typed for the tile, with `sh -c`, when you click the tile.
+- Runs `ryoku-plugins-place edge-drawers enabled false` when you press "Turn the plugin off and
+  use these". It reads `~/.config/ryoku/plugins.json` to know whether the plugin is on.
+- Reads and writes its settings in `$XDG_CONFIG_HOME/ryoku/subshells/edge-drawers/settings.json`. A
+  change made there by another program shows at once.
+- Reads the image you choose for the tile, and lists the folders you browse to find it.
+- Reads and writes, in `$XDG_STATE_HOME/ryoku/subshells/edge-drawers/`: `todos.json`
   (an array of `{ id, text, done, created, category }`), `todo-categories.json`, `events.json` (an array of `{ id, date,
   time, endTime, text }`), `notes.json`
   (the open tabs, and the order of the categories), `drafts/`, `notes/`, and `tray.json` (the hidden tray apps).
@@ -340,7 +350,7 @@ Placed as a framePopout, the plugin is the centred quick view.
   move a note.
 - While the tray drawer is on an edge, talks to the tray apps over the session bus and
   runs `ryoku-shell icons <name>` to find icons they give by name.
-- No network access, no privileged commands.
+- No network access and no privileged commands of its own.
 
 ## Colours and Ryoku's library
 
@@ -351,8 +361,8 @@ and are loaded by file name, so nothing else depends on that library.
 ## Adding a drawer
 
 Its content is a `DrawerBody` (`qml/drawers/DrawerBody.qml`): the drawer's own page,
-its settings and its keys as data. `qml/drawers/Main.qml` gets a `DrawerCtl` for it and
-its defaults. The header, settings, help, strip, window, layout and saving are
+its settings and its keys as data. `qml/drawers/Main.qml` gets a `DrawerCtl` for it, with the
+file's name and what it is given, and its defaults. The header, settings, help, strip, window, layout and saving are
 shared and need nothing more.
 
 ## Tests
@@ -362,9 +372,9 @@ shared and need nothing more.
 Ryoku's `Lithic` library.
 `tests/run-disk` checks the notes on a real disk: a full one, being killed while
 typing, the trash, moving notes between categories, and moving the tasks to another folder. `tests/run-vim` compares the vim keys with vim itself.
-`tests/run-sysinfo` runs the system drawer's script on a made-up machine, with programs that hang. They are
+`tests/run-update` updates the widget in Quickshell itself, from one version to the next. `tests/run-sysinfo` runs the system drawer's script on a made-up machine, with programs that hang. They are
 left out of `git archive`, so an install from an export skips them.
 
-To have the tests and `ryoku plugin validate` run on what is staged before each commit, run
+To have the tests and `ryostore test --check` run on what is staged before each commit, run
 `git config core.hooksPath .githooks` once in a clone. It takes about 15 seconds;
 `git commit --no-verify` skips it.

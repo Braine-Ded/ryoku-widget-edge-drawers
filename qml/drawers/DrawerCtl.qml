@@ -12,7 +12,14 @@ QtObject {
     required property string name
     // on the edge strip
     readonly property string label: ctl.cfg.stripText.slice(0, Layout.TEXT_MAX) || ctl.name
-    required property Component body     // the drawer's content (see Drawer.qml)
+    // its content (see Drawer.qml): a file and what it is given. By file name, so
+    // that one that is broken takes no other drawer along.
+    required property string file
+    required property var given          // () => its properties
+    function fill(loader) { loader.setSource(ctl.file, ctl.given()); }
+    property bool failed: false          // it could not be loaded
+    onFailedChanged: if (ctl.failed) ctl.svc.tell("The " + ctl.title + " drawer could not be loaded", "The other drawers still work.")
+    readonly property string title: ctl.name.charAt(0) + ctl.name.slice(1).toLowerCase()
     property Component face: null        // what its strip shows instead of the name (see Strip.qml)
 
     readonly property var cfg: ctl.svc.cfg[ctl.drawerId]
@@ -25,6 +32,7 @@ QtObject {
     function set(key, value) { ctl.svc.set(ctl.drawerId + "/" + key, value); }
     // for every drawer (shared.js)
     function setShared(key, value) { ctl.svc.set(key, value); }
+    function resetShared() { ctl.svc.resetShared(); }
     // how it looks and works, not where the user keeps things
     function resetSettings() {
         const d = ctl.svc.defaults.drawers[ctl.drawerId];

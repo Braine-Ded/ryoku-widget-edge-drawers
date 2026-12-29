@@ -19,12 +19,11 @@ Item {
         readonly property var drawers: []
         function set() {}
     }
-    Component { id: blank; Item {} }
     Component {
         id: host
         Item {
             property alias ctl: c
-            DrawerCtl { id: c; svc: fakeSvc; drawerId: "todo"; name: "TODO"; body: blank }
+            DrawerCtl { id: c; svc: fakeSvc; drawerId: "todo"; name: "TODO"; file: "Blank.qml"; given: () => ({}) }
         }
     }
 

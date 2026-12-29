@@ -108,14 +108,16 @@ Item {
         svc: svc
         drawerId: "todo"
         name: "TODO"
-        body: Component { TodoBody { ctl: todoCtl; todos: svc.keep.tasks } }
+        file: "TodoBody.qml"
+        given: () => ({ ctl: todoCtl, todos: svc.keep.tasks })
     }
     DrawerCtl {
         id: systemCtl
         svc: svc
         drawerId: "system"
         name: "SYSTEM"
-        body: Component { SystemBody { ctl: systemCtl } }
+        file: "SystemBody.qml"
+        given: () => ({ ctl: systemCtl })
     }
     DrawerCtl {
         id: calendarCtl
@@ -123,14 +125,16 @@ Item {
         drawerId: "calendar"
         name: "CALENDAR"
         face: calendarCtl.cfg.stripShows === "time" ? dateFace : null
-        body: Component { CalendarBody { ctl: calendarCtl; events: svc.keep.events; now: clock.date } }
+        file: "CalendarBody.qml"
+        given: () => ({ ctl: calendarCtl, events: svc.keep.events, now: Qt.binding(() => clock.date) })
     }
     DrawerCtl {
         id: notesCtl
         svc: svc
         drawerId: "notes"
         name: "NOTES"
-        body: Component { NotesBody { ctl: notesCtl; store: svc.keep.notes } }
+        file: "NotesBody.qml"
+        given: () => ({ ctl: notesCtl, store: svc.keep.notes })
     }
     DrawerCtl {
         id: trayCtl
@@ -140,7 +144,8 @@ Item {
         // no more icons than rows, so that many apps don't take the whole edge
         readonly property var icons: svc.tray.item && trayCtl.cfg.stripShows === "icons" ? svc.tray.item.shown.slice(0, trayCtl.cfg.maxRows) : []
         face: trayCtl.icons.length > 0 ? trayFace : null
-        body: Component { TrayBody { ctl: trayCtl; tray: svc.tray.item; missing: svc.tray.status === Loader.Error } }
+        file: "TrayBody.qml"
+        given: () => ({ ctl: trayCtl, tray: Qt.binding(() => svc.tray.item), missing: Qt.binding(() => svc.tray.status === Loader.Error) })
     }
     Component { id: dateFace; DateFace { now: clock.date; timeFormat: calendarCtl.cfg.timeFormat; stacked: calendarCtl.cfg.stripLines === "stacked" } }
     Component { id: trayFace; TrayFace { apps: trayCtl.icons } }
@@ -172,13 +177,14 @@ Item {
             notes: Object.assign({}, svc.look, { width: 560, folder: "", vim: false, vimEscape: "" }),
             tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 }),
             // no drawer, but kept like one's: what the tile shows on the desktop
-            tile: { shown: false, image: "", shape: "Circle" }
+            tile: { shown: false, image: "", shape: "Circle", click: "settings", command: "" }
         }
     })
     readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
     property var stored: ({})
     property bool known: false           // read, or found missing
     property string problem: ""          // with the settings file
+    onProblemChanged: if (svc.problem !== "" && svc.drawing) svc.tell("Edge drawers", svc.problem)
     JsonFile {
         id: settingsFile
         dir: svc.config + "/ryoku/subshells/edge-drawers"
@@ -221,6 +227,25 @@ Item {
         const next = Object.assign({}, svc.stored, out);
         if (settingsFile.save(next)) svc.stored = next;
     }
+
+    // what every drawer shares, or only these of it, as it was at first
+    function resetShared(keys) { for (const k of keys || Object.keys(svc.defaults.shared)) svc.set(k, svc.defaults.shared[k]); }
+
+    // a notification, for what would otherwise only show in the pane
+    function tell(title, text) { teller.command = ["notify-send", "-a", "Edge drawers", title, text]; teller.startDetached(); }
+    Process { id: teller }
+
+    // ── the tile ──
+    // a click on it: a drawer by its id, "arrange", "settings", "command" or "none"
+    function tileClicked(monitor) {
+        const what = svc.cfg.tile.click, d = svc.drawer(what);
+        if (d) { if (d.isOpen) d.close(); else if (svc.drawing && d.isOn) d.open(monitor, "key"); }
+        else if (what === "arrange") svc.arrange();
+        else if (what === "settings") svc.openPane();
+        else if (what === "command" && svc.cfg.tile.command !== "") { runner.command = ["sh", "-c", svc.cfg.tile.command]; runner.startDetached(); }
+    }
+    // what the user typed, as a keybind would run it
+    Process { id: runner }
 
     // ── layout ──
     readonly property var layout: Layout.normalize(svc.cfg.layout, svc.drawers.map(d => d.drawerId))
@@ -350,6 +375,7 @@ Item {
                     id: trayItems
                     readonly property bool on: trayCtl.isOn
                     onOnChanged: trayItems.fill()
+                    onStatusChanged: if (trayItems.status === Loader.Error) trayCtl.failed = true
                     Component.onCompleted: trayItems.fill()
                     function fill() { if (trayItems.on) trayItems.setSource("TrayItems.qml", { dir: svc.stateDir }); else trayItems.source = ""; }
                 }

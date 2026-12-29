@@ -15,10 +15,10 @@ calendar with events, notes, and the system tray.
 ## How you use it
 
 Add the Edge drawers widget to your desktop. Its tile is hidden, and shows only while
-you edit the desktop. The drawers appear on every monitor that has it.
+you edit the desktop, unless you give it an icon or an image and something to do on a click. The drawers appear on every monitor that has it.
 
 Hover a strip to peek, click inside to stay, press `?` for the keys. The gear has a
-drawer's own settings, and from there "Turn on or off, arrange, style…" opens the
+drawer's own settings, and from there "Turn drawers on or off, arrange…" opens the
 tile's settings, for all of them.
 
 Bind a key to a drawer:

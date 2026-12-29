@@ -15,6 +15,7 @@ QtObject {
     property var calls: []               // what was asked of it, by name
     function set(key, value) { ctl.changed = Object.assign({}, ctl.changed, { [key]: value }); }
     function setShared(key, value) { ctl.set(key, value); }
+    function resetShared() {}
     function resetSettings() { ctl.changed = {}; }
     function close() { ctl.calls = ctl.calls.concat(["close"]); }
     function arrange() { ctl.calls = ctl.calls.concat(["arrange"]); }
