@@ -165,7 +165,8 @@ also show a text instead.
 
 ## Notes drawer
 
-Notes in tabs, each a `.md` or `.txt` file of its own.
+Notes in tabs, each a `.md` or `.txt` file of its own. The + after the last tab, or Ctrl+N, starts a new one in the
+category shown.
 
 - Only Ctrl+S writes a note's file. What you type
   goes to a draft within two seconds, so neither closing the drawer nor a crash

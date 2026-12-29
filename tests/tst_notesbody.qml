@@ -259,6 +259,21 @@ Item {
             keyClick(Qt.Key_Return); wait(20); compare(store.note.text, "r");
             keyClick(Qt.Key_PageUp, Qt.ControlModifier); wait(20); compare(store.category, ""); compare(body.view.page, "note");
         }
+        // the list that comes by itself is only being looked at; one asked for is in use
+        function test_the_list_that_came_by_itself_lets_the_drawer_close() {
+            disk.disk["/s/notes/Work/report.md"] = "r"; store.refresh(); wait(0); keyClick(Qt.Key_2, Qt.ControlModifier); wait(20);
+            body.live = false; wait(0); body.live = true; wait(20);      // as hovering does
+            compare(body.view.page, "list"); compare(body.busy, false);
+            ctrl(Qt.Key_I); ctrl(Qt.Key_I); compare(body.view.page, "list"); compare(body.busy, true);
+        }
+        function test_the_plus_after_the_tabs_makes_a_note_in_the_category_shown() {
+            disk.disk["/s/notes/Work/report.md"] = "r"; store.refresh(); wait(0); keyClick(Qt.Key_2, Qt.ControlModifier); wait(20); keyClick(Qt.Key_Return); wait(20);
+            const tab = part("tab-" + store.current), plus = part("add-note");
+            verify(plus.mapToItem(body, 0, 0).x >= tab.mapToItem(body, tab.width, 0).x);
+            mouseClick(plus); wait(20);
+            compare(body.view.page, "note"); compare(store.shownTabs.length, 2); compare(store.note.text, ""); compare(store.categoryOf(store.note), "Work");
+            type("x"); compare(store.note.text, "x");
+        }
         function test_a_folder_made_elsewhere_shows_when_it_opens() {
             body.live = false; disk.disk["/s/notes/Home/a.md"] = "a"; body.live = true; wait(20); verify(part("category-Home").visible);
         }

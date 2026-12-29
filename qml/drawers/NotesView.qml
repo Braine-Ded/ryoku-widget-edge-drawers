@@ -19,7 +19,8 @@ FocusScope {
     readonly property var cfg: root.ctl.cfg
     readonly property real fs: root.cfg.fontSize
     readonly property real rowH: Math.round(root.fs * 2.5)
-    readonly property bool busy: root.page !== "note" || root.typing
+    // not for the list that came by itself: nobody has done anything yet
+    readonly property bool busy: (root.page !== "note" && !root.offered) || root.typing
     implicitHeight: 572
     readonly property real minHeight: 240
     readonly property real restHeight: root.implicitHeight
@@ -189,6 +190,12 @@ FocusScope {
         model: root.store.shownTabs
         currentIndex: root.store.shownTabs.indexOf(root.store.current)
         highlightMoveDuration: 120
+        // as at the end of the categories
+        footer: Item {
+            width: tabRow.height
+            height: tabRow.height
+            IconButton { objectName: "add-note"; anchors.centerIn: parent; fs: root.fs - 2; text: "add"; onClicked: root.create() }
+        }
         delegate: Item {
             id: tab
             required property string modelData
