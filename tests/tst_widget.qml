@@ -54,6 +54,12 @@ Item {
             for (const k in svc.defaults.shared) verify(findChild(p, "set-" + k), k);
             const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved(); compare(host.saved().stripThickness, 14);
         }
+        function test_changing_a_setting_opens_no_drawer() {
+            const p = open({ layout: { left: { anchor: "end", items: ["todo"], separators: [8, 8] } } });
+            const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved();
+            findChild(p, "set-stripStyle").activated(1); wait(400);
+            compare(svc.drawers.filter(d => d.peek !== "" || d.isOpen).length, 0);
+        }
         function test_it_says_that_the_plugin_is_on_and_can_switch_over() {
             Fake.files[host.plugins] = JSON.stringify({ "edge-drawers": { enabled: true } });
             const p = open({}); verify(findChild(p, "waiting").visible); findChild(p, "switch-over").clicked();

@@ -234,9 +234,9 @@ Item {
         svc.commit();
         if (on) svc.peek(id);
     }
-    // ── showing what a setting did ──
-    // From the pane the drawers are only strips, so one slides out for a moment.
-    // A drawer just turned on has its window made first, hence the wait.
+    // ── showing a drawer that was turned on ──
+    // It slides out for a moment. Its window is made first, hence the wait. Other
+    // settings open nothing: a drawer coming out at each change was confusing.
     property var peeking: null
     function peek(id) {
         const d = svc.drawer(id);
@@ -244,12 +244,6 @@ Item {
         if (svc.peeking !== d) svc.unpeek();
         svc.peeking = d;
         if (d.peek === "") peekStart.restart(); else peekEnd.restart();
-    }
-    // one that is not on `edge`, where the pane would be under it
-    function peekAwayFrom(edge) {
-        if (svc.peeking && svc.peeking.edge !== edge) { svc.peek(svc.peeking.drawerId); return; }
-        const d = svc.drawers.find(d => d.isOn && d.edge !== edge);
-        if (d) svc.peek(d.drawerId);
     }
     function unpeek() { peekStart.stop(); peekEnd.stop(); if (svc.peeking) svc.peeking.peek = ""; svc.peeking = null; }
     Timer { id: peekStart; interval: 200; onTriggered: { svc.peeking.peek = svc.focusedScreenName(); peekEnd.restart(); } }

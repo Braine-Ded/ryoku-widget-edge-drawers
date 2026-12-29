@@ -113,15 +113,10 @@ Item {
             compare(svc.cfg.shared.stripStyle, "ryoku");
         }
 
-        // ── showing what a setting did ──
+        // ── showing a drawer that was turned on ──
         function test_a_drawer_turned_on_slides_out_for_a_moment() {
             start({}); const d = svc.drawer("calendar"); svc.turn("calendar", true);
             tryCompare(d, "peek", "TEST-1"); compare(d.isOpen, false); tryCompare(d, "peek", "", 3000);
-        }
-        function test_a_change_shows_one_that_is_away_from_the_pane() {
-            start({ layout: { right: { anchor: "end", items: ["todo"], separators: [8, 8] }, left: { anchor: "end", items: ["notes"], separators: [8, 8] } } });
-            svc.peekAwayFrom("right"); tryCompare(svc.drawer("notes"), "peek", "TEST-1"); compare(svc.drawer("todo").peek, "");
-            svc.peekAwayFrom("left"); compare(svc.drawer("notes").peek, ""); tryCompare(svc.drawer("todo"), "peek", "TEST-1");
         }
         function test_nothing_slides_out_over_the_arrange_view() {
             start({}); svc.peek("todo"); svc.arrange(); wait(300); compare(svc.drawer("todo").peek, "");

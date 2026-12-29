@@ -76,7 +76,7 @@ QtObject {
     }
     onOpenScreenChanged: Leader.drawer(ctl.drawerId).openScreen = ctl.openScreen
     readonly property bool isOpen: ctl.mode !== ""
-    // the screen it slides out on to show what a setting did (Main.qml): it takes
+    // the screen it slides out on when it is turned on (Main.qml): it takes
     // no pointer and no keys, and counts as closed
     property string peek: ""
 

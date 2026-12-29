@@ -20,10 +20,7 @@ Column {
     width: parent ? parent.width : 0
     spacing: LithicTokens.space.s2
 
-    // the side of the screen this pane is on, which a preview should leave alone
-    function side() { const w = pane.Window.window; return w && pane.mapToItem(null, pane.width / 2, 0).x < w.width / 2 ? "left" : "right"; }
     function save(key, value) { pane.set.set(key, value); pane.set.commit(); }
-    function saveShared(key, value) { pane.save(key, value); pane.set.peekAwayFrom(pane.side()); }
 
     component Heading: Label {
         readonly property bool ryoSection: true
@@ -69,8 +66,8 @@ Column {
             from: am.row.from; to: am.row.to; stepSize: am.row.step
             Binding on value { value: am.value; restoreMode: Binding.RestoreNone }
             // shown while it is dragged, saved when it is let go
-            onMoved: { pane.set.set(am.row.key, slide.value); if (!slide.pressed) pane.saveShared(am.row.key, slide.value); }
-            onPressedChanged: if (!slide.pressed) pane.saveShared(am.row.key, slide.value)
+            onMoved: { pane.set.set(am.row.key, slide.value); if (!slide.pressed) pane.save(am.row.key, slide.value); }
+            onPressedChanged: if (!slide.pressed) pane.save(am.row.key, slide.value)
         }
     }
     component Shareds: Column {
@@ -87,7 +84,7 @@ Column {
                 readonly property var row: rows.list[slot.index]
                 visible: !slot.row.hidden
                 sourceComponent: slot.row.type === "toggle" ? toggle : slot.row.type === "step" ? step : choice
-                Component { id: toggle; Switch { name: "set-" + slot.row.key; label: slot.row.label; on: pane.set.cfg.shared[slot.row.key]; onFlipped: on => pane.saveShared(slot.row.key, on) } }
+                Component { id: toggle; Switch { name: "set-" + slot.row.key; label: slot.row.label; on: pane.set.cfg.shared[slot.row.key]; onFlipped: on => pane.save(slot.row.key, on) } }
                 Component { id: step; Amount { row: slot.row } }
                 Component {
                     id: choice
@@ -97,7 +94,7 @@ Column {
                         accessibleName: slot.row.label
                         model: slot.row.options.map(o => o[1])
                         currentIndex: slot.row.options.findIndex(o => o[0] === pane.set.cfg.shared[slot.row.key])
-                        onActivated: index => pane.saveShared(slot.row.key, slot.row.options[index][0])
+                        onActivated: index => pane.save(slot.row.key, slot.row.options[index][0])
                     }
                 }
             }
