@@ -58,7 +58,7 @@ Item {
             Fake.files[host.plugins] = JSON.stringify({ "edge-drawers": { enabled: true } });
             const p = open({}); verify(findChild(p, "waiting").visible); findChild(p, "switch-over").clicked();
             compare(Fake.ran("ryoku-plugins-place"), [["ryoku-plugins-place", "edge-drawers", "enabled", "false"]]);
-            Fake.write(host.plugins, "{}"); compare(findChild(p, "waiting").visible, false);
+            Fake.write(host.plugins, "{}"); tryCompare(findChild(p, "waiting"), "visible", false, 3000);
         }
         function test_arrange_opens_from_there() {
             const p = open({}); findChild(p, "arrange").clicked(); compare(svc.arrangeScreen, "TEST-1");

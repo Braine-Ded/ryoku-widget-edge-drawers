@@ -63,7 +63,8 @@ Item {
         function test_it_waits_while_the_plugin_is_on() {
             Fake.files[host.plugins] = JSON.stringify({ "edge-drawers": { enabled: true } });
             start({}); compare(svc.pluginOn, true); compare(svc.drawing, false);
-            Fake.write(host.plugins, JSON.stringify({ "edge-drawers": { enabled: false } })); later(); compare(svc.drawing, true);
+            Fake.write(host.plugins, JSON.stringify({ "edge-drawers": { enabled: false } })); later(); compare(svc.drawing, false);     // it has to let go of the keybinds first
+            tryCompare(svc, "drawing", true, 3000);
             Fake.write(host.plugins, JSON.stringify({ "edge-drawers": { enabled: true } })); compare(svc.drawing, false);
         }
 

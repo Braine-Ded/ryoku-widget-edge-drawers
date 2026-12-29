@@ -88,11 +88,17 @@ Item {
         onLoaded: {
             let all = null;
             try { all = JSON.parse(rival.text()); } catch (e) {}      // half written: it is read again
-            if (all) svc.pluginOn = !!all["edge-drawers"] && all["edge-drawers"].enabled === true;
+            if (all) rival.now(!!all["edge-drawers"] && all["edge-drawers"].enabled === true);
             rival.known = true;
         }
         onLoadFailed: { svc.pluginOn = false; rival.known = true; }
+        // the plugin reads the same file, and still has the IPC name when it is
+        // turned off: it gets a moment to go
+        function now(on) {
+            if (on || !svc.pluginOn) { gone.stop(); svc.pluginOn = on; } else gone.restart();
+        }
     }
+    Timer { id: gone; interval: 1000; onTriggered: svc.pluginOn = false }
 
     // ── drawers ──
     // To add a drawer: a DrawerCtl here and its defaults below. It starts off;
