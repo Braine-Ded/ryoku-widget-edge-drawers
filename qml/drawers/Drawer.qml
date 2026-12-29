@@ -25,6 +25,8 @@ PanelWindow {
     screen: modelData
     readonly property string screenName: win.modelData ? win.modelData.name : ""
     readonly property bool shown: win.ctl.isOpen && win.ctl.openScreen === win.screenName
+    readonly property bool out: win.shown || (win.ctl.peek !== "" && win.ctl.peek === win.screenName)
+    onOutChanged: win.reveal = win.out ? 1 : 0
     readonly property real pad: Look.PAD
 
     // set, not bound, so a drawer rebuilt while open appears in place
@@ -32,7 +34,7 @@ PanelWindow {
     property bool animate: false
     Behavior on reveal { enabled: win.animate; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
     Component.onCompleted: {
-        win.reveal = win.shown ? 1 : 0;
+        win.reveal = win.out ? 1 : 0;
         win.animate = true;
         if (win.shown) { rebuiltTimer.start(); opening.restart(); }
     }
@@ -155,7 +157,6 @@ PanelWindow {
     }
     onShownChanged: {
         if (win.shown) { win.opened = body.item ? win.along : 0; opening.restart(); }
-        win.reveal = win.shown ? 1 : 0;
         if (win.shown && win.ctl.mode === "key") focusTimer.restart();
         if (!win.shown) closeTimer.stop();
     }
@@ -281,7 +282,7 @@ PanelWindow {
                 height: Math.max(scroller.height, body.item ? body.item.implicitHeight : 0)
                 focus: true
                 sourceComponent: win.ctl.body
-                onLoaded: body.item.live = Qt.binding(() => win.shown)
+                onLoaded: body.item.live = Qt.binding(() => win.out)
             }
             }
         }

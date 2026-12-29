@@ -23,6 +23,8 @@ QtObject {
     // closed first: opened by a key it holds the keyboard, which the pane needs
     function openPane() { ctl.close(); ctl.svc.openPane(); }
     function set(key, value) { ctl.svc.set(ctl.drawerId + "/" + key, value); }
+    // for every drawer (shared.js)
+    function setShared(key, value) { ctl.svc.set(key, value); }
     // how it looks and works, not where the user keeps things
     function resetSettings() {
         const d = ctl.svc.defaults.drawers[ctl.drawerId];
@@ -74,6 +76,9 @@ QtObject {
     }
     onOpenScreenChanged: Leader.drawer(ctl.drawerId).openScreen = ctl.openScreen
     readonly property bool isOpen: ctl.mode !== ""
+    // the screen it slides out on to show what a setting did (Main.qml): it takes
+    // no pointer and no keys, and counts as closed
+    property string peek: ""
 
     function open(screenName, how) {
         // one drawer at a time takes the keyboard

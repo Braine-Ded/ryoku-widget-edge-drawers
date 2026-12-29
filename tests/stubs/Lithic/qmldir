@@ -9,3 +9,4 @@ Label 1.0 Label.qml
 Plaque 1.0 Plaque.qml
 Segmented 1.0 Segmented.qml
 singleton LithicTokens 1.0 LithicTokens.qml
+Slider 1.0 Slider.qml

@@ -5,8 +5,9 @@ import shell.barkit as Style
 import "../../../set"
 
 // The tile. Ryoku makes one on every monitor that has it on, and it tells the set
-// of drawers so. It is hidden: only while the desktop is edited does it show what
-// it is, so that it can be found, moved and set up.
+// of drawers so. It is hidden unless the user turns it on: then it is a picture or
+// an icon in a shape. While the desktop is edited a hidden one shows what it is, so
+// that it can be found, moved and set up.
 Item {
     id: tile
 
@@ -24,18 +25,30 @@ Item {
     property bool ryokuStyle: false
     property var optionOverrides: ({})
 
-    readonly property bool slotHidden: true
+    readonly property bool slotHidden: !tile.look.shown
     readonly property string monitor: tile.screen ? String(tile.screen.name || "") : ""
     property var set: DrawerSet
+    readonly property var look: tile.set.cfg.tile
     Component.onCompleted: tile.set.join(tile)
     Component.onDestruction: tile.set.leave(tile)
 
     readonly property real s: tile.scaleCfg > 0 ? tile.scaleCfg : 1
-    implicitWidth: card.width * tile.s
-    implicitHeight: card.height * tile.s
+    implicitWidth: (tile.look.shown ? 128 : card.width) * tile.s
+    implicitHeight: (tile.look.shown ? 128 : card.height) * tile.s
+
+    Loader {
+        id: face
+        objectName: "face"
+        anchors.fill: parent
+        function show() { if (tile.look.shown) face.setSource("TileFace.qml", { image: Qt.binding(() => tile.look.image), shape: Qt.binding(() => tile.look.shape) }); else face.source = ""; }
+        readonly property bool on: tile.look.shown
+        onOnChanged: face.show()
+        Component.onCompleted: face.show()
+    }
 
     Style.StyleRect {
         id: card
+        visible: !tile.look.shown
         width: 240
         height: column.implicitHeight + LithicTokens.space.s4 * 2
         scale: tile.s
@@ -52,7 +65,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                 typeRole: "detail"
-                text: tile.set.pluginOn ? "Waiting: the Edge drawers plugin is on. Turn it off in Ryoku Settings › Add-ons."
+                text: tile.set.pluginOn ? "Waiting: the old Edge drawers plugin is on. Open this tile's settings to switch over."
                     : "Hidden. Open this tile's settings to turn drawers on or off."
             }
         }

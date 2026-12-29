@@ -89,8 +89,7 @@ Item {
             const d = show(row.tag); d.page = "settings"; wait(20);
             const page = pageOf(part("set-gap"));
             const keys = page.rows.filter(r => r.key).map(r => r.key).sort();
-            compare(keys, Object.keys(svc.defaults.drawers[row.tag]).sort());
-            for (const key in svc.defaults.shared) verify(keys.indexOf(key) < 0, key + " is the Hub's");
+            compare(keys, Object.keys(svc.defaults.drawers[row.tag]).concat(Object.keys(svc.defaults.shared)).sort());
         }
         // ── a group that folds ──
         readonly property var lookKeys: ["gap", "width", "height", "opacity", "fontSize"]
@@ -104,7 +103,7 @@ Item {
         function test_look_opens_and_closes_by_key() {
             const d = show("todo"); d.page = "settings"; wait(20);
             const page = pageOf(part("set-Look")), head = part("set-Look").item;
-            for (let i = 0; i < 2; i++) keyClick(Qt.Key_Down);
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Down);
             compare(page.current, head);
             keyClick(Qt.Key_Down); compare(page.current, part("set-stripText").item);   // past what is hidden
             keyClick(Qt.Key_Up); keyClick(Qt.Key_Right); compare(shownLook(), lookKeys);
@@ -189,9 +188,17 @@ Item {
             d.set("stripShows", "name"); compare(d.face, null);
         }
 
+        function test_what_all_share_is_in_every_gear_folded_away_data() { return each_data(); }
+        function test_what_all_share_is_in_every_gear_folded_away(row) {
+            const d = show(row.tag), other = svc.drawers.find(o => o !== d); d.page = "settings"; wait(20);
+            for (const k in svc.defaults.shared) verify(!part("set-" + k).visible, k);
+            mouseClick(part("set-All drawers")); verify(part("set-stripStyle").visible);
+            part("set-stripThickness").item.nudge(1); compare(other.cfg.stripThickness, 8);
+            keyClick(Qt.Key_Escape); compare(host.saved().stripThickness, 8); verify(!host.saved()[row.tag]);
+        }
         function test_changes_reset_and_save() {
             const d = show("notes"); d.page = "settings"; wait(20);
-            for (let i = 0; i < 2; i++) keyClick(Qt.Key_Down);    // past the one action, Look
+            for (let i = 0; i < 3; i++) keyClick(Qt.Key_Down);    // past the action and All drawers, Look
             keyClick(Qt.Key_Return); keyClick(Qt.Key_Down);       // open it, the gap
             keyClick(Qt.Key_Right); compare(d.cfg.gap, 10);
             compare(svc.drawer("todo").cfg.gap, 8);

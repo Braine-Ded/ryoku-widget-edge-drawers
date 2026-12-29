@@ -5,10 +5,10 @@ import "kit"
 import "layout.js" as Layout
 import "leader.js" as Leader
 import "look.js" as Look
+import "shared.js" as Shared
 
 // A drawer's settings page. Every control goes through the drawer's DrawerCtl,
-// which hands it to the set. Where the drawer sits is set in the Arrange view, and
-// what all drawers share in the tile's settings pane.
+// which hands it to the set. Where the drawer sits is set in the Arrange view.
 //
 // A page is a list of rows, the ones every drawer has and then its `own`:
 //   { heading, folds }          folds: a click shows or hides the rows under it,
@@ -21,6 +21,7 @@ import "look.js" as Look
 //     text     placeholder; check(text) says what is wrong with it, or "";
 //              apply(text, done) sets it instead, and calls done() with the same
 //   { label, type: "action", run }
+//   a row that is `shared` changes that setting for every drawer (shared.js)
 // Any row can be `hidden` and have a `note`. Rows are kept by number, so hide
 // one rather than leave it out.
 FocusScope {
@@ -35,9 +36,10 @@ FocusScope {
     readonly property bool round: Look.of(root.cfg.stripStyle).radius > 0
 
     readonly property var common: [
-        { heading: "All drawers" },
-        { type: "action", label: "Turn on or off, arrange, style…", run: () => root.ctl.openPane() },
+        { type: "action", label: "Turn drawers on or off, arrange…", run: () => root.ctl.openPane() },
 
+        { heading: "All drawers", folds: true }
+    ].concat(Shared.rows(root.cfg), [
         { heading: "Look", folds: true },
         { type: "step", key: "gap", label: "Gap from screen edge", from: 0, to: 48, step: 2, suffix: " px" },
         { type: "step", key: "width", label: "Width", from: 260, to: 720, step: 20, suffix: " px" },
@@ -49,7 +51,7 @@ FocusScope {
         { type: "text", key: "stripText", label: "Text on the strip", placeholder: root.ctl.name, max: Layout.TEXT_MAX, hidden: !root.cfg.strip },
         { type: "step", key: "stripLength", label: root.cfg.strip ? "Strip length" : "Hover zone length", from: Math.ceil(root.ctl.stripLeast / 20) * 20, to: 2000, step: 20, suffix: " px" },
         { type: "step", key: "hoverThickness", label: "Hover zone depth", from: 1, to: 40, step: 1, suffix: " px", hidden: root.cfg.strip }
-    ]
+    ])
     readonly property var rows: root.common.concat(root.own)
 
     // the groups that fold and are open now, by heading; the same in every drawer
@@ -156,7 +158,7 @@ FocusScope {
         function nudge(d) {
             const next = (st.isAuto ? st.row.auto : st.value) + d * st.row.step;
             const back = st.row.auto !== undefined && !st.isAuto && next < st.row.from;
-            root.ctl.set(st.row.key, back ? 0 : Math.max(st.row.from, Math.min(st.row.to, next)));
+            root.put(st.row, back ? 0 : Math.max(st.row.from, Math.min(st.row.to, next)));
         }
         function activate() { st.nudge(1); }
         width: parent ? parent.width : 0
@@ -206,7 +208,7 @@ FocusScope {
         readonly property var options: ch.row.options
         readonly property bool kbd: true
         readonly property int at: ch.options.findIndex(o => o[0] === ch.value)
-        function pick(v) { root.ctl.set(ch.row.key, v); }
+        function pick(v) { root.put(ch.row, v); }
         function nudge(d) { const i = Math.max(0, Math.min(ch.options.length - 1, ch.at + d)); if (i !== ch.at) ch.pick(ch.options[i][0]); }
         function activate() { ch.pick(ch.options[(ch.at + 1) % ch.options.length][0]); }
         width: parent ? parent.width : 0
@@ -265,7 +267,7 @@ FocusScope {
         id: tg
         required property var row
         readonly property bool value: root.valueOf(tg.row) === true
-        function pick(v) { root.ctl.set(tg.row.key, v); }
+        function pick(v) { root.put(tg.row, v); }
         readonly property bool kbd: true
         function nudge(d) { if ((d > 0) !== tg.value) tg.pick(d > 0); }
         function activate() { tg.pick(!tg.value); }
@@ -362,6 +364,7 @@ FocusScope {
         }
     }
     function valueOf(row) { return root.cfg[row.key]; }
+    function put(row, value) { if (row.shared) root.ctl.setShared(row.key, value); else root.ctl.set(row.key, value); }
 
     PageHeader {
         id: head

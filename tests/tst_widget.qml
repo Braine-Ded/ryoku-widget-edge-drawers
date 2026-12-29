@@ -34,8 +34,31 @@ Item {
             todo.toggle(); todo.toggled(); compare(svc.drawer("todo").isOn, false);
         }
         function test_the_style_is_chosen_there() {
-            const p = open({}), s = findChild(p, "style"); compare(s.currentIndex, 0);
+            const p = open({}), s = findChild(p, "set-stripStyle"); compare(s.currentIndex, 0);
             s.activated(3); compare(host.saved().stripStyle, "line"); compare(s.currentIndex, 3);
+        }
+        // hidden until asked for; then a picture or an icon, in a shape
+        function test_the_tile_can_be_shown_with_a_picture_in_a_shape() {
+            const p = open({}), t = createTemporaryObject(tile, top, { set: svc });
+            compare(t.slotHidden, true); compare(findChild(t, "face").item, null);
+            const on = findChild(p, "tile-shown"); on.toggle(); on.toggled(); wait(0);
+            compare(t.slotHidden, false); const face = findChild(t, "face").item; verify(face); compare(face.shape, "Circle");
+            findChild(p, "tile-pick").clicked(); const files = findChild(p, "tile-files"); compare(files.opened, 1);
+            files.selectedFile = "file:///home/test/my%20cat.png"; files.accepted();
+            compare(host.saved().tile, { shown: true, image: "/home/test/my cat.png" }); compare(face.image, "/home/test/my cat.png");
+            mouseClick(findChild(p, "shape-Heart")); compare(face.shape, "Heart"); tryCompare(face, "broken", true);
+            findChild(p, "tile-clear").clicked(); compare(face.broken, false);
+        }
+        function test_the_pane_has_every_setting_the_drawers_share() {
+            const p = open({});
+            for (const k in svc.defaults.shared) verify(findChild(p, "set-" + k), k);
+            const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved(); compare(host.saved().stripThickness, 14);
+        }
+        function test_it_says_that_the_plugin_is_on_and_can_switch_over() {
+            Fake.files[host.plugins] = JSON.stringify({ "edge-drawers": { enabled: true } });
+            const p = open({}); verify(findChild(p, "waiting").visible); findChild(p, "switch-over").clicked();
+            compare(Fake.ran("ryoku-plugins-place"), [["ryoku-plugins-place", "edge-drawers", "enabled", "false"]]);
+            Fake.write(host.plugins, "{}"); compare(findChild(p, "waiting").visible, false);
         }
         function test_arrange_opens_from_there() {
             const p = open({}); findChild(p, "arrange").clicked(); compare(svc.arrangeScreen, "TEST-1");
@@ -44,7 +67,7 @@ Item {
         function test_its_headings_are_tabs() {
             const p = open({}), tabs = [];
             for (const c of p.children) if (c.ryoSection === true && c.label) tabs.push(c.label);
-            compare(tabs, ["Drawers", "Style"]);
+            compare(tabs, ["Drawers", "Style", "Strips", "Opening", "Tile"]);
         }
     }
 }

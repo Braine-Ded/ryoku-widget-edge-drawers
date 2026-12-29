@@ -1,0 +1,2 @@
+module Ryoku.Ui
+FileDialogHost 1.0 FileDialogHost.qml

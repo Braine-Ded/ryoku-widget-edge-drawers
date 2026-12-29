@@ -42,6 +42,7 @@ Item {
         property real stripLeast
         property string mode: ""
         property string openScreen: ""
+        property string peek: ""
         readonly property bool isOn: true
         readonly property bool inUse: mode === "key" || mode === "used"
         property real zoneDepth
@@ -103,6 +104,13 @@ Item {
             mouseMove(win.contentItem, win.width / 2, win.height / 2);
         }
         function cleanup() { fakeSvc.rims = {}; fakeSvc.reserved = null; fakeSvc.places = { todo: top.segment }; fakeCtl.covered = fakeCtl.covers = false; fakeCtl.fronts = 0; if (win) win.destroy(); win = null; }
+
+        // ── a preview ──
+        function test_a_preview_slides_out_but_takes_no_pointer() {
+            start("right", {}); fakeCtl.peek = "TEST-1"; tryCompare(win, "reveal", 1); compare(win.shown, false); compare(win.leaving, false);
+            click("right", 450, 150); compare(fakeCtl.mode, ""); compare(fakeCtl.fronts, 0);
+            fakeCtl.peek = ""; tryCompare(win, "reveal", 0);
+        }
 
         // ── the keyboard ──
         // here the window that takes clicks elsewhere gets activated too, unlike on a desktop

@@ -2,7 +2,7 @@
 
 id = "edge-drawers"
 name = "Edge Drawers"
-version = "0.1.0"
+version = "0.2.0"
 summary = "Slide-out drawers on the edges of your screen: todo, system, calendar, notes and tray"
 description = "Slide-out drawers on the edges of your screen, over any window: a todo list, a system monitor, a calendar with events, notes, and the system tray. Push the pointer against a strip to peek, click to stay, or use a key. One hidden tile on the desktop holds the switches, the style and where each drawer sits."
 license = "MIT"

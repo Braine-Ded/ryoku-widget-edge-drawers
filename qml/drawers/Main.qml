@@ -41,6 +41,8 @@ Item {
     readonly property var wanted: svc.tiles.map(t => t.monitor).filter((m, i, all) => m !== "" && all.indexOf(m) === i && svc.tileOn(m))
     // the plugin this comes from draws the same drawers and has the same IPC name
     property bool pluginOn: false
+    function replacePlugin() { off.running = true; }     // it sees the file change
+    Process { id: off; command: ["ryoku-plugins-place", "edge-drawers", "enabled", "false"] }
     readonly property bool barred: !svc.current || svc.pluginOn
     // nothing before the settings are known, or the strips would jump at login
     readonly property bool asked: svc.wanted.length > 0 && !svc.barred && svc.known && rival.known
@@ -68,6 +70,7 @@ Item {
     function stop() {
         linger.stop();
         if (!svc.drawing) return;
+        svc.unpeek();
         if (svc.arrangeScreen !== "") svc.endArrange(); else svc.commit();
         svc.keep.flush();                // another version may read them next
         Object.assign(Leader.state, { undo: [], undoEvents: [] });      // the files may be others' by the next start
@@ -161,7 +164,9 @@ Item {
             }),
             calendar: Object.assign({}, svc.look, { weekStart: "auto", stripShows: "time", timeFormat: "HH:mm", stripLines: "one", maxRows: 3 }),
             notes: Object.assign({}, svc.look, { width: 560, folder: "", vim: false, vimEscape: "" }),
-            tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 })
+            tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 }),
+            // no drawer, but kept like one's: what the tile shows on the desktop
+            tile: { shown: false, image: "", shape: "Circle" }
         }
     })
     readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
@@ -218,9 +223,32 @@ Item {
     // on goes back to the edge it was last on, if there is room
     function turn(id, on) {
         const all = svc.screens.length > 0 ? svc.screens : Quickshell.screens;
+        if (!on) svc.unpeek();
         svc.setLayout(Layout.turn(svc.layout, id, on, svc.fit(Math.min(...all.map(s => s.width)), Math.min(...all.map(s => s.height)))));
         svc.commit();
+        if (on) svc.peek(id);
     }
+    // ── showing what a setting did ──
+    // From the pane the drawers are only strips, so one slides out for a moment.
+    // A drawer just turned on has its window made first, hence the wait.
+    property var peeking: null
+    function peek(id) {
+        const d = svc.drawer(id);
+        if (!svc.drawing || svc.arrangeScreen !== "" || !d || !d.isOn || d.isOpen) return;
+        if (svc.peeking !== d) svc.unpeek();
+        svc.peeking = d;
+        if (d.peek === "") peekStart.restart(); else peekEnd.restart();
+    }
+    // one that is not on `edge`, where the pane would be under it
+    function peekAwayFrom(edge) {
+        if (svc.peeking && svc.peeking.edge !== edge) { svc.peek(svc.peeking.drawerId); return; }
+        const d = svc.drawers.find(d => d.isOn && d.edge !== edge);
+        if (d) svc.peek(d.drawerId);
+    }
+    function unpeek() { peekStart.stop(); peekEnd.stop(); if (svc.peeking) svc.peeking.peek = ""; svc.peeking = null; }
+    Timer { id: peekStart; interval: 200; onTriggered: { svc.peeking.peek = svc.focusedScreenName(); peekEnd.restart(); } }
+    Timer { id: peekEnd; interval: 1700; onTriggered: svc.unpeek() }
+
     // where each drawer's strip is on `edge`, `length` px long
     function segmentsOn(edge, length) {
         const e = svc.layout[edge];
@@ -278,6 +306,7 @@ Item {
     onArrangeScreenChanged: Leader.state.arrangeScreen = svc.arrangeScreen
     function arrange() {
         if (!svc.drawing) return;        // there is nothing to show it on
+        svc.unpeek();
         for (const d of svc.drawers) d.close();
         svc.arrangeScreen = svc.focusedScreenName();
     }
