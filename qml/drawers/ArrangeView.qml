@@ -429,7 +429,7 @@ PanelWindow {
                 Repeater {
                     model: [["h j k l, arrows", "select that way"], ["Shift + those", "carry: to an edge, or off"], ["Ctrl + those", "nudge along the edge"],
                         ["+  \u2212", "longer, shorter"], ["d d, x", "turn it off"], ["u", "undo"], ["m, Enter", "the drawer's menu"], ["M", "the edge's menu"],
-                        ["a", "change the anchor"], [",", "Ryoku Settings"], ["?", "these keys"], ["Esc, q", "save and leave"]]
+                        ["a", "change the anchor"], [",", "all settings"], ["?", "these keys"], ["Esc, q", "save and leave"]]
                     delegate: Hint {}
                 }
             }

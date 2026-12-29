@@ -3,6 +3,7 @@ import QtQuick
 // Ryoku's drawing library, as far as service/kit asks. A part it does not have is an
 // error here, where the real one would draw nothing.
 QtObject {
+    readonly property color gold: "#c08040"
     readonly property color goldInk: "#c08040"
     readonly property color sel: "#d09050"
     property color onSel

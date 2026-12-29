@@ -6,6 +6,7 @@
 |---|---|
 | ![Todo, Tab style](screenshots/todo-tab.webp) | ![Four drawers, Cyber style](screenshots/drawers-cyber.webp) |
 | ![System and todo, Bracket style](screenshots/system-todo-bracket.webp) | ![Arranging the drawers, Line style](screenshots/arrange-line.webp) |
+| ![Settings, and the tile with a picture](screenshots/settings-tile.webp) | |
 
 ## What it does
 

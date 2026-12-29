@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Effects
-import shell.services as Ryoku
+import "../../../drawers/kit"
 import shell.barkit as Style
 import stage.modules.common.widgets as Stage
 
@@ -20,7 +20,7 @@ Item {
         width: face.width
         height: face.height
         shapeString: face.shape
-        color: Ryoku.Theme.surfaceContainer
+        color: Theme.cardTop
         visible: !face.pictured
     }
     Style.MaterialIcon {
@@ -28,7 +28,7 @@ Item {
         visible: !face.pictured
         text: face.broken ? "broken_image" : "side_navigation"
         font.pixelSize: face.width * 0.42
-        color: Ryoku.Theme.primary
+        color: Theme.accent
     }
     Image {
         id: picture

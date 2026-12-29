@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Lithic
-import shell.services as Ryoku
 import stage.modules.common.widgets as Stage
 
 // Ryoku's own shapes, to choose one from.
@@ -32,7 +31,7 @@ Flow {
                 anchors.fill: parent
                 anchors.margins: ma.containsMouse || one.activeFocus ? 1 : 3
                 shapeString: one.modelData
-                color: picker.shape === one.modelData ? Ryoku.Theme.primary : ma.containsMouse || one.activeFocus ? Ryoku.Theme.onSurfaceVariant : Ryoku.Theme.outlineVariant
+                color: picker.shape === one.modelData ? Lithic.gold : ma.containsMouse || one.activeFocus ? Lithic.fg2 : Lithic.fg3
             }
             MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.chosen(one.modelData) }
         }
