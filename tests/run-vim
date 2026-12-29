@@ -73,13 +73,13 @@ endfunc
     for c, o in zip(cases, json.loads((tmp / "out.json").read_text())):
         c["want"] = o["text"]
         c["wantAt"] = sum(len(l) + 1 for l in o["text"].split("\n")[:o["line"] - 1]) + o["col"] - 1
-    shutil.copytree(root / "service", tmp / "service")
+    shutil.copytree(root / "qml" / "drawers", tmp / "drawers")
     (tmp / "tests").mkdir()
     (tmp / "tests/cases.js").write_text(".pragma library\nvar all = " + json.dumps(cases) + ";\n")
     (tmp / "tests/tst_real.qml").write_text('''
 import QtQuick
 import QtTest
-import "../service"
+import "../drawers"
 import "cases.js" as Cases
 Item {
     width: 400; height: 300

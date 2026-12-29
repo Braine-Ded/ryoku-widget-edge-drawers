@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../service"
+import "../qml/drawers"
 
 // One drawer's window: what opens it and what closes it, whatever the edge and
 // strip style. How a style looks is not tested here.

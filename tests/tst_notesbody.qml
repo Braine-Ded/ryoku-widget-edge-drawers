@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../service"
+import "../qml/drawers"
 
 // The notes drawer as it is used.
 Item {

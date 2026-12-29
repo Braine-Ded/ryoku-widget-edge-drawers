@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import "../service"
-import "../service/leader.js" as Leader
+import "../qml/drawers"
+import "../qml/drawers/leader.js" as Leader
 
 // When a drawer's edits are saved. Ryoku rebuilds the service after every
 // plugins.json write and sets pluginApi only after the new instance exists,

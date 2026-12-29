@@ -7,7 +7,7 @@ import json, os, re, shutil, subprocess, sys, tempfile, time, random
 here = os.path.dirname(os.path.abspath(__file__))
 work = tempfile.mkdtemp(prefix="notes-test-", dir=os.path.expanduser("~/.cache"))
 shutil.copy(here + "/disk/shell.qml", work)
-shutil.copytree(here + "/../service", work + "/service")
+shutil.copytree(here + "/../qml/drawers", work + "/drawers")
 failed = 0
 
 def check(what, ok, more=""):

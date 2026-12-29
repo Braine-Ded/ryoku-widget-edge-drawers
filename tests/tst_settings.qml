@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../service/settings.js" as Settings
+import "../qml/drawers/settings.js" as Settings
 
 // How stored settings (plugins.json), unsaved edits and defaults combine, and
 // what gets written back: the layout, stored whole under "layout", and each

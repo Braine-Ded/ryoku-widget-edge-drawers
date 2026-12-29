@@ -3,8 +3,8 @@ import QtTest
 import Quickshell.Io
 import Quickshell.Services.SystemTray
 import Lithic
-import "../service"
-import "../service/leader.js" as Leader
+import "../qml/drawers"
+import "../qml/drawers/leader.js" as Leader
 
 // What every drawer of the plugin has in common, whichever it is.
 Item {

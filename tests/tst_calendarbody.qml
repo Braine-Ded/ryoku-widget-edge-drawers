@@ -1,9 +1,9 @@
 import QtQuick
 import QtTest
 import Quickshell.Io
-import "../service"
-import "../service/kit"
-import "../service/leader.js" as Leader
+import "../qml/drawers"
+import "../qml/drawers/kit"
+import "../qml/drawers/leader.js" as Leader
 
 // The calendar as it is used: keys and clicks in, the chosen day and the
 // events out.

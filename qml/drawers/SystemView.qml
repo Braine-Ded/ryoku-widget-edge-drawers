@@ -56,7 +56,7 @@ FocusScope {
         stdout: StdioCollector { onStreamFinished: root.learn(Sys.parse(this.text)) }
     }
 
-    readonly property string script: decodeURIComponent(Qt.resolvedUrl("../bin/edge-drawers-sysinfo").toString().replace(/^file:\/\//, ""))
+    readonly property string script: decodeURIComponent(Qt.resolvedUrl("../../bin/edge-drawers-sysinfo").toString().replace(/^file:\/\//, ""))
     Process {
         id: reader
         command: [root.script]

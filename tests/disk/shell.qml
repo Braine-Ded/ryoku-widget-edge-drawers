@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import "service"
+import "drawers"
 
 // NoteStore on a real disk, driven by tests/run-disk.
 ShellRoot {

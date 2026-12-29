@@ -3,10 +3,10 @@ import QtTest
 import Quickshell.Io
 import Quickshell.Hyprland
 import Ryoku.PluginKit.Singletons
-import "../service"
-import "../service/kit" as Own
-import "../service/leader.js" as Leader
-import "../service/layout.js" as Layout
+import "../qml/drawers"
+import "../qml/drawers/kit" as Own
+import "../qml/drawers/leader.js" as Leader
+import "../qml/drawers/layout.js" as Layout
 
 // What the service does with settings made in Ryoku Hub, which it only sees
 // as a changed plugins.json.

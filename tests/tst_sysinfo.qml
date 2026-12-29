@@ -1,9 +1,9 @@
 import QtQuick
 import QtTest
 import Quickshell.Io
-import "../service"
-import "../service/sysinfo.js" as Sys
-import "../service/leader.js" as Leader
+import "../qml/drawers"
+import "../qml/drawers/sysinfo.js" as Sys
+import "../qml/drawers/leader.js" as Leader
 import "fixtures/tigerlake.js" as Tiger
 
 // Turning bin/edge-drawers-sysinfo's text into readings. Expected values are

@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../service"
+import "../qml/drawers"
 
 // Vim's keys on a real TextEdit. `|` marks the cursor. What each should do is
 // checked against vim itself by tests/run-vim.

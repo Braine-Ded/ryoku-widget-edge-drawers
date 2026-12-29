@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import "../service"
-import "../service/notes.js" as Notes
+import "../qml/drawers"
+import "../qml/drawers/notes.js" as Notes
 
 Item {
     Component { id: disks; FakeFiles {} }

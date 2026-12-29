@@ -1,9 +1,9 @@
 import QtQuick
 import QtTest
 import Quickshell.Io
-import "../service"
-import "../content"
-import "../service/leader.js" as Leader
+import "../qml/drawers"
+import "../qml/components/desktopWidgets/edge-drawers"
+import "../qml/drawers/leader.js" as Leader
 
 // Nothing on the desktop. Placed as a popout, it is the quick view: the todo drawer's
 // content through a stand-in for its DrawerCtl, which has to do what the real one does.

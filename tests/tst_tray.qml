@@ -3,8 +3,8 @@ import QtTest
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
-import "../service"
-import "../service/tray.js" as Tray
+import "../qml/drawers"
+import "../qml/drawers/tray.js" as Tray
 
 // The tray as it is used: apps come and go, keys and clicks go in, and what was
 // asked of the apps comes out.

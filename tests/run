@@ -7,8 +7,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 copy="$(mktemp -d)"
 trap 'rm -rf "$copy"' EXIT
-cp -r "$root/service" "$root/content" "$root/tests" "$root/manifest.json" "$copy/"
-sed -i -E '/^ *WlrLayershell\.keyboardFocus: !win/,/OnDemand/d; /^ *WlrLayershell\./d; /^import Quickshell.Wayland/d' "$copy"/service/*.qml
+cp -r "$root/qml" "$root/tests" "$root/manifest.json" "$copy/"
+sed -i -E '/^ *WlrLayershell\.keyboardFocus: !win/,/OnDemand/d; /^ *WlrLayershell\./d; /^import Quickshell.Wayland/d' "$copy"/qml/drawers/*.qml
 export QT_QPA_PLATFORM=offscreen QML_XHR_ALLOW_FILE_READ=1
 status=0
 pids=()

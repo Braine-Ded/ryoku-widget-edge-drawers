@@ -1,8 +1,8 @@
 import QtQuick
 import QtTest
 import Quickshell.Io
-import "../service"
-import "../service/leader.js" as Leader
+import "../qml/drawers"
+import "../qml/drawers/leader.js" as Leader
 
 // The task file, through the store that keeps it: what is written when, and what
 // happens to one that is damaged. Events use the same JsonFile.

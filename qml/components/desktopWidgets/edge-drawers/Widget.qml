@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "../service"
+import "../../../drawers"
 
 // Ryoku makes this wherever the plugin is placed. By default that is the desktop,
 // where it is nothing at all: a placement there is the only one for which Ryoku

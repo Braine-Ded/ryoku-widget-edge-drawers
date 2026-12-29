@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../service"
+import "../qml/drawers"
 
 // One set of notes on two monitors: each has a drawer with editors of its own,
 // and only one of them is open at a time.

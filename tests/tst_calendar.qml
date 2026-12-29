@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../service/calendar.js" as Cal
+import "../qml/drawers/calendar.js" as Cal
 
 TestCase {
     name: "Calendar"

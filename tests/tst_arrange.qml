@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import "../service"
-import "../service/layout.js" as Layout
+import "../qml/drawers"
+import "../qml/drawers/layout.js" as Layout
 
 // The Arrange view driven with the mouse: a drawer slid along its edge, and one
 // pulled off it and carried to another. 1920 x 1080; every drawer 100 long on

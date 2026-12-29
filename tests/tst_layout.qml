@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
-import "../service/layout.js" as Layout
-import "../service/drag.js" as Drag
+import "../qml/drawers/layout.js" as Layout
+import "../qml/drawers/drag.js" as Drag
 
 // The edge layout (ADR-0004): where drawers sit, and what each edit does. An
 // edge holds its drawers in order with N+1 separators; the anchor picks the
