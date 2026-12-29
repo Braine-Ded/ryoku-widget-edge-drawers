@@ -14,4 +14,5 @@ collection. What the Store takes: `docs/agents/ryostore.md` there.
 - Settings: `~/.config/ryoku/subshells/edge-drawers/settings.json`. Data:
   `~/.local/state/ryoku/subshells/edge-drawers/`. Never the plugin's folder.
 - Tests: `tests/run`, `tests/run-disk`, `tests/run-update` (an update, in Quickshell itself),
-  `tests/run-sysinfo`, `tests/run-vim`, then `ryostore test . --check`.
+  `tests/run-carry`, `tests/run-sysinfo`, `tests/run-vim`, then `ryostore test . --check`.
+- `.github/carry-over` copies the plugin's data and settings here; `--replace` for data that is here already. Run on the real data 2026-12-29.

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Copies the Edge drawers plugin's settings, tasks, events, notes, drafts and hidden
+tray apps to the widget. The plugin's own files are only read. Both sides are
+backed up first. What the widget already holds is replaced only with --replace;
+the tile's settings, which the plugin has not, always stay."""
+import datetime, filecmp, json, os, re, shutil, subprocess, sys, time
+
+home = os.path.expanduser("~")
+config = os.environ.get("XDG_CONFIG_HOME") or home + "/.config"
+state = os.environ.get("XDG_STATE_HOME") or home + "/.local/state"
+old, new = state + "/ryoku/plugins/edge-drawers", state + "/ryoku/subshells/edge-drawers"
+plugins, widgets = config + "/ryoku/plugins.json", config + "/ryoku/widgets.json"
+settings = config + "/ryoku/subshells/edge-drawers/settings.json"
+
+def read(path, other=None):
+    try:
+        with open(path) as f: return json.load(f)
+    except FileNotFoundError: return other
+
+def write(path, text):
+    path = os.path.realpath(path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".carry", "w") as f: f.write(text)
+    if os.path.exists(path): shutil.copymode(path, path + ".carry")
+    os.replace(path + ".carry", path)
+
+def moved(v):
+    """`v` with every path in the plugin's folder made one in the widget's"""
+    if isinstance(v, dict): return {k: moved(x) for k, x in v.items()}
+    if isinstance(v, list): return [moved(x) for x in v]
+    if isinstance(v, str):
+        full = home + v[1:] if v.startswith("~/") else v
+        if full == old or full.startswith(old + "/"): return new + full[len(old):]
+    return v
+
+def holds(d):
+    """whether there is anything the user wrote in this folder"""
+    lists = any(read(f"{d}/{n}.json") for n in ("todos", "events", "tray"))
+    return bool(lists) or any(files for sub in ("notes", "drafts") for _, _, files in os.walk(f"{d}/{sub}"))
+
+def turn(was, now):
+    """the tiles, on or off; only those lines of Ryoku's file change. Returns how many"""
+    if not os.path.exists(widgets): return 0
+    with open(widgets) as f: text, n = re.subn(rf'("edgeDrawersEnabled": ){was}\b', rf"\g<1>{now}", f.read())
+    if n: write(widgets, text)
+    return n
+
+def answers():
+    r = subprocess.run(["qs", "-c", "shell", "ipc", "show"], capture_output=True, text=True, timeout=10)
+    return "target edgeDrawers\n" in r.stdout
+
+def files(d):
+    return sorted(os.path.relpath(os.path.join(at, f), d) for at, _, fs in os.walk(d) for f in fs)
+
+def main():
+    plugin = (read(plugins) or {}).get("edge-drawers")
+    if not plugin or not os.path.isdir(old): return "There is no Edge drawers plugin here to copy from."
+    if plugin.get("enabled"): return "Turn the plugin off first: ryoku-plugins-place edge-drawers enabled false"
+    if holds(new) and "--replace" not in sys.argv[1:]:
+        return f"The widget already holds tasks, events or notes, in {new}. With --replace they are backed up and replaced."
+
+    # everything that can fail on a damaged file comes before anything changes
+    mine = moved({k: v for k, v in (plugin.get("settings") or {}).items() if k != "arrangeNow"})
+    tile = (read(settings) or {}).get("tile")
+    if tile is not None: mine["tile"] = tile
+    paths = {p: read(f"{old}/{p}") for p in files(old) if p == "notes.json" or re.fullmatch(r"drafts/[^/]+\.json", p)}
+    for p, v in paths.items():      # of a draft only its path: the rest is what the user typed
+        paths[p] = moved(v) if p == "notes.json" else {**v, "path": moved(v.get("path", ""))}
+
+    backup = f"{state}/ryoku/edge-drawers-carry-{datetime.datetime.now():%Y-%m-%d-%H%M%S-%f}"
+    os.makedirs(backup)
+    shutil.copy2(plugins, backup)
+    shutil.copytree(old, backup + "/plugin", symlinks=True)
+    if os.path.exists(settings): shutil.copy2(settings, backup)
+    if os.path.exists(widgets): shutil.copy2(widgets, backup)
+
+    # the drawers let go of their files, or they would write what they still hold
+    held = turn("true", "false")
+    try:
+        for _ in range(20 if held else 0):
+            time.sleep(0.5)
+            if not answers(): break
+        else:
+            if held: return "The drawers did not stop, so nothing was copied."
+        fresh = new + ".carry"
+        if os.path.lexists(fresh): return f"{fresh} is in the way, from a run that was cut short."
+        os.makedirs(os.path.dirname(new), exist_ok=True)
+        shutil.copytree(old, fresh, symlinks=True)
+        for p, v in paths.items(): write(f"{fresh}/{p}", json.dumps(v, indent=2, ensure_ascii=False))
+        if os.path.isdir(new): shutil.move(new, backup + "/widget")
+        os.rename(fresh, new)
+        write(settings, json.dumps(mine, indent=2, ensure_ascii=False))
+    finally:
+        if held: turn("false", "true")
+
+    wrong = [p for p in files(old) if p not in paths and not filecmp.cmp(f"{old}/{p}", f"{new}/{p}", False)]
+    if files(old) != files(backup + "/plugin") or wrong: return f"Not the same after copying: {wrong}. The backup is {backup}"
+    print(f"Copied {len(files(old))} files and the settings. Backup of both sides: {backup}")
+
+sys.exit(main())
