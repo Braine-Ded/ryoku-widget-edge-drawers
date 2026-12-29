@@ -18,6 +18,10 @@ rest of the gear is that drawer's own.
   the tile or a drawer's own settings, which have their own "Reset" in the gear.
 - A drawer you turn on slides out for a moment to show where it is. No other setting
   opens one.
+- Before it is in the Store: clone this repo and run `ryostore test <folder>`. To update, `git pull` there and
+  run it again. `ryostore test <folder> --remove` takes it off.
+- Coming from the plugin: turn the plugin off, then run `.github/carry-over` from a clone. It copies your tasks,
+  notes, events and settings, and leaves the plugin's as they are.
 - Removing the tile, or turning desktop widgets off, takes the drawers away. Nothing you
   wrote is lost.
 - **If the older Edge drawers plugin is on**, the widget waits, so that there are never two

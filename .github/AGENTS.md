@@ -1,11 +1,9 @@
 # Agent guide for the edge-drawers widget
 
-The Store widget made from the `edge-drawers` plugin. **A local copy: never push it.** Its one
-remote, `plugin`, is the plugin's folder. Plan: `.scratch/edge-drawers-widget/spec.md` in the
-collection. What the Store takes: `docs/agents/ryostore.md` there.
+A Ryoku Store widget, once the `edge-drawers` plugin; that ends at the tag `plugin-final`. Push only
+when the user asks. Plan: `.scratch/edge-drawers-widget/spec.md` in the collection. What the Store
+takes: `docs/agents/ryostore.md` there.
 
-- Until the plugin is frozen, change only what touches Ryoku. Fix a view, store or key in the
-  plugin, then `git fetch plugin && git merge plugin/master`.
 - `qml/drawers/Main.qml` is the set: all logic, once per shell through the singleton in `qml/set/`. Its first
   comment has the rules for when it draws; each stands for something that broke.
 - `qml/components/desktopWidgets/edge-drawers/`: the tile (`Widget.qml`) and its settings pane
