@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| ![Todo, Tab style](screenshots/todo-tab.webp) | ![Four drawers, Cyber style](screenshots/drawers-cyber.webp) |
-| ![System and todo, Bracket style](screenshots/system-todo-bracket.webp) | ![Arranging the drawers, Line style](screenshots/arrange-line.webp) |
-| ![Settings, and the tile with a picture](screenshots/settings-tile.webp) | |
+| ![System and todo, in Material](screenshots/system-todo.webp) | ![Four drawers in the Original look](screenshots/drawers-original.webp) |
+| ![Strips as outlines, and the calendar](screenshots/strips-outline.webp) | ![Arranging the drawers](screenshots/arrange.webp) |
+| ![Its settings](screenshots/settings.webp) | |
 
 ## What it does
 
@@ -16,7 +16,7 @@ calendar with events, notes, and the system tray.
 ## How you use it
 
 Install it from the Store, then right-click the desktop, Edit desktop, Widgets, and turn on Edge Drawers. Its tile is hidden, and shows only while
-you edit the desktop, unless you give it an icon or an image and something to do on a click. The drawers appear on every monitor that has it.
+you edit the desktop, unless you give it an icon or an image and something to do on a click. The drawers appear on every monitor with it.
 
 Hover a strip to peek, click inside to stay, press `?` for the keys. The gear has a
 drawer's own settings, and from there "Turn drawers on or off, arrange…" opens the
@@ -32,7 +32,7 @@ wrote is lost.
 ## Why install it
 
 Your lists and notes are one push of the pointer away, over any window, and everything
-works from the keyboard. They follow Ryoku's style and colours.
+works from the keyboard. They follow Ryoku's style and colours, or wear their own look: Original.
 
 ## Credits
 

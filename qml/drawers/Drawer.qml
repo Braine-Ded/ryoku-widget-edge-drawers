@@ -233,6 +233,7 @@ PanelWindow {
             edge: win.edge
             label: win.ctl.label
             showLabel: win.cfg.stripLabel
+            filled: win.cfg.stripFill
             face: win.ctl.face
             thickness: win.cfg.stripThickness
             hovered: trigHover.hovered

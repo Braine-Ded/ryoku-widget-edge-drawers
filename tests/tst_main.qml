@@ -32,8 +32,8 @@ Item {
             Desktop.Config.on = {}; svc = host.make({}); host.tile(svc); host.settle(); later(); compare(svc.drawing, false);
         }
         function test_nothing_is_drawn_before_the_settings_are_read() {
-            svc = host.make({ stripStyle: "line" }); host.tile(svc); wait(0); compare(svc.drawing, false);
-            later(); wait(0); compare(svc.drawing, true); compare(svc.cfg.shared.stripStyle, "line");
+            svc = host.make({ stripThickness: 18 }); host.tile(svc); wait(0); compare(svc.drawing, false);
+            later(); wait(0); compare(svc.drawing, true); compare(svc.cfg.shared.stripThickness, 18);
         }
         function test_a_monitor_that_is_gone_for_a_moment_changes_nothing() {
             start({}); const keep = svc.keep, t = svc.tiles[0];
@@ -98,17 +98,32 @@ Item {
             svc.turn("todo", false); svc.turn("todo", true); compare(svc.edgeOf("todo"), "left");
         }
 
-        // ── Ryoku's own style ──
-        function test_the_colours_follow_the_style() {
-            start({ stripStyle: "tab" });
-            const plain = String(Own.Theme.accent);
-            host.write({ stripStyle: "ryoku" }); tryCompare(Own.Theme, "follows", true); verify(String(Own.Theme.accent) !== plain);
-            host.write({ stripStyle: "line" }); tryCompare(Own.Theme, "follows", false); compare(String(Own.Theme.accent), plain);
+        // ── the style: Ryoku's own switch, Ryoku or Original ──
+        function test_the_switch_reaches_the_drawers_and_their_colours() {
+            start({}); compare(svc.cfg.shared.stripStyle, "ryoku"); compare(svc.drawer("todo").cfg.stripStyle, "ryoku"); tryCompare(Own.Theme, "follows", true);
+            const ryokus = String(Own.Theme.accent);
+            Desktop.Config.style = "edge-drawers"; compare(svc.drawer("todo").cfg.stripStyle, "cyber"); tryCompare(Own.Theme, "follows", false); verify(String(Own.Theme.accent) !== ryokus);
+            Desktop.Config.style = "ryoku"; tryCompare(Own.Theme, "follows", true); compare(String(Own.Theme.accent), ryokus);
         }
-        function test_without_ryokus_library_it_is_drawn_as_tab() {
+        // the style was a setting of ours until 1.1.0
+        function test_a_style_chosen_before_becomes_ryoku_or_original_data() {
+            return [["ryoku", "ryoku"], ["tab", "edge-drawers"], ["cyber", "edge-drawers"], ["line", "edge-drawers"], ["bracket", "edge-drawers"]].map(r => ({ tag: r[0], was: r[0], now: r[1] }));
+        }
+        function test_a_style_chosen_before_becomes_ryoku_or_original(row) {
+            start({ stripStyle: row.was, openDelay: 20 }); compare(Desktop.Config.style, row.now); compare(host.saved(), { openDelay: 20 });
+        }
+        function test_that_is_done_once_and_the_switch_is_then_the_users() {
+            start({ stripStyle: "line" }); Desktop.Config.style = "ryoku"; svc.destroy(); wait(0);
+            svc = host.start(); compare(svc.drawing, true); compare(Desktop.Config.style, "ryoku"); compare(svc.cfg.shared.stripStyle, "ryoku");
+        }
+        function test_a_set_that_draws_nothing_changes_no_style() {
+            Desktop.Config.on = {}; svc = host.make({ stripStyle: "line" }); host.tile(svc); host.settle(); later();
+            compare(Desktop.Config.style, "ryoku"); compare(host.saved(), { stripStyle: "line" });
+        }
+        function test_without_ryokus_library_it_is_drawn_as_the_original() {
             const had = Own.Theme.ryoku; Own.Theme.ryoku = null;
-            start({ stripStyle: "ryoku" });
-            compare(svc.cfg.shared.stripStyle, "tab"); compare(svc.drawer("todo").cfg.stripStyle, "tab");
+            start({});
+            compare(svc.cfg.shared.stripStyle, "cyber"); compare(svc.drawer("todo").cfg.stripStyle, "cyber");
             Own.Theme.ryoku = had;
             compare(svc.cfg.shared.stripStyle, "ryoku");
         }

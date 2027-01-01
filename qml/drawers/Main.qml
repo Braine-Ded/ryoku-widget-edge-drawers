@@ -65,6 +65,7 @@ Item {
         svc.keep = keeper.item;
         windows.active = true;
         svc.drawing = true;
+        svc.moveStyle();
         svc.askReserved();
     }
     function stop() {
@@ -162,7 +163,7 @@ Item {
         // starts off for everyone.
         layout: { right: { anchor: "end", items: ["system", "todo"], separators: [24, 8, 24] } },
         shared: {
-            strip: true, stripStyle: "ryoku", stripLabel: true, stripThickness: 6, stripOpacity: 70, stripClick: false,
+            strip: true, stripLabel: true, stripFill: true, stripThickness: 6, stripOpacity: 70, stripClick: false,
             openDelay: 120, closeOnLeave: true, closeDelay: 500, pinOnClick: true
         },
         drawers: {
@@ -202,10 +203,22 @@ Item {
             return { damaged: !ok };
         }
         onProblem: text => { svc.problem = text; svc.known = true; }
-        onWritableChanged: if (settingsFile.writable) svc.commit()
+        onWritableChanged: if (settingsFile.writable) { svc.moveStyle(); svc.commit(); }
     }
-    // without Ryoku's library its style can't be drawn; what is stored stays as it is
-    readonly property var usable: svc.stored.stripStyle === "ryoku" && Theme.ryoku === null ? Object.assign({}, svc.stored, { stripStyle: "tab" }) : svc.stored
+    // Ryoku's own switch for a widget, Ryoku or Original, the same on every monitor.
+    // Without Ryoku's library its style can't be drawn
+    readonly property string style: Desktop.Config.get(svc.prefix + "Style", "") === "ryoku" && Theme.ryoku !== null ? "ryoku" : "cyber"
+    // Until 1.1.0 the style was a setting of ours, with more of our own to choose from.
+    // Who had one of those gets Original, once: with the old setting gone, the switch is theirs
+    function moveStyle() {
+        const was = svc.stored.stripStyle;
+        if (was === undefined || !svc.drawing || !settingsFile.writable) return;
+        const next = Object.assign({}, svc.stored);
+        delete next.stripStyle;
+        if (!settingsFile.save(next)) return;
+        svc.stored = next;
+        if (was !== "ryoku") Desktop.Config.set(svc.prefix + "Style", "edge-drawers");
+    }
     // an edit shows at once and is dropped when the stored copy carries it
     property var pending: Leader.state.pending
     onPendingChanged: Leader.state.pending = svc.pending
@@ -213,8 +226,8 @@ Item {
         const left = Settings.settle(svc.stored, svc.pending);
         if (Object.keys(left).length !== Object.keys(svc.pending).length) svc.pending = left;
     }
-    readonly property var cfg: Settings.resolve(svc.defaults, svc.usable, svc.pending)
-    Binding { target: Theme; property: "style"; value: svc.cfg.shared.stripStyle; restoreMode: Binding.RestoreNone }
+    readonly property var cfg: Settings.resolve(svc.defaults, svc.stored, svc.pending, { stripStyle: svc.style })
+    Binding { target: Theme; property: "style"; value: svc.style; restoreMode: Binding.RestoreNone }
 
     // Edits apply live and are saved by commit(), when a settings page is left or
     // a drawer closes. The Arrange view saves once, when it is left. What could

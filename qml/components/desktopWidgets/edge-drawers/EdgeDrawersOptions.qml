@@ -85,20 +85,9 @@ Column {
                 required property int index
                 readonly property var row: rows.list[slot.index]
                 visible: !slot.row.hidden
-                sourceComponent: slot.row.type === "toggle" ? toggle : slot.row.type === "step" ? step : choice
+                sourceComponent: slot.row.type === "toggle" ? toggle : step
                 Component { id: toggle; Switch { name: "set-" + slot.row.key; label: slot.row.label; on: pane.set.cfg.shared[slot.row.key]; onFlipped: on => pane.save(slot.row.key, on) } }
                 Component { id: step; Amount { row: slot.row } }
-                Component {
-                    id: choice
-                    Segmented {
-                        objectName: "set-" + slot.row.key
-                        width: pane.width
-                        accessibleName: slot.row.label
-                        model: slot.row.options.map(o => o[1])
-                        currentIndex: slot.row.options.findIndex(o => o[0] === pane.set.cfg.shared[slot.row.key])
-                        onActivated: index => pane.save(slot.row.key, slot.row.options[index][0])
-                    }
-                }
             }
         }
         Plaque {
@@ -152,9 +141,8 @@ Column {
         enabled: pane.set.drawing
         onClicked: pane.set.arrange()
     }
+    Told { objectName: "about-style"; text: "How they look is Ryoku's own setting: Style, under Look. Ryoku follows your desktop's style, and Original is the drawers' own." }
 
-    Heading { label: "Style" }
-    Shareds { group: "Style" }
     Heading { label: "Strips" }
     Shareds { group: "Strips" }
     Heading { label: "Opening" }

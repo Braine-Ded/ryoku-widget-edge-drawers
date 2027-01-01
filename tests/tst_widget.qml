@@ -33,9 +33,13 @@ Item {
             svc.turn("calendar", false); compare(cal.checked, false);       // as the Arrange view does
             todo.toggle(); todo.toggled(); compare(svc.drawer("todo").isOn, false);
         }
-        function test_the_style_is_chosen_there() {
-            const p = open({}), s = findChild(p, "set-stripStyle"); compare(s.currentIndex, 0);
-            s.activated(3); compare(host.saved().stripStyle, "line"); compare(s.currentIndex, 3);
+        // the Store takes no picker of a widget's own
+        function test_the_style_is_left_to_ryoku_and_it_says_where() {
+            const p = open({}); verify(!findChild(p, "set-stripStyle")); verify(findChild(p, "about-style").text.includes("Look"));
+        }
+        function test_the_strips_can_be_only_an_outline() {
+            const p = open({}), s = findChild(p, "set-stripFill"); compare(s.checked, true);
+            s.toggle(); s.toggled(); compare(host.saved().stripFill, false); compare(svc.drawer("todo").cfg.stripFill, false);
         }
         // hidden until asked for; then a picture or an icon, in a shape
         function test_the_tile_can_be_shown_with_a_picture_in_a_shape() {
@@ -55,8 +59,8 @@ Item {
             const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved(); compare(host.saved().stripThickness, 14);
         }
         function test_reset_is_for_the_tab_it_is_on() {
-            const p = open({ stripStyle: "line", stripThickness: 14, openDelay: 20 }), b = findChild(p, "reset-Strips");
-            verify(b.enabled); b.clicked(); compare([svc.cfg.shared.stripThickness, svc.cfg.shared.stripStyle, svc.cfg.shared.openDelay], [6, "line", 20]); verify(!b.enabled);
+            const p = open({ stripThickness: 14, openDelay: 20 }), b = findChild(p, "reset-Strips");
+            verify(b.enabled); b.clicked(); compare([svc.cfg.shared.stripThickness, svc.cfg.shared.openDelay], [6, 20]); verify(!b.enabled);
         }
         function test_what_a_click_on_the_tile_does_is_chosen_there() {
             const p = open({ tile: { shown: true } }), t = createTemporaryObject(tile, top, { set: svc }), field = findChild(p, "tile-command");
@@ -68,7 +72,7 @@ Item {
         function test_changing_a_setting_opens_no_drawer() {
             const p = open({ layout: { left: { anchor: "end", items: ["todo"], separators: [8, 8] } } });
             const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved();
-            findChild(p, "set-stripStyle").activated(1); wait(400);
+            const f = findChild(p, "set-stripFill"); f.toggle(); f.toggled(); wait(400);
             compare(svc.drawers.filter(d => d.peek !== "" || d.isOpen).length, 0);
         }
         function test_it_says_that_the_plugin_is_on_and_can_switch_over() {
@@ -84,7 +88,7 @@ Item {
         function test_its_headings_are_tabs() {
             const p = open({}), tabs = [];
             for (const c of p.children) if (c.ryoSection === true && c.label) tabs.push(c.label);
-            compare(tabs, ["Drawers", "Style", "Strips", "Opening", "Tile"]);
+            compare(tabs, ["Drawers", "Strips", "Opening", "Tile"]);
         }
     }
 }

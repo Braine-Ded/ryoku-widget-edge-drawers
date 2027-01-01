@@ -7,12 +7,10 @@ import "look.js" as Look
 
 // The visible handle of a drawer on its edge, in one of the styles below. It
 // fills the item it is put in, which should be `depth` deep: everything a
-// style draws lies within that. Every style grows with `thickness`.
+// style draws lies within that. Every style grows with `thickness`, and is only
+// its outline when not `filled`, with a dark rim to be readable over any window.
 //
-//   tab      solid and rounded, with the name
 //   cyber    hard diagonal ends, slashes, a circuit line alongside
-//   line     a faint hairline just off the edge, with a faint name beside it
-//   bracket  two corner marks and the name
 //   ryoku    a button in the desktop's own style, with the name
 //
 // A drawer can give a live `face` in place of its name, such as the time, which
@@ -25,6 +23,7 @@ Item {
     required property string edge
     required property string label
     required property bool showLabel
+    property bool filled: true
     required property real thickness
     required property bool hovered
     required property real restOpacity   // 0..1
@@ -32,31 +31,18 @@ Item {
     property Component face: null
 
     readonly property bool vertical: Layout.vertical(strip.edge)
-    // what each style is: its view, how bright it is at rest, and how far it reaches past its body
-    readonly property var styles: ({
-        ryoku: { view: ryoku, rest: 1, past: 0 },
-        tab: { view: tab, rest: 1, past: 0 },
-        cyber: { view: cyber, rest: 1, past: strip.circuitGap + 1 },
-        // barely there until hovered
-        line: { view: line, rest: strip.live || strip.showLabel ? 1 : 0.5, past: 0 },
-        bracket: { view: bracket, rest: 1, past: 0 }
-    })
-    readonly property var look: strip.styles[strip.style] || strip.styles.tab
     readonly property bool live: strip.face !== null
     readonly property bool named: strip.showLabel && !strip.live
     readonly property real length: strip.vertical ? strip.height : strip.width
     readonly property real circuitGap: 5
-    readonly property real lineGap: 5
-    readonly property real lineWeight: Math.max(1, strip.thickness / 3)
-    // the solid or bracketed part; the name needs 12 px of its own
-    readonly property real lineBody: strip.lineGap + strip.lineWeight + 2
-    readonly property real body: strip.style === "line" ? strip.lineBody + (strip.live ? strip.faceDepth + 2 : strip.named ? 14 : 0)
-        : strip.live ? Math.max(strip.faceDepth + 2, strip.thickness + 12)
-        : strip.named ? strip.thickness + 12
-        : strip.style === "bracket" ? Math.max(8, strip.thickness) : strip.thickness
-    readonly property real depth: strip.body + strip.look.past
-    // a name or face starts past the line, and its size is along the edge and in from it
-    readonly property real faceFrom: strip.style === "line" ? strip.lineBody : 0
+    // what is written on it, and the rim behind what has nothing solid behind it
+    readonly property color ink: strip.filled ? Theme.accentInk : Theme.accent
+    readonly property color shade: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 0.6)
+    // the part inside the circuit line; the name needs 12 px of its own
+    readonly property real body: strip.live ? Math.max(strip.faceDepth + 2, strip.thickness + 12)
+        : strip.named ? strip.thickness + 12 : strip.thickness
+    readonly property real depth: strip.body + (strip.style === "ryoku" ? 0 : strip.circuitGap + 1)
+    // a name's or face's size is along the edge and in from it
     readonly property real faceLength: !faceItem.item ? 0 : strip.vertical ? faceItem.item.implicitHeight : faceItem.item.implicitWidth
     readonly property real faceDepth: !faceItem.item ? 0 : strip.vertical ? faceItem.item.implicitWidth : faceItem.item.implicitHeight
     // the shortest it can be and still show its name or its face, in any style:
@@ -69,7 +55,7 @@ Item {
         font { family: Look.font("cyber", Theme.font); pixelSize: 11; weight: Font.Bold; letterSpacing: 2 }
     }
 
-    property real glow: strip.hovered ? 1 : strip.restOpacity * strip.look.rest
+    property real glow: strip.hovered ? 1 : strip.restOpacity
     Behavior on glow { NumberAnimation { duration: 120 } }
     opacity: strip.glow * strip.fade
 
@@ -82,12 +68,14 @@ Item {
 
     component Name: Text {
         // centred on what is left of the body, not on the whole depth
-        readonly property point c: strip.at(strip.length / 2, (strip.faceFrom + strip.body) / 2)
+        readonly property point c: strip.at(strip.length / 2, strip.body / 2)
         x: c.x - width / 2; y: c.y - height / 2
         visible: strip.named
         rotation: strip.vertical ? -90 : 0
         text: strip.label
-        color: Theme.accentInk
+        color: strip.ink
+        style: strip.filled ? Text.Normal : Text.Outline
+        styleColor: strip.shade
         font.family: Look.font(strip.style, Theme.font)
         font.pixelSize: 11
         font.weight: Font.Bold
@@ -105,11 +93,11 @@ Item {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: strip.look.view
+        sourceComponent: strip.style === "ryoku" ? ryoku : cyber
     }
     Item {
         // centred on what is left of the body, not on the whole depth
-        readonly property point c: strip.at(strip.length / 2, (strip.faceFrom + strip.body) / 2)
+        readonly property point c: strip.at(strip.length / 2, strip.body / 2)
         x: Math.round(c.x); y: Math.round(c.y)
         Loader {
             id: faceItem
@@ -119,8 +107,8 @@ Item {
                 const f = faceItem.item;
                 f.style = Qt.binding(() => strip.style);
                 f.vertical = Qt.binding(() => strip.vertical);
-                f.outlined = Qt.binding(() => !Look.of(strip.style).solid);
-                f.ink = Qt.binding(() => Look.of(strip.style).solid ? Theme.accentInk : Theme.accent);
+                f.outlined = Qt.binding(() => !strip.filled);
+                f.ink = Qt.binding(() => strip.ink);
             }
         }
     }
@@ -129,20 +117,6 @@ Item {
         id: ryoku
         Item {
             Loader { anchors.fill: parent; Component.onCompleted: setSource("kit/RyokuStrip.qml", { strip: strip }) }
-            Name {}
-        }
-    }
-
-    Component {
-        id: tab
-        Rectangle {
-            // rounded on the side facing into the screen
-            readonly property real r: Math.min(Look.of(strip.style).radius, strip.body)
-            topLeftRadius: strip.edge === "right" || strip.edge === "bottom" ? r : 0
-            topRightRadius: strip.edge === "left" || strip.edge === "bottom" ? r : 0
-            bottomLeftRadius: strip.edge === "right" || strip.edge === "top" ? r : 0
-            bottomRightRadius: strip.edge === "left" || strip.edge === "top" ? r : 0
-            color: Theme.accent
             Name {}
         }
     }
@@ -159,6 +133,7 @@ Item {
             readonly property real lean: (cy.b - 8) * 0.7
             readonly property real slashAt: cy.len - cy.cut - cy.lean - 17
             readonly property bool slashed: cy.b >= 12 && cy.slashAt > cy.len / 2 + (strip.content > 0 ? strip.content / 2 + 6 : 0)
+            readonly property var rim: strip.path([[1, 0], [cy.cut + 1, cy.b - 1], [cy.len - cy.cut - 1, cy.b - 1], [cy.len - 1, 0]])
             readonly property var slashes: {
                 const out = [], from = cy.slashAt;
                 for (let i = 0; i < 3; i++) out.push(strip.path([[from + i * 7, cy.b - 4], [from + i * 7 + cy.lean, 4]]));
@@ -168,65 +143,24 @@ Item {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
-                    fillColor: Theme.accent
+                    fillColor: strip.filled ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, strip.hovered ? 0.2 : 0)
                     strokeColor: "transparent"
                     PathPolyline { path: strip.path([[0, 0], [cy.cut, cy.b], [cy.len - cy.cut, cy.b], [cy.len, 0], [0, 0]]) }
                 }
+                // open towards the screen's edge, and half a line in, so that all of it shows
+                Stroke { strokeColor: strip.filled ? "transparent" : strip.shade; strokeWidth: 3.5; lines: [cy.rim] }
+                Stroke { strokeColor: strip.filled ? "transparent" : Theme.accent; lines: [cy.rim] }
                 Stroke {
                     strokeWidth: 1.2
                     lines: [strip.path([[cy.len * 0.3, cy.wire], [cy.len * 0.7, cy.wire], [cy.len * 0.7 + strip.circuitGap, cy.b]])]
                 }
                 Stroke {
-                    strokeColor: cy.slashed ? Theme.cardTop : "transparent"
-                    strokeWidth: 2.5
+                    strokeColor: !cy.slashed ? "transparent" : strip.filled ? Theme.cardTop : Theme.accent
+                    strokeWidth: strip.filled ? 2.5 : 1.5
                     lines: cy.slashes
                 }
             }
             Name { font.letterSpacing: 2 }
-        }
-    }
-
-    Component {
-        id: line
-        Item {
-            Rectangle {
-                readonly property real w: strip.lineWeight + (strip.hovered ? 1 : 0)
-                readonly property var r: Layout.box(strip.edge, 0, strip.length, strip.lineGap, w, strip.width, strip.height)
-                x: r.x; y: r.y; width: r.w; height: r.h
-                radius: w / 2
-                color: Theme.accent
-                opacity: strip.named && !strip.hovered ? 0.5 : 1
-            }
-            Name {
-                color: Theme.accent
-                opacity: strip.hovered ? 1 : 0.7
-                font.weight: Font.Medium
-                style: Text.Outline
-                styleColor: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 0.6)
-            }
-        }
-    }
-
-    Component {
-        id: bracket
-        Item {
-            id: br
-            readonly property real d: strip.depth - 2   // leaves room for the rim
-            readonly property real arm: Math.min(20, strip.length / 4)
-            readonly property var marks: [
-                strip.path([[1, 2], [1, br.d], [br.arm, br.d]]),
-                strip.path([[strip.length - 1, 2], [strip.length - 1, br.d], [strip.length - br.arm, br.d]])
-            ]
-            readonly property color shade: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 0.6)
-            // nothing solid behind it, so a dark rim keeps it readable over
-            // any window
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                Stroke { strokeColor: br.shade; strokeWidth: 3.5; lines: br.marks }
-                Stroke { strokeWidth: Math.min(4, 1.5 + strip.thickness / 16); lines: br.marks }
-            }
-            Name { color: Theme.accent; style: Text.Outline; styleColor: br.shade }
         }
     }
 }

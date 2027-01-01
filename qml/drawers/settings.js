@@ -17,9 +17,9 @@ function _pick(def, v) {
 }
 
 // { layout, shared, <id>: {...} } with every known key filled; a drawer's
-// settings include the shared ones
-function resolve(defaults, stored, pending) {
-    const out = { layout: _pick(defaults.layout, "layout" in pending ? pending.layout : stored.layout), shared: {} };
+// settings include the shared ones. `given` are shared ones that are not ours to store
+function resolve(defaults, stored, pending, given) {
+    const out = { layout: _pick(defaults.layout, "layout" in pending ? pending.layout : stored.layout), shared: Object.assign({}, given) };
     for (const k in defaults.shared || {})
         out.shared[k] = _pick(defaults.shared[k], k in pending ? pending[k] : stored[k]);
     for (const id in defaults.drawers) {

@@ -7,7 +7,7 @@ Grid {
     id: face
 
     required property var apps
-    property string style: "tab"
+    property string style: "cyber"
     property color ink: Theme.accent
     property bool outlined: false
     property bool vertical: false

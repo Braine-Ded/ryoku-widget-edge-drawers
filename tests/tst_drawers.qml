@@ -3,6 +3,7 @@ import QtTest
 import Quickshell.Io
 import Quickshell.Services.SystemTray
 import Lithic
+import shell.modules.desktop.Singletons as Desktop
 import "../qml/drawers"
 import "../qml/drawers/leader.js" as Leader
 
@@ -48,7 +49,7 @@ Item {
         // side by side on an edge, strips of different depths look like a mistake
         function test_every_strip_is_as_deep_as_the_others_data() {
             const out = [];
-            for (const style of ["ryoku", "tab", "cyber", "bracket"]) for (const edge of ["top", "right", "bottom", "left"]) out.push({ tag: style + " " + edge, style: style, edge: edge });
+            for (const style of ["ryoku", "cyber"]) for (const edge of ["top", "right", "bottom", "left"]) out.push({ tag: style + " " + edge, style: style, edge: edge });
             return out;
         }
         function test_every_strip_is_as_deep_as_the_others(row) {
@@ -158,10 +159,19 @@ Item {
             keyClick(Qt.Key_K, Qt.ControlModifier); compare(rows.contentY, 0);
             keyClick(Qt.Key_J, Qt.ControlModifier); verify(rows.contentY > 0);
         }
+        // ── a strip that is not filled ──
+        function test_an_outline_is_as_large_and_has_its_name_in_the_accent_data() { return ["ryoku", "cyber"].map(s => ({ tag: s })); }
+        function test_an_outline_is_as_large_and_has_its_name_in_the_accent(row) {
+            const of = filled => { const s = createTemporaryObject(strips, stage, { style: row.tag, edge: "right", label: "TODO", filled: filled }); wait(20); return s; };
+            const a = of(true), b = of(false);
+            compare([b.depth, b.least], [a.depth, a.least]); verify(String(a.ink) !== String(b.ink));
+            a.destroy(); b.destroy(); wait(0);
+        }
+
         // ── the date on a side edge ──
         function test_the_date_is_on_one_line_unless_stacked() {
             const d = svc.drawer("calendar");
-            const s = createTemporaryObject(strips, stage, { style: "tab", edge: "left", label: "", face: d.face }); wait(20);
+            const s = createTemporaryObject(strips, stage, { style: "ryoku", edge: "left", label: "", face: d.face }); wait(20);
             compare(s.depth, 24); const one = s.least; verify(one > 120);
             d.set("stripLines", "stacked"); wait(20); verify(s.least < one);
             s.destroy(); wait(0);
@@ -192,7 +202,7 @@ Item {
         function test_what_all_share_is_in_every_gear_folded_away(row) {
             const d = show(row.tag), other = svc.drawers.find(o => o !== d); d.page = "settings"; wait(20);
             for (const k in svc.defaults.shared) verify(!part("set-" + k).visible, k);
-            mouseClick(part("set-All drawers")); verify(part("set-stripStyle").visible);
+            mouseClick(part("set-All drawers")); verify(part("set-stripFill").visible);
             part("set-stripThickness").item.nudge(1); compare(other.cfg.stripThickness, 8);
             keyClick(Qt.Key_Escape); compare(host.saved().stripThickness, 8); verify(!host.saved()[row.tag]);
             d.page = "settings"; wait(20); part("set-Reset these for every drawer").item.activate(); compare(other.cfg.stripThickness, 6);
@@ -244,15 +254,11 @@ Item {
             verify(field.item.problem !== ""); compare(d.cfg.folder, "");
         }
         // a style says how things look, never where they are
-        function test_a_style_moves_nothing_data() {
-            const out = [];
-            for (const row of each_data()) for (const style of ["tab", "cyber", "line", "bracket"]) out.push({ tag: row.tag + " " + style, id: row.tag, style: style });
-            return out;
-        }
+        function test_a_style_moves_nothing_data() { return each_data(); }
         function test_a_style_moves_nothing(row) {
-            const d = show(row.id), rest = slot.item.restHeight;
-            host.write({ stripStyle: row.style, layout: layout }); wait(20);
-            compare(d.cfg.stripStyle, row.style);
+            const d = show(row.tag), rest = slot.item.restHeight;
+            Desktop.Config.style = "edge-drawers"; wait(20);
+            compare(d.cfg.stripStyle, "cyber");
             fuzzyCompare(slot.item.restHeight, rest, 3);
             for (const page of ["settings", "help"]) { d.page = page; wait(20); }
         }
@@ -269,7 +275,7 @@ Item {
             // what someone gets who has chosen nothing
             compare(d.cfg.stripStyle, "ryoku"); verify(shapes(slot.item) > 0);
             // nothing of it is left in another
-            host.write({ stripStyle: "tab", layout: layout }); wait(20);
+            Desktop.Config.style = "edge-drawers"; wait(20);
             compare(shapes(slot.item), 0); verify(!findChild(slot.item, "ryoku-switch"));
         }
         // the desktop's own design may change while the drawers are up
@@ -281,7 +287,6 @@ Item {
         }
         function test_every_design_of_ryoku_moves_nothing(row) {
             const d = show(row.id), rest = slot.item.restHeight;
-            host.write({ stripStyle: "ryoku", layout: layout });
             Lithic.design = row.design; wait(20);
             fuzzyCompare(slot.item.restHeight, rest, 3);
             // ticks belong to the engraved design alone
@@ -294,14 +299,14 @@ Item {
             return [{ tag: "lithic", shade: "#231b14" }, { tag: "material", shade: "#1a120b" }, { tag: "adwaita", shade: "#231b14" }, { tag: "fluent", shade: "#231b14" }];
         }
         function test_the_panel_has_the_shade_of_the_quick_settings(row) {
-            show("todo"); host.write({ stripStyle: "ryoku" }); Lithic.design = row.tag;
+            show("todo"); Lithic.design = row.tag;
             const panel = createTemporaryObject(plate, stage, { style: "ryoku", part: "panel" }); wait(20);
             compare(String(findChild(panel, "ryoku-shape").fill), row.shade);
             Lithic.design = "lithic";
         }
         function test_ryokus_switch_shows_and_flips_the_setting() {
             const d = show("system");
-            host.write({ stripStyle: "ryoku", layout: layout }); d.page = "settings"; wait(20);
+            d.page = "settings"; wait(20);
             const row = part("set-showCpu"), sw = findChild(row, "ryoku-switch");
             verify(sw); compare(sw.checked, true);
             row.parent.parent.parent.contentY = row.y; wait(20);

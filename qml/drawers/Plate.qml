@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "kit"
-import "look.js" as Look
 
 // The shape behind a part of a drawer, in the style in force. Cyber's panel
 // draws its circuit line up to 6 px outside itself.
@@ -16,14 +15,13 @@ Item {
     property bool hovered: false
     property real cover: 1           // how solid a panel is
 
-    readonly property var look: Look.of(plate.style)
     readonly property bool panel: plate.part === "panel"
     readonly property bool well: plate.part === "field" || plate.part === "menu"
     // these have an edge at rest; rows and days show nothing until used
     readonly property bool boxed: plate.panel || plate.well || plate.part === "chip" || plate.main || plate.part === "card" || plate.part === "tile"
     // the one thing to click: as strong as the style can make it
     readonly property bool main: plate.part === "button"
-    readonly property bool solid: (plate.filled || plate.main) && plate.look.solid
+    readonly property bool solid: plate.filled || plate.main
     readonly property color base: plate.panel ? plate.tint(Theme.cardTop, plate.cover)
         : plate.solid ? (plate.main && plate.hovered ? Qt.lighter(Theme.accent, 1.12) : Theme.accent)
         : plate.part === "chip" && plate.chosen ? plate.tint(Theme.accent, 0.22)
@@ -41,7 +39,7 @@ Item {
     Loader {
         anchors.fill: parent
         active: plate.drawn && plate.style !== "ryoku"
-        sourceComponent: ({ tab: tab, cyber: cyber, line: line, bracket: bracket })[Look.known(plate.style)] || null
+        sourceComponent: cyber
     }
     // by file name: it needs Ryoku's library
     Loader {
@@ -51,16 +49,6 @@ Item {
         function show() { if (own.on) own.setSource("kit/RyokuPlate.qml", { plate: plate }); else own.source = ""; }
         onOnChanged: own.show()
         Component.onCompleted: own.show()
-    }
-
-    Component {
-        id: tab
-        Rectangle {
-            radius: Math.min(plate.boxed ? plate.look.radius : plate.look.inner, height / 2)
-            color: plate.base
-            border.width: plate.solid && plate.chosen ? 2 : plate.boxed || plate.chosen ? 1 : 0
-            border.color: plate.solid ? Theme.bright : plate.chosen ? Theme.accent : Theme.hair
-        }
     }
 
     // two opposite corners cut off; the panel also gets a circuit line and slashes
@@ -101,63 +89,6 @@ Item {
                 strokeWidth: 2.5
                 capStyle: ShapePath.FlatCap
                 PathMultiline { paths: [0, 7, 14, 21].map(x => [Qt.point(12 + x, cy.height - 3), Qt.point(18 + x, cy.height - 10)]) }
-            }
-        }
-    }
-
-    // a thin box for the panel, an underline for the rest
-    Component {
-        id: line
-        Item {
-            Rectangle {
-                visible: plate.panel
-                anchors.fill: parent
-                color: plate.base
-                border.width: 1
-                border.color: Theme.dim
-            }
-            Rectangle {
-                visible: !plate.panel
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: plate.chosen && plate.part === "day" ? 2 : 1
-                color: plate.chosen || plate.main ? Theme.accent : plate.hovered ? Theme.dim : Theme.hair
-            }
-        }
-    }
-
-    // corner marks and no border
-    Component {
-        id: bracket
-        Item {
-            Rectangle {
-                visible: plate.panel || plate.hovered
-                anchors.fill: parent
-                color: plate.base
-            }
-            Shape {
-                id: br
-                visible: plate.boxed || plate.chosen
-                anchors.fill: parent
-                readonly property real a: plate.panel ? 24 : 6
-                readonly property real r: width - 1
-                readonly property real b: height - 1
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    fillColor: "transparent"
-                    strokeColor: plate.panel || plate.chosen || plate.main ? Theme.accent : Theme.faint
-                    strokeWidth: plate.panel ? 2 : 1.5
-                    capStyle: ShapePath.FlatCap
-                    joinStyle: ShapePath.MiterJoin
-                    PathMultiline {
-                        paths: [
-                            [Qt.point(1, br.a), Qt.point(1, 1), Qt.point(br.a, 1)],
-                            [Qt.point(br.r - br.a, 1), Qt.point(br.r, 1), Qt.point(br.r, br.a)],
-                            [Qt.point(br.r, br.b - br.a), Qt.point(br.r, br.b), Qt.point(br.r - br.a, br.b)],
-                            [Qt.point(br.a, br.b), Qt.point(1, br.b), Qt.point(1, br.b - br.a)]
-                        ]
-                    }
-                }
             }
         }
     }

@@ -22,7 +22,7 @@ Text {
     color: Theme.bright
     font.family: (label.figure || label.cut) && Theme.trim.figures || Look.font(label.cfg.stripStyle, Theme.font)
     font.pixelSize: label.figure ? label.fs * Theme.trim.figureScale : label.fs
-    font.weight: label.strong ? (label.look.light ? Font.Normal : Theme.strong) : label.look.light ? Font.Light : Font.Normal
+    font.weight: label.strong ? Theme.strong : Font.Normal
     font.capitalization: label.cut || (label.heading && label.look.caps) ? Font.AllUppercase : Font.MixedCase
     font.letterSpacing: label.cut ? 1.2 : 0
 }

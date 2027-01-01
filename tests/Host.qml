@@ -16,6 +16,7 @@ Item {
         Fake.reset();
         Object.assign(Leader.state, { drawers: {}, pending: {}, unfolded: {}, arrangeScreen: "" });
         Desktop.Config.on = { "TEST-1": true };
+        Desktop.Config.style = "ryoku";
         Ryoku.Shells.folder = Ryoku.Shells.here;
         Ryoku.ShellState.asked = [];
     }

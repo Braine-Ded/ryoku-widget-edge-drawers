@@ -12,9 +12,9 @@ rest of the gear is that drawer's own.
 - Install it from the Store and turn on **Edge Drawers** among the desktop's widgets. Its
   tile is hidden, and the drawers appear on every monitor that has it.
 - **Its settings:** edit the desktop and double-click the tile, or in any drawer's gear choose
-  "Turn drawers on or off, arrange…". They have five tabs: Drawers (on and off, Arrange),
-  Style, Strips, Opening and Tile. Style, Strips and Opening each have a **Reset** for that tab;
-  "Reset these for every drawer" in a gear does all three. Neither touches the layout,
+  "Turn drawers on or off, arrange…". They have a tab of Ryoku's, Look, and four of ours: Drawers (on and off, Arrange),
+  Strips, Opening and Tile. Strips and Opening each have a **Reset** for that tab;
+  "Reset these for every drawer" in a gear does both. Neither touches the style, the layout,
   the tile or a drawer's own settings, which have their own "Reset" in the gear.
 - A drawer you turn on slides out for a moment to show where it is. No other setting
   opens one.
@@ -242,19 +242,17 @@ The apps in the system tray, for a desktop without a bar.
 These are in the widget's settings and under "All drawers" in every gear, and apply to
 every drawer.
 
-- One style for the drawers and their strips. The colours are always Ryoku's.
-  "Ryoku (follows Settings)" is drawn with Ryoku's own library, in the style chosen in
-  Ryoku Settings > Appearance > Style: Lithic, Material, Adwaita or Fluent. It changes
-  with it at once. If a Ryoku has no such library, Tab is drawn instead.
+- **Style** is Ryoku's own switch, and the same for all drawers and their strips. In the widget's settings it is under
+  **Look**; it is also in the tile's right-click menu while you edit the desktop. The colours are always Ryoku's.
 
   | Style | Drawer | Strip |
   | --- | --- | --- |
-  | Ryoku (follows Settings) | as Ryoku's own windows | a button of that style, with the drawer's name |
-  | Tab | rounded | solid and rounded, with the drawer's name |
-  | Cyber | two corners cut off, a thin circuit line alongside, code font | hard diagonal ends, slashes, a circuit line |
-  | Line | a thin box, underlines, light text | a faint line just off the edge that brightens on hover, with a faint name beside it |
-  | Bracket | corner marks and no border, code font | only two corner marks and the name |
+  | Ryoku (the default) | as Ryoku's own windows, in the style chosen in Ryoku Settings > Appearance > Style: Lithic, Material, Adwaita or Fluent. It changes with it at once | a button of that style, with the drawer's name |
+  | Original | two corners cut off, a thin circuit line alongside, code font | hard diagonal ends, slashes, a circuit line |
 
+  If a Ryoku has no library to draw its style with, Original is drawn instead. Before 1.1.0 there were more styles of
+  ours. If you had chosen Tab, Cyber, Line or Bracket, you now have Original.
+- **Fill the strips**, on at first. Off, a strip is only its outline and its name, in either style.
 - An edge strip is a visible handle that marks where a drawer is. While strips
   are on, they are the only trigger, and they can open on click instead of
   hover. Turned off, a drawer has an invisible hover zone instead.
@@ -358,7 +356,7 @@ it does not draw while the plugin is on or an update has replaced it.
 ## Colours and Ryoku's library
 
 `qml/drawers/kit/` is the only place that knows them. `Theme` has the colours and fonts every
-view uses. The `Ryoku*.qml` files beside it draw the "ryoku" style with `import Lithic`,
+view uses. The `Ryoku*.qml` files beside it draw the Ryoku style with `import Lithic`,
 and are loaded by file name, so nothing else depends on that library.
 
 ## Adding a drawer

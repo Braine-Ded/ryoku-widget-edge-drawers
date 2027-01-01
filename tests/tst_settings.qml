@@ -89,19 +89,23 @@ TestCase {
     }
 
     // ── shared settings: flat keys, in force for every drawer ──
-    readonly property var withShared: Object.assign({}, defaults, { shared: { stripThickness: 6, stripStyle: "tab", stripLabel: true } })
+    readonly property var withShared: Object.assign({}, defaults, { shared: { stripThickness: 6, stripText: "a", stripLabel: true } })
     function test_shared_data() {
         return [
-            { tag: "nothing stored gives the default", stored: {}, key: "stripStyle", want: "tab" },
-            { tag: "an edit reaches the drawer", stored: { stripStyle: "cyber" }, key: "stripStyle", want: "cyber" },
+            { tag: "nothing stored gives the default", stored: {}, key: "stripText", want: "a" },
+            { tag: "an edit reaches the drawer", stored: { stripText: "b" }, key: "stripText", want: "b" },
             { tag: "a stored 0 stays 0", stored: { stripThickness: 0 }, key: "stripThickness", want: 0 },
-            { tag: "a drawer's old copy of it plays no part", stored: { todo: { stripStyle: "line" }, stripStyle: "cyber" }, key: "stripStyle", want: "cyber" },
+            { tag: "a drawer's old copy of it plays no part", stored: { todo: { stripText: "c" }, stripText: "b" }, key: "stripText", want: "b" },
         ];
     }
     function test_shared(data) {
         const cfg = Settings.resolve(withShared, data.stored, {});
         for (const id of ["todo", "system"]) compare(cfg[id][data.key], data.want, id);
         compare(cfg.todo.width, 360);
+    }
+    function test_what_is_given_wins_over_an_old_stored_copy() {
+        const cfg = Settings.resolve(withShared, { stripStyle: "line" }, {}, { stripStyle: "cyber" });
+        compare([cfg.shared.stripStyle, cfg.todo.stripStyle], ["cyber", "cyber"]);
     }
     function test_unsaved_shared_edit_wins_and_is_written_flat() {
         const stored = { stripLabel: true }, pending = { stripLabel: false };

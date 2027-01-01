@@ -11,7 +11,7 @@ Item {
     readonly property var settings: ({
         width: 300, gap: 8, opacity: 96,
         hoverThickness: 6, openDelay: 0, closeOnLeave: true, closeDelay: 0, pinOnClick: true,
-        strip: true, stripStyle: "tab", stripClick: false, stripLabel: true, stripThickness: 6,
+        strip: true, stripStyle: "ryoku", stripClick: false, stripLabel: true, stripFill: true, stripThickness: 6,
         stripLength: 200, stripOpacity: 70
     })
     // its strip's stretch of a 1000 px edge
@@ -160,7 +160,7 @@ Item {
 
         function test_hovering_anywhere_along_the_drawer_opens_it_data() {
             const out = [];
-            for (const style of ["ryoku", "tab", "cyber", "line", "bracket"])
+            for (const style of ["ryoku", "cyber"])
                 for (const edge of ["top", "right", "bottom", "left"])
                     for (const along of [402, 500, 598])
                         out.push({ tag: style + " " + edge + " " + along, style: style, edge: edge, along: along });
@@ -265,7 +265,7 @@ Item {
         }
 
         function test_hovering_beside_the_drawer_does_nothing_data() {
-            return ["ryoku", "tab", "cyber", "line", "bracket"].map(s => ({ tag: s, style: s }));
+            return ["ryoku", "cyber"].map(s => ({ tag: s, style: s }));
         }
         function test_hovering_beside_the_drawer_does_nothing(data) {
             start("right", { stripStyle: data.style });
@@ -287,12 +287,14 @@ Item {
         function test_zone_is_as_deep_as_the_style_data() {
             return [
                 { tag: "cyber: out to its circuit line", style: "cyber", inside: 21, outside: 26 },
-                { tag: "line: out to the name", style: "line", inside: 21, outside: 26 },
-                { tag: "line without names: thin", style: "line", inside: 7, outside: 12, bare: true },
+                { tag: "cyber without names", style: "cyber", inside: 11, outside: 16, bare: true },
+                { tag: "cyber, only its outline", style: "cyber", inside: 21, outside: 26, hollow: true },
+                { tag: "ryoku: no further than its button", style: "ryoku", inside: 16, outside: 21 },
+                { tag: "ryoku, only its outline", style: "ryoku", inside: 16, outside: 21, hollow: true },
             ];
         }
         function test_zone_is_as_deep_as_the_style(data) {
-            start("right", { stripStyle: data.style, stripLabel: !data.bare, stripThickness: 6 });
+            start("right", { stripStyle: data.style, stripLabel: !data.bare, stripFill: !data.hollow, stripThickness: 6 });
             point("right", 500, data.outside); wait(60);
             compare(fakeCtl.mode, "");
             point("right", 500, data.inside);
@@ -318,8 +320,7 @@ Item {
         function test_leaving_closes_after_the_delay_data() {
             return [
                 { tag: "cyber closes", cfg: { closeDelay: 200, stripStyle: "cyber" }, want: "" },
-                { tag: "line closes", cfg: { closeDelay: 200, stripStyle: "line" }, want: "" },
-                { tag: "bracket closes", cfg: { closeDelay: 200, stripStyle: "bracket" }, want: "" },
+                { tag: "ryoku closes", cfg: { closeDelay: 200, stripStyle: "ryoku" }, want: "" },
                 { tag: "closes", cfg: { closeDelay: 200 }, want: "" },
                 { tag: "stays when told to", cfg: { closeDelay: 0, closeOnLeave: false }, want: "hover" },
             ];
@@ -388,16 +389,16 @@ Item {
         // the same in every style, so that another style moves nothing
         function test_the_shortest_strip_fits_what_is_on_it() {
             const least = {};
-            for (const style of ["ryoku", "tab", "cyber", "line", "bracket"]) {
+            for (const style of ["ryoku", "cyber"]) {
                 start("right", { stripStyle: style, stripLabel: false }); wait(20);
                 const bare = fakeCtl.stripLeast; fakeCtl.face = clock; wait(20);
                 const face = fakeCtl.stripLeast; cleanup();
                 start("right", { stripStyle: style }); wait(20);
                 least[style] = [bare, face, fakeCtl.stripLeast]; cleanup();
             }
-            compare(least.tab.slice(0, 2), [40, 72]);        // 40 px of face, and 16 at each end
-            verify(least.tab[2] > 40);
-            for (const style in least) compare(least[style], least.tab, style);
+            compare(least.cyber.slice(0, 2), [40, 72]);        // 40 px of face, and 16 at each end
+            verify(least.cyber[2] > 40);
+            for (const style in least) compare(least[style], least.cyber, style);
         }
 
         // ── a drawer larger than its strip ──

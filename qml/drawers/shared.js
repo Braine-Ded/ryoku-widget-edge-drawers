@@ -5,10 +5,9 @@
 function rows(cfg) {
     const strip = { group: "Strips", shared: true }, open = { group: "Opening", shared: true }, off = { hidden: !cfg.strip };
     return [
-        { type: "choice", key: "stripStyle", label: "Style", group: "Style", shared: true,
-          options: [["ryoku", "Ryoku"], ["tab", "Tab"], ["cyber", "Cyber"], ["line", "Line"], ["bracket", "Bracket"]] },
         Object.assign({ type: "toggle", key: "strip", label: "Show strips" }, strip),
         Object.assign({ type: "toggle", key: "stripLabel", label: "Names on the strips" }, strip, off),
+        Object.assign({ type: "toggle", key: "stripFill", label: "Fill the strips" }, strip, off),
         Object.assign({ type: "step", key: "stripThickness", label: "Strip thickness", from: 2, to: 32, step: 2, suffix: " px" }, strip, off),
         Object.assign({ type: "step", key: "stripOpacity", label: "Strip opacity", from: 10, to: 100, step: 10, suffix: "%" }, strip, off),
         Object.assign({ type: "toggle", key: "stripClick", label: "Open on click, not hover" }, open, off),

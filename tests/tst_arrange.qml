@@ -30,7 +30,7 @@ Item {
     QtObject {
         id: fakeSvc
         property var layout
-        readonly property var cfg: ({ shared: { stripStyle: "tab" } })
+        readonly property var cfg: ({ shared: { stripStyle: "cyber" } })
         property var sizes: ({ side: 100, flat: 200 })
         property var drawers: [drawerA, drawerB, drawerC]
         function drawer(id) { return fakeSvc.drawers.find(d => d.drawerId === id); }

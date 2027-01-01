@@ -8,7 +8,7 @@ import shell.services as Ryoku
 QtObject {
     id: theme
 
-    property string style: "tab"        // the one in force; Main.qml sets it
+    property string style: "cyber"      // the one in force; Main.qml sets it
     // by file name, so that a Ryoku without the library only loses this style
     property QtObject ryoku: null
     Component.onCompleted: {
