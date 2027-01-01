@@ -248,7 +248,7 @@ every drawer.
   | Style | Drawer | Strip |
   | --- | --- | --- |
   | Ryoku (the default) | as Ryoku's own windows, in the style chosen in Ryoku Settings > Appearance > Style: Lithic, Material, Adwaita or Fluent. It changes with it at once | a button of that style, with the drawer's name |
-  | Original | armour with a circuit on it: a stepped outline, hatching and traces; code font | a plate with slanted ends, slashes before one of them and a line alongside |
+  | Original | armour with a circuit on it: a stepped outline, hatching and traces; what is selected turns solid; code font | a plate with slanted ends, slashes before one of them and a line alongside |
 
   If a Ryoku has no library to draw its style with, Original is drawn instead. Before 1.1.0 there were more styles of
   ours. If you had chosen Tab, Cyber, Line or Bracket, you now have Original.

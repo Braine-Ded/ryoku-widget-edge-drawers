@@ -193,7 +193,7 @@ FocusScope {
                         height: 1
                         color: Theme.hair
                     }
-                    RowPlate { visible: row.usable; cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.index === root.index }
+                    RowPlate { id: back; visible: row.usable; cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.index === root.index }
                     MouseArea {
                         anchors.fill: parent
                         enabled: row.usable
@@ -217,7 +217,7 @@ FocusScope {
                         size: root.fs + 5
                         sources: row.modelData.icon || []
                         symbol: row.modelData.back ? "chevron_left" : root.inMenu ? row.modelData.mark || "" : "apps"
-                        ink: row.modelData.marked ? Theme.accent : Theme.dim
+                        ink: back.on(row.modelData.marked ? Theme.accent : Theme.dim)
                         opacity: row.modelData.faint ? 0.5 : 1
                         WheelHandler {
                             enabled: !root.inMenu
@@ -234,7 +234,7 @@ FocusScope {
                         width: Math.min(implicitWidth, end.x - x - 8)
                         text: row.modelData.name || ""
                         strong: row.modelData.back === true
-                        color: row.modelData.attention ? Theme.accent : row.modelData.faint ? Theme.faint : Theme.bright
+                        color: row.modelData.faint ? back.softOn(Theme.faint) : back.on(row.modelData.attention ? Theme.accent : Theme.bright)
                     }
                     PlainLabel {
                         cfg: root.cfg
@@ -246,7 +246,7 @@ FocusScope {
                         horizontalAlignment: Text.AlignRight
                         visible: width > root.fs * 2
                         text: row.modelData.note || ""
-                        color: Theme.faint
+                        color: back.softOn(Theme.faint)
                         fs: root.fs - 2
                     }
                     Row {
@@ -258,6 +258,7 @@ FocusScope {
                         IconButton {
                             objectName: "hide-" + row.index
                             visible: !root.inMenu && hover.hovered
+                            dark: back.lit
                             fs: root.fs - 2
                             text: row.modelData.hidden ? "visibility" : "visibility_off"
                             onClicked: root.hide(row.modelData)
@@ -265,6 +266,7 @@ FocusScope {
                         IconButton {
                             objectName: "more-" + row.index
                             visible: row.modelData.more === true
+                            dark: back.lit
                             fs: root.fs - 2
                             text: "chevron_right"
                             onClicked: if (root.inMenu) root.use(row.index, false); else root.openMenu(row.modelData, false)

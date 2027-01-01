@@ -5,6 +5,7 @@ import Quickshell.Services.SystemTray
 import Lithic
 import shell.modules.desktop.Singletons as Desktop
 import "../qml/drawers"
+import "../qml/drawers/kit"
 import "../qml/drawers/leader.js" as Leader
 
 // What every drawer of the plugin has in common, whichever it is.
@@ -166,6 +167,17 @@ Item {
             const a = of(true), b = of(false);
             compare([b.depth, b.least], [a.depth, a.least]); verify(String(a.ink) !== String(b.ink));
             a.destroy(); b.destroy(); wait(0);
+        }
+
+        // in Original what is chosen is solid with dark writing; Ryoku's own marks are its own
+        function test_what_is_chosen_is_solid_in_original() {
+            const p = createTemporaryObject(plate, stage, { style: "cyber", part: "row", width: 200, height: 30 });
+            compare(p.on(Theme.bright), Theme.bright);
+            p.chosen = true; compare(p.base, Theme.accent); compare(p.on(Theme.bright), Theme.accentInk);
+            p.split = 80; verify(p.base.a < 0.5);          // beside it the controls keep their colours
+            p.part = "field"; compare(p.on(Theme.bright), Theme.bright);
+            p.part = "row"; p.style = "ryoku"; compare(p.on(Theme.bright), Theme.bright);
+            p.destroy(); wait(0);
         }
 
         // the slanted ends of a strip stop growing where it gets thick

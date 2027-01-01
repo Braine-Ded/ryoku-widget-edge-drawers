@@ -71,7 +71,7 @@ FocusScope {
                 objectName: "pick-" + (row.modelData.name || "")
                 width: list.width
                 height: menu.rowH
-                RowPlate { cfg: menu.cfg; selected: row.can && row.index === list.currentIndex; hovered: area.containsMouse }
+                RowPlate { id: back; cfg: menu.cfg; selected: row.can && row.index === list.currentIndex; hovered: area.containsMouse }
                 PlainLabel {
                     anchors.left: parent.left
                     anchors.leftMargin: 8
@@ -80,7 +80,7 @@ FocusScope {
                     cfg: menu.cfg
                     fs: row.can ? menu.fs : menu.fs - 2
                     text: row.modelData.name || row.modelData.heading || ""
-                    color: row.can ? Theme.bright : Theme.faint
+                    color: back.on(row.can ? Theme.bright : Theme.faint)
                 }
                 Text {
                     id: mark
@@ -88,7 +88,7 @@ FocusScope {
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.on ? "check" : ""
-                    color: Theme.accent
+                    color: back.on(Theme.accent)
                     font.family: Theme.icons
                     font.pixelSize: menu.fs + 2
                 }

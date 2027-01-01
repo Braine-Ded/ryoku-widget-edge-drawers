@@ -223,7 +223,7 @@ Item {
                     HoverHandler { id: hover }
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: mouse => root.askCategory(row.modelData, row, mouse.x, mouse.y) }
     
-                    RowPlate { cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
+                    RowPlate { id: back; cfg: root.cfg; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
     
                     Text {
                         id: check
@@ -231,7 +231,7 @@ Item {
                         anchors.leftMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
                         text: Theme.trim.ticks[row.modelData.done ? 1 : 0]
-                        color: row.modelData.done ? Theme.accent : Theme.dim
+                        color: back.on(row.modelData.done ? Theme.accent : Theme.dim)
                         font.family: Theme.icons
                         font.pixelSize: root.fs + 5
                         MouseArea {
@@ -251,7 +251,7 @@ Item {
                         visible: !row.editing && text.length > 0
                         // under all, also where it belongs
                         text: [root.todos.category === "" ? row.modelData.category : "", root.cfg.showDates ? (void root.tick, root.fmtDate(row.modelData.created)) : ""].filter(s => s).join("  ")
-                        color: Theme.faint
+                        color: back.softOn(Theme.faint)
                         figure: true
                         fs: root.fs - 2
                     }
@@ -266,7 +266,7 @@ Item {
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.text
-                        color: row.modelData.done ? Theme.faint : Theme.bright
+                        color: row.modelData.done ? back.softOn(Theme.faint) : back.on(Theme.bright)
                         font.strikeout: row.modelData.done
                         MouseArea {
                             anchors.fill: parent
@@ -305,7 +305,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: hover.hovered ? 1 : 0
                         text: "close"
-                        color: delMa.containsMouse ? Theme.accent : Theme.dim
+                        color: delMa.containsMouse ? back.on(Theme.accent) : back.softOn(Theme.dim)
                         font.family: Theme.icons
                         font.pixelSize: root.fs + 3
                         MouseArea {

@@ -6,11 +6,12 @@ import "kit"
 PlainLabel {
     id: label
     readonly property bool own: Theme.follows
+    property bool dark: false        // on a row that is solid
     property bool quiet: false       // only Ryoku's own style makes it stand out
     fs: label.cfg.fontSize - (Theme.trim.ruled ? 3 : label.quiet ? 1 : 2)
     strong: label.quiet ? label.own && !label.cut : !label.cut
     engraved: true
-    color: label.own ? Theme.trim.head : label.quiet ? Theme.dim : Theme.accent
+    color: label.dark ? Theme.accentInk : label.own ? Theme.trim.head : label.quiet ? Theme.dim : Theme.accent
     font.capitalization: label.cut || (label.look.shout && !label.quiet) ? Font.AllUppercase : Font.MixedCase
     font.letterSpacing: label.cut ? 1.2 : label.look.shout && !label.quiet ? 1 : 0
     readonly property bool etched: Theme.trim.etched && !label.quiet
@@ -21,12 +22,12 @@ PlainLabel {
         y: label.topPadding + label.contentHeight / 2
         width: Math.max(0, (label.parent ? label.parent.width - 2 * label.x : 0) - x - label.leftPadding)
         height: 1
-        color: Theme.hair
+        color: label.dark ? Qt.rgba(Theme.accentInk.r, Theme.accentInk.g, Theme.accentInk.b, 0.35) : Theme.hair
         Rectangle {
             visible: label.etched && run.width > 8
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             width: 5; height: 5; radius: 2.5
-            color: Theme.accent
+            color: label.dark ? Theme.accentInk : Theme.accent
         }
     }
 }

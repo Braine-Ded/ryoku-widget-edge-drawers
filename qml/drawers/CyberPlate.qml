@@ -11,7 +11,7 @@ Item {
     required property Item plate
     readonly property real r: width - 0.5
     readonly property real b: height - 0.5
-    readonly property bool marked: width > 60 && cy.plate.chosen && (cy.plate.part === "row" || cy.plate.part === "field")    // in use
+    readonly property bool row: cy.plate.part === "row" || cy.plate.part === "tile"
 
     component Filled: ShapePath {
         property var lines: []
@@ -69,19 +69,30 @@ Item {
         id: small
         Shape {
             id: s
-            readonly property real cut: Math.min(7, height / 3)
+            readonly property real cut: Math.min(cy.row ? 9 : 7, height / 3)
             preferredRendererType: Shape.CurveRenderer
             Line {
                 fillColor: cy.plate.base
-                strokeColor: cy.plate.solid && cy.plate.chosen ? Theme.bright : cy.marked && cy.plate.part === "row" ? cy.veil(0.45)
-                    : cy.plate.chosen ? Theme.accent : cy.plate.boxed ? Theme.hair : "transparent"
-                strokeWidth: cy.plate.solid && cy.plate.chosen ? 2 : 1
+                strokeColor: cy.plate.lit ? (cy.plate.split > 0 ? cy.veil(0.6) : "transparent") : cy.plate.solid && cy.plate.chosen ? Theme.bright
+                    : cy.plate.chosen ? Theme.accent : cy.row && cy.plate.hovered ? cy.veil(0.5) : cy.plate.boxed ? Theme.hair : "transparent"
+                strokeWidth: cy.plate.filled && cy.plate.chosen ? 2 : 1
                 lines: [[[0.5, 0.5], [cy.r - s.cut, 0.5], [cy.r, s.cut], [cy.r, cy.b], [s.cut, cy.b], [0.5, cy.b - s.cut], [0.5, 0.5]]]
             }
+            // a field has a bar before it
             Filled {
-                fillColor: cy.marked ? Theme.accent : cy.plate.well ? cy.veil(0.5) : "transparent"
-                // what is in use has a bar before it
-                lines: cy.marked || cy.plate.well ? [Cyber.box(0, 2, 3, s.height - s.cut - 4)] : []
+                fillColor: !cy.plate.well ? "transparent" : cy.plate.chosen ? Theme.accent : cy.veil(0.5)
+                lines: cy.plate.well ? [Cyber.box(0, 2, 3, s.height - s.cut - 4)] : []
+            }
+            // a chosen row: its solid part, or if that is all of it, a chip in the cut
+            // corner, which is how Lithic marks one
+            Filled {
+                readonly property bool on: cy.plate.lit && cy.row
+                readonly property real to: Math.min(cy.plate.split, s.width)
+                readonly property real low: cy.plate.head > 0 ? Math.min(cy.plate.head, s.height) : s.height
+                readonly property bool whole: low === s.height
+                fillColor: on ? Theme.accent : "transparent"
+                lines: !on ? [] : to > 0 ? [[[0, 0], [to, 0], [to - 9, low], [whole ? s.cut : 0, low], [0, whole ? low - s.cut : low], [0, 0]]]
+                    : [[[s.width - s.cut + 2.5, 0], [s.width, 0], [s.width, s.cut - 2.5], [s.width - s.cut + 2.5, 0]]]
             }
         }
     }

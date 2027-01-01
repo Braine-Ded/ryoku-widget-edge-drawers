@@ -310,7 +310,7 @@ Item {
                         }
                         onDoubleClicked: root.edit(row.modelData.id)
                     }
-                    RowPlate { cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.modelData.id === root.selectedId }
+                    RowPlate { id: back; cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.modelData.id === root.selectedId }
                     PlainLabel {
                         id: when
                         anchors.left: parent.left
@@ -321,7 +321,7 @@ Item {
                         fs: root.fs - 1
                         text: row.modelData.time || "all day"
                         figure: true
-                        color: Theme.accent
+                        color: back.on(Theme.accent)
                     }
                     PlainLabel {
                         objectName: "event"
@@ -332,6 +332,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         cfg: root.cfg
                         text: row.modelData.text
+                        color: back.on(Theme.bright)
                     }
                     PlainLabel {
                         id: until
@@ -342,10 +343,11 @@ Item {
                         fs: root.fs - 2
                         text: row.modelData.endTime ? "until " + row.modelData.endTime : ""
                         figure: true
-                        color: Theme.faint
+                        color: back.softOn(Theme.faint)
                     }
                     IconButton {
                         id: del
+                        dark: back.lit
                         anchors.right: parent.right
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter

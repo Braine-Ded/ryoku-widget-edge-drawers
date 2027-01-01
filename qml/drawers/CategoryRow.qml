@@ -137,7 +137,7 @@ Item {
         onHereChanged: if (tab.here) Qt.callLater(root.reveal, tab)
         onEditingChanged: if (tab.editing) edit.start(tab.name)
         HoverHandler { id: hover }
-        RowPlate { cfg: root.cfg; selected: tab.here; hovered: hover.hovered }
+        RowPlate { id: back; cfg: root.cfg; editing: tab.editing; selected: tab.here; hovered: hover.hovered }
         PlainLabel {
             id: text
             visible: !tab.editing
@@ -147,7 +147,7 @@ Item {
             cfg: root.cfg
             fs: root.fs - 1
             text: tab.name || "All"
-            color: tab.here ? Theme.bright : Theme.dim
+            color: back.on(tab.here ? Theme.bright : Theme.dim)
         }
         MouseArea {
             id: area
@@ -188,6 +188,7 @@ Item {
         }
         IconButton {
             objectName: "drop-" + tab.name
+            dark: back.lit
             anchors.right: parent.right
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
@@ -240,7 +241,7 @@ Item {
                 visible: root.adding
                 width: 130
                 height: root.height
-                RowPlate { cfg: root.cfg; selected: true }
+                RowPlate { cfg: root.cfg; editing: true; selected: true }
                 NameEdit {
                     id: fresh
                     objectName: "new-category"

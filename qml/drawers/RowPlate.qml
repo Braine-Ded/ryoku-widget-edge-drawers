@@ -9,12 +9,13 @@ Plate {
     property bool selected: false
     property bool listed: false
     property bool last: false
+    property bool editing: false     // its name is being typed
 
     anchors.fill: parent
     anchors.topMargin: 2
     anchors.bottomMargin: 2
     style: plate.cfg.stripStyle
-    part: plate.listed && Theme.trim.tiled ? "tile" : "row"
+    part: plate.editing && plate.style !== "ryoku" ? "field" : plate.listed && Theme.trim.tiled ? "tile" : "row"
     chosen: plate.selected
     Rectangle {
         visible: plate.listed && !plate.last && Theme.trim.divider.a > 0

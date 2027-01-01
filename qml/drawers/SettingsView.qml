@@ -4,7 +4,6 @@ import QtQuick.Controls
 import "kit"
 import "layout.js" as Layout
 import "leader.js" as Leader
-import "look.js" as Look
 import "shared.js" as Shared
 
 // A drawer's settings page. Every control goes through the drawer's DrawerCtl,
@@ -33,7 +32,6 @@ FocusScope {
     property real autoHeight: 0
     readonly property var cfg: root.ctl.cfg
     readonly property real fs: root.cfg.fontSize
-    readonly property bool round: Look.of(root.cfg.stripStyle).radius > 0
 
     readonly property var common: [
         { type: "action", label: "Turn drawers on or off, arrange…", run: () => root.ctl.openPane() },
@@ -106,7 +104,13 @@ FocusScope {
         else return;
         event.accepted = true;
     }
-    component Mark: RowPlate { cfg: root.cfg; selected: true }
+    // `label` is the row's; its controls lie beside the solid part, in their own colours
+    component Mark: RowPlate {
+        property Item label: null
+        cfg: root.cfg
+        selected: true
+        split: label ? label.x + Math.min(label.width, label.implicitWidth) + 20 : 0
+    }
 
     // ── controls ──
     // each takes its `row`; those that change a setting show its `value`
@@ -127,12 +131,13 @@ FocusScope {
         function activate() { root.flip(fo.row.heading); }
         width: parent ? parent.width : 0
         height: root.fs * 2.4
-        Mark { selected: root.current === fo; hovered: foma.containsMouse }
+        Mark { id: fm; selected: root.current === fo; hovered: foma.containsMouse }
         Item {
             anchors.fill: parent
             anchors.rightMargin: root.fs * 2.4
             Heading {
                 row: fo.row
+                dark: fm.lit
                 topPadding: 0
                 leftPadding: 6
                 anchors.verticalCenter: parent.verticalCenter
@@ -143,7 +148,7 @@ FocusScope {
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             text: fo.open ? "expand_less" : "expand_more"
-            color: Theme.dim
+            color: fm.on(Theme.dim)
             font.family: Theme.icons
             font.pixelSize: root.fs + 5
         }
@@ -164,8 +169,8 @@ FocusScope {
         function activate() { st.nudge(1); }
         width: parent ? parent.width : 0
         height: root.fs * 2.4
-        Mark { visible: root.current === st }
-        RowLabel { anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: st.row.label; width: parent.width - cells.width - 14 }
+        Mark { id: stm; visible: root.current === st; label: stl }
+        RowLabel { id: stl; color: stm.visible ? stm.on(Theme.bright) : Theme.bright; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: st.row.label; width: parent.width - cells.width - 14 }
         Row {
             id: cells
             anchors.right: parent.right
@@ -215,8 +220,8 @@ FocusScope {
         width: parent ? parent.width : 0
         height: root.fs * 2.4 + (wrap ? root.fs * 2.2 : 0)
         readonly property bool wrap: chips.implicitWidth > ch.width * 0.62
-        Mark { visible: root.current === ch }
-        RowLabel { anchors.left: parent.left; anchors.leftMargin: 6; y: (root.fs * 2.4 - height) / 2; text: ch.row.label }
+        Mark { id: chm; visible: root.current === ch; label: chl; head: ch.wrap ? root.fs * 2.4 - 2 : 0 }
+        RowLabel { id: chl; color: chm.visible ? chm.on(Theme.bright) : Theme.bright; anchors.left: parent.left; anchors.leftMargin: 6; y: (root.fs * 2.4 - height) / 2; text: ch.row.label }
         Row {
             id: chips
             anchors.right: parent.right
@@ -259,8 +264,8 @@ FocusScope {
         function activate() { ac.row.run(); }
         width: parent ? parent.width : 0
         height: root.fs * 2.4
-        Mark { visible: root.current === ac }
-        RowLabel { anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: ac.row.label; color: Theme.accent }
+        Mark { id: acm; visible: root.current === ac }
+        RowLabel { anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: ac.row.label; color: acm.visible ? acm.on(Theme.accent) : Theme.accent }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ac.activate() }
     }
 
@@ -274,8 +279,8 @@ FocusScope {
         function activate() { tg.pick(!tg.value); }
         width: parent ? parent.width : 0
         height: root.fs * 2.4
-        Mark { visible: root.current === tg }
-        RowLabel { anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: tg.row.label; width: parent.width - sw.width - 14 }
+        Mark { id: tgm; visible: root.current === tg; label: tgl }
+        RowLabel { id: tgl; color: tgm.visible ? tgm.on(Theme.bright) : Theme.bright; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: tg.row.label; width: parent.width - sw.width - 14 }
         Item {
             id: sw
             readonly property bool own: root.cfg.stripStyle === "ryoku"
@@ -294,23 +299,7 @@ FocusScope {
                 Component.onCompleted: picture.show()
             }
             onOwnChanged: picture.show()
-            Rectangle {
-                visible: !sw.own
-                anchors.fill: parent
-                radius: root.round ? height / 2 : 0
-                color: tg.value ? Theme.accent : Theme.tileBg
-                border.width: 1
-                border.color: tg.value ? Theme.accent : Theme.hair
-                Rectangle {
-                    width: parent.height - 6
-                    height: width
-                    radius: root.round ? width / 2 : 0
-                    y: 3
-                    x: tg.value ? parent.width - width - 3 : 3
-                    color: tg.value ? Theme.cardTop : Theme.dim
-                    Behavior on x { NumberAnimation { duration: 120 } }
-                }
-            }
+            CyberSwitch { visible: !sw.own; anchors.fill: parent; on: tg.value; hot: flip.containsMouse }
             MouseArea {
                 id: flip
                 anchors.fill: parent
@@ -334,8 +323,8 @@ FocusScope {
         onValueChanged: field.text = en.value
         width: parent ? parent.width : 0
         height: root.fs * 5.1 + (wrong.visible ? wrong.height : 0)
-        Mark { visible: root.current === en }
-        RowLabel { x: 6; y: (root.fs * 2.4 - height) / 2; text: en.row.label }
+        Mark { id: enm; visible: root.current === en; label: enl; head: root.fs * 2.4 - 2 }
+        RowLabel { id: enl; color: enm.visible ? enm.on(Theme.bright) : Theme.bright; x: 6; y: (root.fs * 2.4 - height) / 2; text: en.row.label }
         Field {
             id: field
             x: 6; y: root.fs * 2.2

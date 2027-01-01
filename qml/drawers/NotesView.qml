@@ -209,7 +209,7 @@ FocusScope {
             width: tab.editing ? 170 : Math.min(150, name.implicitWidth + 34)
             height: tabRow.height
             HoverHandler { id: tabHover }
-            RowPlate { cfg: root.cfg; selected: tab.here; hovered: tabHover.hovered }
+            RowPlate { id: back; cfg: root.cfg; editing: tab.editing; selected: tab.here; hovered: tabHover.hovered }
             PlainLabel {
                 id: name
                 visible: !tab.editing
@@ -221,7 +221,7 @@ FocusScope {
                 cfg: root.cfg
                 fs: root.fs - 1
                 text: tab.note ? root.store.titleOf(tab.note) : ""
-                color: tab.here ? Theme.bright : Theme.dim
+                color: back.on(tab.here ? Theme.bright : Theme.dim)
             }
             MouseArea {
                 anchors.fill: parent
@@ -262,9 +262,9 @@ FocusScope {
                     width: 6
                     height: 6
                     radius: Math.min(3, Look.of(root.cfg.stripStyle).inner)
-                    color: Theme.accent
+                    color: back.on(Theme.accent)
                 }
-                IconButton { anchors.centerIn: parent; visible: tabHover.hovered; fs: root.fs - 4; text: "close"; onClicked: root.store.closeTab(tab.uid) }
+                IconButton { anchors.centerIn: parent; dark: back.lit; visible: tabHover.hovered; fs: root.fs - 4; text: "close"; onClicked: root.store.closeTab(tab.uid) }
             }
         }
     }
@@ -369,7 +369,7 @@ FocusScope {
                 width: listView.width
                 height: root.rowH
                 HoverHandler { id: hover }
-                RowPlate { cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
+                RowPlate { id: under; cfg: root.cfg; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
                 PlainLabel {
                     anchors.left: parent.left
                     anchors.leftMargin: 8
@@ -379,6 +379,7 @@ FocusScope {
                     visible: !row.editing
                     cfg: root.cfg
                     text: row.modelData.title
+                    color: under.on(Theme.bright)
                 }
                 NameEdit {
                     id: title
@@ -407,7 +408,7 @@ FocusScope {
                         : !root.store.inside(row.modelData.path) ? root.store.short(Notes.dirOf(row.modelData.path))
                         : Qt.formatDate(new Date(row.modelData.touched), "d MMM")
                     figure: true
-                    color: row.modelData.uid ? Theme.accent : Theme.faint
+                    color: under.softOn(row.modelData.uid ? Theme.accent : Theme.faint)
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -422,6 +423,7 @@ FocusScope {
                 }
                 IconButton {
                     id: bin
+                    dark: under.lit
                     objectName: "delete-" + row.modelData.title
                     anchors.right: parent.right
                     anchors.rightMargin: 8
