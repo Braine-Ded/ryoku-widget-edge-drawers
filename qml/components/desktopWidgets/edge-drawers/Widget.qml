@@ -2,6 +2,7 @@ import QtQuick
 import Lithic
 import shell.services as Ryoku
 import shell.barkit as Style
+import shell.modules.desktop.Singletons as Desktop
 import "../../../set"
 
 // The tile. Ryoku makes one on every monitor that has it on, and it tells the set
@@ -29,7 +30,17 @@ Item {
     readonly property string monitor: tile.screen ? String(tile.screen.name || "") : ""
     property var set: DrawerSet
     readonly property var look: tile.set.cfg.tile
-    Component.onCompleted: tile.set.join(tile)
+    Component.onCompleted: { tile.set.join(tile); tile.carry(); }
+    // The shape is one of Ryoku's presets for a widget. It was a setting of ours up to 1.1.0:
+    // who had chosen one keeps it, as long as no preset is chosen here
+    readonly property string had: tile.look.shape
+    onHadChanged: tile.carry()
+    onMonitorChanged: tile.carry()
+    onPrefixChanged: tile.carry()
+    function carry() {
+        if (tile.had !== "" && tile.monitor !== "" && tile.prefix !== "" && !Desktop.Config.get(tile.prefix + "Size", tile.monitor))
+            Desktop.Config.setFor(tile.monitor, tile.prefix + "Size", tile.had);
+    }
     Component.onDestruction: tile.set.leave(tile)
 
     // Ryoku hands clicks over; while the desktop is edited they are its own
@@ -43,7 +54,7 @@ Item {
         id: face
         objectName: "face"
         anchors.fill: parent
-        function show() { if (tile.look.shown) face.setSource("TileFace.qml", { image: Qt.binding(() => tile.look.image), shape: Qt.binding(() => tile.look.shape) }); else face.source = ""; }
+        function show() { if (tile.look.shown) face.setSource("TileFace.qml", { image: Qt.binding(() => tile.look.image), shape: Qt.binding(() => tile.sizeCfg || "Card"), original: Qt.binding(() => !tile.ryokuStyle), corner: Qt.binding(() => tile.radiusCfg) }); else face.source = ""; }
         readonly property bool on: tile.look.shown
         onOnChanged: face.show()
         Component.onCompleted: face.show()

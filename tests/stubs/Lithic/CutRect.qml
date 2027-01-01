@@ -2,7 +2,8 @@ import QtQuick
 Rectangle {
     id: root
     objectName: "ryoku-shape"
-    property string part
+    property string part: "card"
+    property string design
     property color fill
     property color strokeColor
     property real strokeWidth

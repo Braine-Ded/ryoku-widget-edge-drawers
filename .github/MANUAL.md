@@ -31,7 +31,8 @@ rest of the gear is that drawer's own.
 ## The tile
 
 Hidden until you turn on "Show on the desktop" under Tile. Then it shows an image of yours
-in one of Ryoku's shapes, or an icon without one. Its size and place are Ryoku's own controls.
+or an icon without one. Its size, place and shape are Ryoku's own controls: **Preset**, under Look,
+steps through Card, Circle and the 4, 9 and 12 sided cookie. Card follows Ryoku's corner radius, and in Original has two corners cut.
 "A click opens" chooses what clicking it does: open these settings, the Arrange view or one
 drawer (a second click closes it), run a command, or nothing. The command runs in `sh` as you, just as
 a keybind's would, so quotes, pipes and `&&` work.

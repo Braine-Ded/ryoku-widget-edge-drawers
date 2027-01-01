@@ -216,15 +216,7 @@ Column {
             Binding on text { value: pane.tile.command; restoreMode: Binding.RestoreNone }
             onEditingFinished: if (command.text !== pane.tile.command) pane.save("tile/command", command.text.trim())
         }
-        Label { text: "Shape" }
-        Loader {
-            id: shapes
-            width: pane.width
-            active: pane.tile.shown
-            source: "ShapePicker.qml"
-            onLoaded: item.shape = Qt.binding(() => pane.tile.shape)
-            Connections { target: shapes.item; function onChosen(shape) { pane.save("tile/shape", shape); } }
-        }
+        Told { objectName: "about-shape"; text: "Its shape is Ryoku's own setting: Preset, under Look. In Ryoku's style, Card follows the corner radius there." }
     }
     LazyLoader {
         id: files

@@ -16,6 +16,7 @@ QtObject {
     readonly property var font: ({ sans: "Space Grotesk", mono: "Space Mono" })
     property string design: "lithic"        // the desktop's; a test may change it
     readonly property bool dark: true
+    readonly property var cut: ({ mid: 7 })
     readonly property color stone1: "#1a120b"
     readonly property color stone4: "#2a221b"
     readonly property color field: "#3e352d"

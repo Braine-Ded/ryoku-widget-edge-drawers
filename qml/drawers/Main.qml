@@ -178,7 +178,7 @@ Item {
             notes: Object.assign({}, svc.look, { width: 560, folder: "", vim: false, vimEscape: "" }),
             tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 }),
             // no drawer, but kept like one's: what the tile shows on the desktop
-            tile: { shown: false, image: "", shape: "Circle", click: "settings", command: "" }
+            tile: { shown: false, image: "", shape: "", click: "settings", command: "" }
         }
     })
     readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")

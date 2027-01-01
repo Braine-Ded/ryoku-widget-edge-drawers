@@ -51,12 +51,22 @@ Item {
             const p = open({}), t = createTemporaryObject(tile, top, { set: svc });
             compare(t.slotHidden, true); compare(findChild(t, "face").item, null);
             const on = findChild(p, "tile-shown"); on.toggle(); on.toggled(); wait(0);
-            compare(t.slotHidden, false); const face = findChild(t, "face").item; verify(face); compare(face.shape, "Circle");
+            compare(t.slotHidden, false); const face = findChild(t, "face").item; verify(face); compare(face.shape, "Card");
             findChild(p, "tile-pick").clicked(); verify(p.browser); const files = findChild(p.browser.contentItem, "picker"); compare(files.opened, 1);
             files.picked("file:///home/test/my%20cat.png"); compare(p.browser, null);
             compare(host.saved().tile, { shown: true, image: "/home/test/my cat.png" }); compare(face.image, "/home/test/my cat.png");
-            mouseClick(findChild(p, "shape-Heart")); compare(face.shape, "Heart"); tryCompare(face, "broken", true);
+            t.sizeCfg = "Cookie4Sided"; compare(face.shape, "Cookie4Sided"); tryCompare(face, "broken", true);      // as Ryoku hands a preset over
+            t.radiusCfg = 30; compare(face.corner, 30);
             findChild(p, "tile-clear").clicked(); compare(face.broken, false);
+        }
+        // the shape was a setting of ours up to 1.1.0
+        function test_a_shape_chosen_before_is_kept_until_a_preset_is_chosen() {
+            Desktop.Config.size = { "B": "Circle" };
+            svc = host.start({ tile: { shown: true, shape: "SemiCircle" } });
+            for (const m of ["A", "B"]) { const t = createTemporaryObject(tile, top, { set: svc }); t.prefix = "edgeDrawers"; t.screen = { name: m }; }
+            compare(Desktop.Config.size, { A: "SemiCircle", B: "Circle" });
+            compare(host.saved().tile.shape, "SemiCircle");      // an older version finds it where it was
+            Desktop.Config.size = {};
         }
         function test_the_pane_has_every_setting_the_drawers_share() {
             const p = open({});
