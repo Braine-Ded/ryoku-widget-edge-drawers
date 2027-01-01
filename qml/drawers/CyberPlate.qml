@@ -5,7 +5,7 @@ import "kit"
 import "cyber.js" as Cyber
 
 // What a Plate is in the Cyber style: armour with a circuit on it. The panel draws up
-// to 6 px outside itself, and inside itself only where nothing is written.
+// to 7 px outside itself, and inside itself only where nothing is written.
 Item {
     id: cy
     required property Item plate
@@ -33,38 +33,43 @@ Item {
         id: panel
         Shape {
             id: p
-            readonly property real cut: 20
-            readonly property real drop: 7       // how much lower the plate is past the title
+            // the outline goes `out` px past the panel and `dent` px into its margin, where
+            // nothing is written; a low panel has straight sides
+            readonly property real out: 7
+            readonly property real dent: 5
+            readonly property real cut: 34
+            readonly property bool tall: height > 220
             readonly property real tab: width * 0.44
             readonly property real foot: width * 0.38
+            readonly property real lt: height * 0.3      // the dent in the left side
+            readonly property real lb: height * 0.62
+            readonly property real rb: height * 0.56     // where the right side comes out
+            readonly property real d: out + dent
+            readonly property real x1: width + out
+            readonly property real y1: height + out
             preferredRendererType: Shape.CurveRenderer
             Line {
                 fillColor: cy.plate.base
                 strokeColor: Theme.accent
-                lines: [[[0.5, 10], [10, 0.5], [p.tab, 0.5], [p.tab + p.drop, p.drop], [p.width - 8, p.drop], [cy.r, p.drop + 8], [cy.r, p.height - p.cut], [p.width - p.cut, cy.b],
-                    [p.foot, cy.b], [p.foot - 5, p.height - 5.5], [0.5, p.height - 5.5], [0.5, 10]]]
+                lines: [[[-p.out, 13], [18 - p.out, -p.out], [p.tab, -p.out], [p.tab + p.d, p.dent], [p.width - p.dent - 10, p.dent], [p.width - p.dent, p.dent + 10]]
+                    .concat(p.tall ? [[p.width - p.dent, p.rb], [p.x1, p.rb + p.d]] : [[p.width - p.dent, p.height - p.cut + p.dent]],
+                        p.tall ? [[p.x1, p.y1 - p.cut], [p.x1 - p.cut, p.y1]] : [[p.width - p.cut, p.y1]],
+                        [[p.foot, p.y1], [p.foot - p.d, p.height - p.dent], [p.tall ? 8 : 3, p.height - p.dent], [-p.out, p.height - p.dent - (p.tall ? 13 : 8)]],
+                        p.tall ? [[-p.out, p.lb + p.d], [p.dent, p.lb], [p.dent, p.lt + p.d], [-p.out, p.lt]] : [],
+                        [[-p.out, 13]])]
             }
             // hatching where the plate steps down, and under its foot
-            Filled { fillColor: Theme.accent; lines: Cyber.hatch(p.tab + 9, p.tab + 9 + 54, 1, 5.5, -1).concat(Cyber.hatch(10, 10 + 34, p.height - 4.5, 4.5, 1)) }
-            // a trace around the cut corner outside, from pad to pad
-            Line {
-                readonly property real x: p.width * 0.58
-                readonly property real y: p.height * 0.66
-                strokeColor: Theme.accent
-                lines: [[[x + 2, p.height + 3.5], [p.width - p.cut + 2, p.height + 3.5], [p.width + 3.5, p.height - p.cut + 2], [p.width + 3.5, y + 2]],
-                    Cyber.pad(x, p.height + 3.5, 2), Cyber.pad(p.width + 3.5, y, 2)]
-            }
-            // and two fainter ones in the margin inside it
-            Line {
-                strokeColor: cy.veil(0.35)
-                lines: [5, 8].map((d, i) => [[p.width * (0.68 + i * 0.07), p.height - d], [p.width - p.cut - d * 0.4, p.height - d], [p.width - d, p.height - p.cut - d * 0.4], [p.width - d, p.height * (0.76 + i * 0.05)]])
-            }
-            // a chip's pins on both sides, and a bar that says which is the front
+            Filled { fillColor: Theme.accent; lines: Cyber.hatch(p.tab + 12, p.tab + 12 + 52, -5.5, 8, -1).concat(Cyber.hatch(8, 8 + 42, p.height - 2, 8, 1)) }
+            // a chip's pins in the dents of the sides
             Filled {
-                readonly property int n: Math.max(4, Math.min(12, Math.floor(p.height / 40)))
-                fillColor: Theme.accent
-                lines: Cyber.pins(-4, p.height * 0.34, n, 6, 3, 2.5, true).concat(Cyber.pins(p.width + 1, p.height * 0.26, n, 6, 3, 2.5, true),
-                    [Cyber.box(0, p.height * 0.34 + n * 6 + 6, 3, Math.min(90, p.height * 0.2))])
+                readonly property int n: p.tall ? Math.max(4, Math.min(12, Math.floor((p.lb - p.lt - p.d - 12) / 6))) : 0
+                fillColor: n ? Theme.accent : "transparent"
+                lines: Cyber.pins(-1, (p.lt + p.lb + p.d) / 2 - n * 3, n, 6, 4, 2.5, true).concat(Cyber.pins(p.width - 3, p.rb - n * 6 - 4, n, 6, 4, 2.5, true))
+            }
+            // two faint traces inside the cut corner
+            Line {
+                strokeColor: p.tall ? cy.veil(0.4) : "transparent"
+                lines: [4, 7].map((d, i) => [[p.width * (0.68 + i * 0.07), p.y1 - d], [p.x1 - p.cut - d * 0.4, p.y1 - d], [p.x1 - d, p.y1 - p.cut - d * 0.4], [p.x1 - d, p.height * (0.76 + i * 0.05)]])
             }
         }
     }

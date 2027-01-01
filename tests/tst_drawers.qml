@@ -175,6 +175,7 @@ Item {
             const at = find(s).shoulder; verify(at > 0);
             for (const t of [10, 20, 32]) { s.thickness = t; compare(find(s).shoulder, at); }
             s.width = s.least; verify(find(s).shoulder <= (s.least - s.content) / 2);
+            verify(find(s).cut <= (s.least - s.content) / 2);
             s.destroy(); wait(0);
         }
 
