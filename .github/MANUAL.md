@@ -134,10 +134,13 @@ of tabs. The label button at the top makes the first one; until then there is no
 The machine at a glance, in compact rows: CPU and GPU (usage, temperature),
 memory and disks (used, total), network (down, up), battery (charge, draw,
 time left), and the top three processes by CPU. CPU, GPU and network have small
-graphs of the last 60 seconds.
+graphs of the last 30 seconds.
 
-- It reads only while it is open, once a second, and the graphs start empty
-  each time it opens. Closed, it costs nothing.
+- It reads only while it is open, once a second. Closed, it costs nothing. When
+  it opens again, the graphs show what they had, dimmed, until new readings
+  push it out.
+- The top of the CPU and GPU graphs is 10, 25, 50 or 100%, the lowest that fits
+  what is shown. The number beside them is the real one.
 - It never wakes a sleeping NVIDIA GPU: the GPU row then says "asleep".
 - Rows with no hardware behind them are hidden (no battery, no GPU that
   reports usage). Intel integrated graphics have no row: reading their usage

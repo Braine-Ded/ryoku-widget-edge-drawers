@@ -236,4 +236,30 @@ TestCase {
         ];
     }
     function test_only_a_nearly_empty_battery_warns(row) { compare(Sys.batteryLow(row.b), row.low); }
+
+    // ── graphs ──
+    function test_the_top_of_a_graph_fits_what_it_shows_data() {
+        return [{ tag: "nothing", v: [], top: 10 }, { tag: "idle", v: [2, 3], top: 10 }, { tag: "at a step", v: [25, 1], top: 25 },
+            { tag: "over it", v: [25.1], top: 50 }, { tag: "busy", v: [3, 51], top: 100 }, { tag: "full", v: [100], top: 100 }];
+    }
+    function test_the_top_of_a_graph_fits_what_it_shows(row) { compare(Sys.top(row.v), row.top); }
+    function test_readings_push_out_the_line_from_before() {
+        const old = Array.from({ length: 30 }, (v, i) => i);
+        compare(Sys.before(old, []).length, 30);
+        compare(Sys.before(old, [7, 7]), old.slice(2));
+        compare(Sys.before([1, 2], [7]), [1, 2]);
+        compare(Sys.before(old, old), []);
+        compare(Sys.push(old, null).length, 30);
+    }
+    function test_a_drawer_opened_again_has_its_last_graph() {
+        Leader.state.sysGraphs = null;
+        const view = opened(twoDisks);
+        view.cpuHist = [5, 6]; view.downHist = [100];
+        view.live = false;
+        compare(view.cpuHist, []); compare(view.old.cpu, [5, 6]); compare(view.old.down, [100]);
+        compare(Leader.state.sysGraphs.cpu, [5, 6]);
+        view.live = true; view.cpuHist = [9]; view.live = false;
+        compare(view.old.cpu, [5, 6, 9]);
+        Leader.state.sysGraphs = null;
+    }
 }

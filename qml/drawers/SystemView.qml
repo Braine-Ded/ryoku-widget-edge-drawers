@@ -9,7 +9,7 @@ import "leader.js" as Leader
 // The system drawer's page: the machine at a glance, in compact rows.
 // It reads only while showing (`live`), once a second, through
 // bin/edge-drawers-sysinfo, which never wakes a sleeping NVIDIA GPU. Graphs
-// keep the last 60 seconds and start empty each time the drawer opens.
+// keep the last 30 seconds, and start with the line from when the drawer last closed.
 FocusScope {
     id: root
 
@@ -31,7 +31,15 @@ FocusScope {
     property var gpuHist: []
     property var downHist: []
     property var upHist: []
-    function push(list, v) { return list.concat([v === null ? 0 : v]).slice(-60); }
+    // the graphs from when it last closed, which the readings push out
+    property var old: Leader.state.sysGraphs || { cpu: [], gpu: [], down: [], up: [] }
+    function keep() {
+        const kept = (was, now) => Sys.before(was, now).concat(now);
+        root.old = { cpu: kept(root.old.cpu, root.cpuHist), gpu: kept(root.old.gpu, root.gpuHist), down: kept(root.old.down, root.downHist), up: kept(root.old.up, root.upHist) };
+        Leader.state.sysGraphs = root.old;
+        root.cpuHist = []; root.gpuHist = []; root.downHist = []; root.upHist = [];
+    }
+    Component.onDestruction: if (root.live) root.keep()
 
     // which hardware there is, so the drawer's tallest height (its segment on
     // a shared edge) is known before any reading and does not change as
@@ -70,10 +78,10 @@ FocusScope {
                 root.snap = s;
                 root.learn(s);
                 if (root.rates.cpu !== null) {
-                    root.cpuHist = root.push(root.cpuHist, root.rates.cpu);
-                    root.gpuHist = root.push(root.gpuHist, s.gpu ? s.gpu.usage : null);
-                    root.downHist = root.push(root.downHist, root.rates.down);
-                    root.upHist = root.push(root.upHist, root.rates.up);
+                    root.cpuHist = Sys.push(root.cpuHist, root.rates.cpu);
+                    root.gpuHist = Sys.push(root.gpuHist, s.gpu ? s.gpu.usage : null);
+                    root.downHist = Sys.push(root.downHist, root.rates.down);
+                    root.upHist = Sys.push(root.upHist, root.rates.up);
                 }
             }
         }
@@ -85,10 +93,13 @@ FocusScope {
         running: root.showing
         onTriggered: if (!reader.running) reader.running = true
     }
-    onLiveChanged: if (!root.live) {
+    onLiveChanged: if (root.live) {
+        // it may have been open on another screen since
+        if (Leader.state.sysGraphs) root.old = Leader.state.sysGraphs;
+    } else {
+        root.keep();
         root.prev = null; root.snap = null;
         root.rates = { cpu: null, down: null, up: null, top: [] };
-        root.cpuHist = []; root.gpuHist = []; root.downHist = []; root.upHist = [];
     }
 
     // ── formatting ──
@@ -141,46 +152,63 @@ FocusScope {
         font.features: { "tnum": 1 }
         horizontalAlignment: Text.AlignRight
     }
-    // a small line graph of the last 60 seconds; `peak` is the value at full
-    // height (0 means the largest value shown)
+    // a small line graph of the last 30 seconds, and dimmed before it what was there
+    // when the drawer last closed. A `share` is a percentage; other values are shown
+    // against the largest of them.
     component Spark: Canvas {
         id: sp
         property var values: []
+        property var old: []
         property var second: []
-        property real peak: 100
+        property var oldSecond: []
+        property bool share: true
+        readonly property var inks: [Theme.accent, Theme.hair, Theme.trim.grid]
         width: parent ? parent.width : 0
         height: root.fs * 1.3
         onValuesChanged: requestPaint()
+        onOldChanged: requestPaint()
+        onInksChanged: requestPaint()
         onPaint: {
-            const g = getContext("2d");
+            const g = getContext("2d"), w = sp.width, h = sp.height, A = Theme.accent;
             g.reset();
-            // quarters of the minute, and a floor to stand on
+            if (Theme.trim.etched) {
+                // a plate with a cut corner, so that an empty graph is seen to be one, and
+                // a line along its floor, which the readings take over from the right
+                const cut = 5;
+                g.beginPath(); g.moveTo(0, 0); g.lineTo(w - cut, 0); g.lineTo(w, cut); g.lineTo(w, h); g.lineTo(0, h); g.closePath();
+                g.fillStyle = Qt.rgba(Theme.hair.r, Theme.hair.g, Theme.hair.b, Theme.hair.a * 0.6); g.fill();
+                g.clip();
+                g.fillStyle = Qt.rgba(A.r, A.g, A.b, 0.4); g.fillRect(0, h - 1, w, 1);
+            }
+            // quarters of the time, and a floor to stand on
             if (Theme.trim.grid.a > 0) {
                 g.strokeStyle = Theme.trim.grid; g.lineWidth = 1; g.beginPath();
-                for (let i = 0; i < (Theme.trim.ruled ? 5 : 0); i++) { const x = Math.round(i * (sp.width - 1) / 4) + 0.5; g.moveTo(x, 0); g.lineTo(x, sp.height); }
-                g.moveTo(0, sp.height - 0.5); g.lineTo(sp.width, sp.height - 0.5); g.stroke();
+                for (let i = 0; i < (Theme.trim.ruled ? 5 : 0); i++) { const x = Math.round(i * (w - 1) / 4) + 0.5; g.moveTo(x, 0); g.lineTo(x, h); }
+                g.moveTo(0, h - 0.5); g.lineTo(w, h - 0.5); g.stroke();
             }
-            const all = sp.values.concat(sp.second);
-            const max = sp.peak > 0 ? sp.peak : Math.max(1, ...all);
-            const line = (vals, fill) => {
+            const was = Sys.before(sp.old, sp.values), wasSecond = Sys.before(sp.oldSecond, sp.second);
+            const all = was.concat(sp.values, wasSecond, sp.second);
+            const max = sp.share ? Sys.top(all) : Math.max(1, ...all);
+            const dx = w / (Sys.SPAN - 1);
+            // `after` is how many readings are to the right of these
+            const line = (vals, after, alpha, fill) => {
                 if (vals.length < 2) return;
-                const dx = sp.width / 59;
-                const x0 = sp.width - (vals.length - 1) * dx;
+                const x0 = w - (vals.length - 1 + after) * dx;
+                g.globalAlpha = alpha;
                 g.beginPath();
                 vals.forEach((v, i) => {
-                    const y = sp.height - 1 - Math.min(1, v / max) * (sp.height - 2);
+                    const y = h - 1 - Math.min(1, v / max) * (h - 2);
                     if (i === 0) g.moveTo(x0, y); else g.lineTo(x0 + i * dx, y);
                 });
-                if (fill) {
-                    g.lineTo(sp.width, sp.height); g.lineTo(x0, sp.height); g.closePath();
-                    g.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25); g.fill();
-                } else {
-                    g.strokeStyle = Theme.accent; g.lineWidth = 1.2; g.stroke();
-                }
+                g.strokeStyle = A; g.lineWidth = 1.2; g.stroke();
+                if (!fill) return;
+                g.lineTo(x0 + (vals.length - 1) * dx, h); g.lineTo(x0, h); g.closePath();
+                g.fillStyle = Qt.rgba(A.r, A.g, A.b, 0.25); g.fill();
             };
-            line(sp.values, true);
-            line(sp.values, false);
-            if (sp.second.length > 1) { g.save(); g.globalAlpha = 0.6; line(sp.second, false); g.restore(); }
+            line(was, sp.values.length, 0.4, true);
+            line(wasSecond, sp.second.length, 0.25, false);
+            line(sp.values, 0, 1, true);
+            line(sp.second, 0, 0.6, false);
         }
     }
     // a reading: label, a graph or bar in the middle, value and extra on the right
@@ -236,14 +264,14 @@ FocusScope {
                 label: "CPU"
                 value: root.pct(root.rates.cpu)
                 extra: root.s ? root.deg(root.s.cpuTemp) : ""
-                Spark { values: root.cpuHist }
+                Spark { values: root.cpuHist; old: root.old.cpu }
             }
             ReadingRow {
                 visible: root.showGpu
                 label: "GPU"
                 value: !root.s || !root.s.gpu ? "" : root.s.gpu.state === "asleep" ? "asleep" : root.pct(root.s.gpu.usage)
                 extra: root.s && root.s.gpu ? root.deg(root.s.gpu.temp) : ""
-                Spark { values: root.gpuHist }
+                Spark { values: root.gpuHist; old: root.old.gpu }
             }
             ReadingRow {
                 visible: root.cfg.showMem
@@ -266,7 +294,7 @@ FocusScope {
                 label: "Network"
                 value: root.rates.down === null ? "–" : "↓ " + root.bytes(root.rates.down) + "/s"
                 extra: root.rates.up === null ? "" : "↑ " + root.bytes(root.rates.up) + "/s"
-                Spark { values: root.downHist; second: root.upHist; peak: 0 }
+                Spark { values: root.downHist; old: root.old.down; second: root.upHist; oldSecond: root.old.up; share: false }
             }
             ReadingRow {
                 id: bat

@@ -178,3 +178,15 @@ function diff(prev, cur) {
 function batteryLow(b) {
     return !!b && b.charge !== null && b.charge < 15 && b.status !== "Charging";
 }
+
+// ── graphs ──
+var SPAN = 30;      // readings in a graph, one a second
+function push(list, v) { return list.concat([v === null ? 0 : v]).slice(-SPAN); }
+// how much of the line from before still fits beside what was read since
+function before(old, now) { return now.length >= SPAN ? [] : old.slice(now.length - SPAN); }
+// the percentage at the top of a graph: the lowest step that all of it fits under,
+// so that an idle machine is not a flat line on the floor
+function top(values) {
+    const most = Math.max(0, ...values);
+    return [10, 25, 50].find(step => most <= step) || 100;
+}
