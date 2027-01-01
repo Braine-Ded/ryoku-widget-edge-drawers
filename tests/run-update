@@ -17,6 +17,7 @@ try:
     os.makedirs(work + "/host"); os.makedirs(work + "/run", 0o700)
     shutil.copy(here + "/update/shell.qml", work + "/host")
     shutil.copytree(here + "/stubs/shell", work + "/modules/shell")
+    for f in glob.glob(work + "/modules/shell/**/qmldir.stub", recursive=True): os.rename(f, f[:-5])
     for v in ("v1", "v2"):
         shutil.copytree(here + "/../qml", f"{work}/{v}/qml"); shutil.copytree(here + "/../bin", f"{work}/{v}/bin")
         # there is no layer shell offscreen: the drawers get plain windows
