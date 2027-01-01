@@ -28,7 +28,7 @@ Item {
     readonly property bool lit: plate.chosen && plate.style !== "ryoku" && ["row", "tile", "chip"].indexOf(plate.part) >= 0
     readonly property bool solid: plate.filled || plate.main || plate.lit
     function on(c) { return plate.lit ? Theme.accentInk : c; }
-    function softOn(c) { return plate.lit ? plate.tint(Theme.accentInk, 0.75) : c; }
+    function softOn(c) { return plate.lit ? plate.tint(Theme.accentInk, 0.85) : c; }
     readonly property color base: plate.panel ? plate.tint(Theme.cardTop, plate.cover)
         : plate.lit && plate.split > 0 ? plate.tint(Theme.accent, 0.1)
         : plate.solid ? (plate.main && plate.hovered ? Qt.lighter(Theme.accent, 1.12) : Theme.accent)
