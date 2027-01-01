@@ -39,7 +39,7 @@ Item {
     // the plate itself; the name needs 12 px of its own
     readonly property real body: strip.live ? Math.max(strip.faceDepth + 2, strip.thickness + 12)
         : strip.named ? strip.thickness + 12 : strip.thickness
-    readonly property real depth: strip.body + (strip.style === "ryoku" ? 0 : 6)       // its pins and pads
+    readonly property real depth: strip.body + (strip.style === "ryoku" ? 0 : 6)       // the line alongside
     // a name's or face's size is along the edge and in from it
     readonly property real faceLength: !faceItem.item ? 0 : strip.vertical ? faceItem.item.implicitHeight : faceItem.item.implicitWidth
     readonly property real faceDepth: !faceItem.item ? 0 : strip.vertical ? faceItem.item.implicitWidth : faceItem.item.implicitHeight

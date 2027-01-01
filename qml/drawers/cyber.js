@@ -9,12 +9,6 @@ function pad(x, y, r) {
     return out;
 }
 function box(x, y, w, h) { return [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]; }
-// `n` pins, `step` apart, along x or `down`
-function pins(x, y, n, step, w, h, down) {
-    const out = [];
-    for (let i = 0; i < n; i++) out.push(box(x + (down ? 0 : i * step), y + (down ? i * step : 0), w, h));
-    return out;
-}
 // slanted bars from `x` to `end`, `h` high; `lean` is which way the top goes
 function hatch(x, end, y, h, lean) {
     const out = [], slant = h * 0.6, from = lean > 0 ? x : x + slant;

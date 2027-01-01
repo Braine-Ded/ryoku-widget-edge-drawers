@@ -60,13 +60,8 @@ Item {
                 strokeColor: cy.veil(0.35)
                 lines: [5, 8].map((d, i) => [[p.width * (0.68 + i * 0.07), p.height - d], [p.width - p.cut - d * 0.4, p.height - d], [p.width - d, p.height - p.cut - d * 0.4], [p.width - d, p.height * (0.76 + i * 0.05)]])
             }
-            // a chip's pins on both sides, and a bar that says which is the front
-            Filled {
-                readonly property int n: Math.max(4, Math.min(12, Math.floor(p.height / 40)))
-                fillColor: Theme.accent
-                lines: Cyber.pins(-4, p.height * 0.34, n, 6, 3, 2.5, true).concat(Cyber.pins(p.width + 1, p.height * 0.26, n, 6, 3, 2.5, true),
-                    [Cyber.box(0, p.height * 0.34 + n * 6 + 6, 3, Math.min(90, p.height * 0.2))])
-            }
+            // a bar that says which is the front
+            Filled { fillColor: Theme.accent; lines: [Cyber.box(0, p.height * 0.5, 3, Math.min(90, p.height * 0.2))] }
         }
     }
 
@@ -75,7 +70,6 @@ Item {
         Shape {
             id: s
             readonly property real cut: Math.min(7, height / 3)
-            readonly property bool today: cy.plate.part === "day" && cy.plate.filled
             preferredRendererType: Shape.CurveRenderer
             Line {
                 fillColor: cy.plate.base
@@ -85,11 +79,9 @@ Item {
                 lines: [[[0.5, 0.5], [cy.r - s.cut, 0.5], [cy.r, s.cut], [cy.r, cy.b], [s.cut, cy.b], [0.5, cy.b - s.cut], [0.5, 0.5]]]
             }
             Filled {
-                fillColor: cy.marked || s.today ? Theme.accent : cy.plate.well ? cy.veil(0.5) : "transparent"
-                // today is a chip; what is in use has a bar before it and pins behind it
-                lines: s.today ? Cyber.pins(-3, s.height / 2 - 6, 3, 5, 2, 2.5, true).concat(Cyber.pins(s.width + 1, s.height / 2 - 6, 3, 5, 2, 2.5, true))
-                    : !cy.marked && !cy.plate.well ? []
-                    : [Cyber.box(0, 2, 3, s.height - s.cut - 4)].concat(cy.marked ? Cyber.pins(s.width + 1, s.height / 2 - 6, 3, 5, 3, 2.5, true) : [])
+                fillColor: cy.marked ? Theme.accent : cy.plate.well ? cy.veil(0.5) : "transparent"
+                // what is in use has a bar before it
+                lines: cy.marked || cy.plate.well ? [Cyber.box(0, 2, 3, s.height - s.cut - 4)] : []
             }
         }
     }
