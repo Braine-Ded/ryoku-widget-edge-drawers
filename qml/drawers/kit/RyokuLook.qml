@@ -33,6 +33,7 @@ QtObject {
 
     // what Trim.qml is for the other styles
     readonly property bool ruled: Lithic.style.look.engraved
+    readonly property bool etched: false
     readonly property bool tiled: ["segmented", "cards"].indexOf(Lithic.style.look.rows) >= 0
     readonly property bool sheets: true
     readonly property color divider: look.ruled ? Lithic.vein

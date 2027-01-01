@@ -4,6 +4,7 @@ import QtQuick
 // takes them from RyokuLook.qml.
 QtObject {
     readonly property bool ruled: false          // ticks under the header, lines beside the names of groups
+    readonly property bool etched: true           // a trace there instead
     readonly property bool tiled: false          // each row of a list is a tile
     readonly property bool sheets: false         // what is not a list lies on a card
     readonly property color divider: "transparent"   // between the rows of a list

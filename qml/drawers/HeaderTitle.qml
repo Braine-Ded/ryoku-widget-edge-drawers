@@ -49,7 +49,8 @@ Item {
         anchors.top: parent.bottom
         anchors.topMargin: -3
         width: parent.width
-        active: title.trim.ruled
-        sourceComponent: Component { Ruler {} }
+        sourceComponent: title.trim.ruled ? ruler : title.trim.etched ? rule : null
+        Component { id: ruler; Ruler {} }
+        Component { id: rule; CyberRule {} }
     }
 }

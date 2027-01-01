@@ -1,8 +1,8 @@
 import QtQuick
 import "kit"
 
-// The name of a group of rows. Where the style is ruled, a line runs from it to the
-// end of what it is in.
+// The name of a group of rows. Where the style is ruled or etched, a line runs from it
+// to the end of what it is in; an etched one ends on a pad.
 PlainLabel {
     id: label
     readonly property bool own: Theme.follows
@@ -13,12 +13,20 @@ PlainLabel {
     color: label.own ? Theme.trim.head : label.quiet ? Theme.dim : Theme.accent
     font.capitalization: label.cut || (label.look.shout && !label.quiet) ? Font.AllUppercase : Font.MixedCase
     font.letterSpacing: label.cut ? 1.2 : label.look.shout && !label.quiet ? 1 : 0
+    readonly property bool etched: Theme.trim.etched && !label.quiet
     Rectangle {
-        visible: Theme.trim.ruled
+        id: run
+        visible: Theme.trim.ruled || label.etched
         x: label.leftPadding + label.contentWidth + 10
         y: label.topPadding + label.contentHeight / 2
         width: Math.max(0, (label.parent ? label.parent.width - 2 * label.x : 0) - x - label.leftPadding)
         height: 1
         color: Theme.hair
+        Rectangle {
+            visible: label.etched && run.width > 8
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            width: 5; height: 5; radius: 2.5
+            color: Theme.accent
+        }
     }
 }

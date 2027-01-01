@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Shapes
 import "kit"
 import "layout.js" as Layout
 import "look.js" as Look
@@ -10,7 +9,7 @@ import "look.js" as Look
 // style draws lies within that. Every style grows with `thickness`, and is only
 // its outline when not `filled`, with a dark rim to be readable over any window.
 //
-//   cyber    hard diagonal ends, slashes, a circuit line alongside
+//   cyber    an armour plate with a circuit on it, and the name (CyberStrip.qml)
 //   ryoku    a button in the desktop's own style, with the name
 //
 // A drawer can give a live `face` in place of its name, such as the time, which
@@ -34,14 +33,13 @@ Item {
     readonly property bool live: strip.face !== null
     readonly property bool named: strip.showLabel && !strip.live
     readonly property real length: strip.vertical ? strip.height : strip.width
-    readonly property real circuitGap: 5
     // what is written on it, and the rim behind what has nothing solid behind it
     readonly property color ink: strip.filled ? Theme.accentInk : Theme.accent
     readonly property color shade: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 0.6)
-    // the part inside the circuit line; the name needs 12 px of its own
+    // the plate itself; the name needs 12 px of its own
     readonly property real body: strip.live ? Math.max(strip.faceDepth + 2, strip.thickness + 12)
         : strip.named ? strip.thickness + 12 : strip.thickness
-    readonly property real depth: strip.body + (strip.style === "ryoku" ? 0 : strip.circuitGap + 1)
+    readonly property real depth: strip.body + (strip.style === "ryoku" ? 0 : 6)       // its pins and pads
     // a name's or face's size is along the edge and in from it
     readonly property real faceLength: !faceItem.item ? 0 : strip.vertical ? faceItem.item.implicitHeight : faceItem.item.implicitWidth
     readonly property real faceDepth: !faceItem.item ? 0 : strip.vertical ? faceItem.item.implicitWidth : faceItem.item.implicitHeight
@@ -81,16 +79,6 @@ Item {
         font.weight: Font.Bold
         font.letterSpacing: 1
     }
-    component Stroke: ShapePath {
-        property var lines: []
-        fillColor: "transparent"
-        strokeColor: Theme.accent
-        strokeWidth: 1.5
-        capStyle: ShapePath.FlatCap
-        joinStyle: ShapePath.MiterJoin
-        PathMultiline { paths: lines }
-    }
-
     Loader {
         anchors.fill: parent
         sourceComponent: strip.style === "ryoku" ? ryoku : cyber
@@ -124,43 +112,9 @@ Item {
     Component {
         id: cyber
         Item {
-            id: cy
-            readonly property real len: strip.length
-            readonly property real b: strip.body
-            readonly property real cut: Math.min(cy.b * 0.9, cy.len / 4)
-            readonly property real wire: cy.b + strip.circuitGap
-            // the slashes sit before the far end, when the name leaves room
-            readonly property real lean: (cy.b - 8) * 0.7
-            readonly property real slashAt: cy.len - cy.cut - cy.lean - 17
-            readonly property bool slashed: cy.b >= 12 && cy.slashAt > cy.len / 2 + (strip.content > 0 ? strip.content / 2 + 6 : 0)
-            readonly property var rim: strip.path([[1, 0], [cy.cut + 1, cy.b - 1], [cy.len - cy.cut - 1, cy.b - 1], [cy.len - 1, 0]])
-            readonly property var slashes: {
-                const out = [], from = cy.slashAt;
-                for (let i = 0; i < 3; i++) out.push(strip.path([[from + i * 7, cy.b - 4], [from + i * 7 + cy.lean, 4]]));
-                return out;
-            }
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    fillColor: strip.filled ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, strip.hovered ? 0.2 : 0)
-                    strokeColor: "transparent"
-                    PathPolyline { path: strip.path([[0, 0], [cy.cut, cy.b], [cy.len - cy.cut, cy.b], [cy.len, 0], [0, 0]]) }
-                }
-                // open towards the screen's edge, and half a line in, so that all of it shows
-                Stroke { strokeColor: strip.filled ? "transparent" : strip.shade; strokeWidth: 3.5; lines: [cy.rim] }
-                Stroke { strokeColor: strip.filled ? "transparent" : Theme.accent; lines: [cy.rim] }
-                Stroke {
-                    strokeWidth: 1.2
-                    lines: [strip.path([[cy.len * 0.3, cy.wire], [cy.len * 0.7, cy.wire], [cy.len * 0.7 + strip.circuitGap, cy.b]])]
-                }
-                Stroke {
-                    strokeColor: !cy.slashed ? "transparent" : strip.filled ? Theme.cardTop : Theme.accent
-                    strokeWidth: strip.filled ? 2.5 : 1.5
-                    lines: cy.slashes
-                }
-            }
+            CyberStrip { anchors.fill: parent; strip: strip.me }
             Name { font.letterSpacing: 2 }
         }
     }
+    readonly property Item me: strip     // where a part's own `strip` hides the name
 }

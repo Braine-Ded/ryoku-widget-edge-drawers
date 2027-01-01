@@ -168,6 +168,16 @@ Item {
             a.destroy(); b.destroy(); wait(0);
         }
 
+        // the ends of a thicker strip do not stretch, and its name has its room
+        function test_the_ends_of_an_original_strip_keep_their_size() {
+            const find = item => { if (item.shoulder !== undefined) return item; for (const c of item.children) { const f = find(c); if (f) return f; } return null; };
+            const s = createTemporaryObject(strips, stage, { style: "cyber", edge: "top", label: "TODO", width: 300, thickness: 2 }); wait(20);
+            const at = find(s).shoulder; verify(at > 0);
+            for (const t of [10, 20, 32]) { s.thickness = t; compare(find(s).shoulder, at); }
+            s.width = s.least; verify(find(s).shoulder <= (s.least - s.content) / 2);
+            s.destroy(); wait(0);
+        }
+
         // ── the date on a side edge ──
         function test_the_date_is_on_one_line_unless_stacked() {
             const d = svc.drawer("calendar");

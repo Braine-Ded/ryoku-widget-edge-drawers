@@ -1,6 +1,5 @@
 import QtQuick
 import "kit"
-import "look.js" as Look
 
 // How full something is, in the style in force.
 Item {
@@ -10,17 +9,20 @@ Item {
     readonly property bool high: meter.part > 0.9
     readonly property bool own: meter.cfg.stripStyle === "ryoku"
 
-    height: meter.own ? meter.cfg.fontSize * 1.3 : 4
-    Rectangle {
+    height: meter.own ? meter.cfg.fontSize * 1.3 : 7
+    // a row of a chip's pins
+    Row {
         visible: !meter.own
-        anchors.fill: parent
-        radius: Math.min(2, Look.of(meter.cfg.stripStyle).inner)
-        color: Theme.tileBg
-        Rectangle {
-            width: parent.width * Math.max(0, Math.min(1, meter.part))
-            height: parent.height
-            radius: parent.radius
-            color: meter.high ? Theme.bright : Theme.accent
+        spacing: 2
+        Repeater {
+            id: pins
+            model: meter.own ? 0 : Math.max(0, Math.floor((meter.width + 2) / 4))
+            Rectangle {
+                required property int index
+                width: 2
+                height: meter.height
+                color: index >= Math.round(pins.count * Math.max(0, Math.min(1, meter.part))) ? Theme.hair : meter.high ? Theme.bright : Theme.accent
+            }
         }
     }
     // by file name: it needs Ryoku's library
