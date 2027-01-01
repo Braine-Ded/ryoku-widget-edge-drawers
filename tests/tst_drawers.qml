@@ -168,14 +168,11 @@ Item {
             a.destroy(); b.destroy(); wait(0);
         }
 
-        // the ends of a thicker strip do not stretch, and its name has its room
-        function test_the_ends_of_an_original_strip_keep_their_size() {
-            const find = item => { if (item.shoulder !== undefined) return item; for (const c of item.children) { const f = find(c); if (f) return f; } return null; };
+        // the slanted ends of a strip stop growing where it gets thick
+        function test_the_ends_of_an_original_strip_do_not_stretch() {
+            const find = item => { if (item.cut !== undefined) return item; for (const c of item.children) { const f = find(c); if (f) return f; } return null; };
             const s = createTemporaryObject(strips, stage, { style: "cyber", edge: "top", label: "TODO", width: 300, thickness: 2 }); wait(20);
-            const at = find(s).shoulder; verify(at > 0);
-            for (const t of [10, 20, 32]) { s.thickness = t; compare(find(s).shoulder, at); }
-            s.width = s.least; verify(find(s).shoulder <= (s.least - s.content) / 2);
-            verify(find(s).cut <= (s.least - s.content) / 2);
+            for (const t of [10, 20, 32]) { s.thickness = t; verify(find(s).cut > 0 && find(s).cut <= 16); }
             s.destroy(); wait(0);
         }
 

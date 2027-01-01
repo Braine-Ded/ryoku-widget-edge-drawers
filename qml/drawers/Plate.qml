@@ -3,7 +3,7 @@ import QtQuick
 import "kit"
 
 // The shape behind a part of a drawer, in the style in force. Cyber's panel
-// draws up to 7 px outside itself.
+// draws up to 6 px outside itself.
 Item {
     id: plate
 
