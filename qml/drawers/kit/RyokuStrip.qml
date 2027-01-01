@@ -25,7 +25,7 @@ Item {
         cutBottomRight: body.edge === "left" || body.edge === "top" ? shape.cut : 0
     }
     Plane {
-        visible: body.strip.filled
+        visible: body.strip.solid
         fill: Lithic.stateFill(Lithic.sel, Lithic.onSel, body.strip.hovered, false, false)
     }
     Plane {
@@ -36,9 +36,9 @@ Item {
         strokeWidth: 3.5
     }
     Plane {
-        visible: !body.strip.filled
+        visible: !body.strip.solid
         past: 4
-        fill: Lithic.alpha(Theme.accent, body.strip.hovered ? 0.2 : 0)
+        fill: body.strip.ground
         strokeColor: Theme.accent
         strokeWidth: 1.5
     }

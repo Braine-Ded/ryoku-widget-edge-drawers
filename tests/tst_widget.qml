@@ -41,6 +41,11 @@ Item {
             const p = open({}), s = findChild(p, "set-stripFill"); compare(s.checked, true);
             s.toggle(); s.toggled(); compare(host.saved().stripFill, false); compare(svc.drawer("todo").cfg.stripFill, false);
         }
+        function test_a_fill_has_a_colour_to_choose() {
+            const p = open({}), calm = findChild(p, "set-stripColor-ground"); verify(calm.visible);
+            calm.clicked(); compare(host.saved().stripColor, "ground"); compare(svc.drawer("todo").cfg.stripColor, "ground");
+            const s = findChild(p, "set-stripFill"); s.toggle(); s.toggled(); verify(!calm.visible);      // no fill, no colour
+        }
         // hidden until asked for; then a picture or an icon, in a shape
         function test_the_tile_can_be_shown_with_a_picture_in_a_shape() {
             const p = open({}), t = createTemporaryObject(tile, top, { set: svc });

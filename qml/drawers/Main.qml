@@ -163,7 +163,7 @@ Item {
         // starts off for everyone.
         layout: { right: { anchor: "end", items: ["system", "todo"], separators: [24, 8, 24] } },
         shared: {
-            strip: true, stripLabel: true, stripFill: true, stripThickness: 6, stripOpacity: 70, stripClick: false,
+            strip: true, stripLabel: true, stripFill: true, stripColor: "accent", stripThickness: 6, stripOpacity: 70, stripClick: false,
             openDelay: 120, closeOnLeave: true, closeDelay: 500, pinOnClick: true
         },
         drawers: {

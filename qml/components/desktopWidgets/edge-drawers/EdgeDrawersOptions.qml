@@ -72,6 +72,29 @@ Column {
             onPressedChanged: if (!slide.pressed) pane.save(am.row.key, slide.value)
         }
     }
+    component Options: Column {
+        id: op
+        required property var row
+        objectName: "set-" + op.row.key
+        width: pane.width
+        spacing: LithicTokens.space.s1
+        Label { text: op.row.label }
+        Flow {
+            width: parent.width
+            spacing: LithicTokens.space.s1
+            Repeater {
+                model: op.row.options || []
+                delegate: Plaque {
+                    required property var modelData
+                    objectName: "set-" + op.row.key + "-" + modelData[0]
+                    small: true
+                    kind: pane.set.cfg.shared[op.row.key] === modelData[0] ? "gold" : "tonal"
+                    text: modelData[1]
+                    onClicked: pane.save(op.row.key, modelData[0])
+                }
+            }
+        }
+    }
     component Shareds: Column {
         id: rows
         required property string group
@@ -85,8 +108,9 @@ Column {
                 required property int index
                 readonly property var row: rows.list[slot.index]
                 visible: !slot.row.hidden
-                sourceComponent: slot.row.type === "toggle" ? toggle : step
+                sourceComponent: slot.row.type === "toggle" ? toggle : slot.row.type === "choice" ? choice : step
                 Component { id: toggle; Switch { name: "set-" + slot.row.key; label: slot.row.label; on: pane.set.cfg.shared[slot.row.key]; onFlipped: on => pane.save(slot.row.key, on) } }
+                Component { id: choice; Options { row: slot.row } }
                 Component { id: step; Amount { row: slot.row } }
             }
         }

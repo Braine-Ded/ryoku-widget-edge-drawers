@@ -40,12 +40,12 @@ Shape {
     }
 
     Filled {
-        fillColor: cy.strip.filled ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, cy.strip.hovered ? 0.24 : 0.08)
+        fillColor: cy.strip.solid ? Theme.accent : cy.strip.ground
         lines: [cy.profile(0).concat([[0, 0]])]
     }
-    // not filled: an outline, open towards the screen's edge, on a dark rim
+    // not solid: an outline, open towards the screen's edge, on a dark rim
     Line { strokeColor: cy.strip.filled ? "transparent" : cy.strip.shade; strokeWidth: 3.5; lines: [cy.profile(0.75)] }
-    Line { strokeColor: cy.strip.filled ? "transparent" : Theme.accent; strokeWidth: 1.5; lines: [cy.profile(0.75)] }
+    Line { strokeColor: cy.strip.solid ? "transparent" : Theme.accent; strokeWidth: 1.5; lines: [cy.profile(0.75)] }
     Line {
         strokeColor: Theme.accent
         strokeWidth: 1.2

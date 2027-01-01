@@ -23,6 +23,7 @@ Item {
     required property string label
     required property bool showLabel
     property bool filled: true
+    property bool calm: false            // filled with the background of the drawers, not the accent
     required property real thickness
     required property bool hovered
     required property real restOpacity   // 0..1
@@ -33,8 +34,14 @@ Item {
     readonly property bool live: strip.face !== null
     readonly property bool named: strip.showLabel && !strip.live
     readonly property real length: strip.vertical ? strip.height : strip.width
+    readonly property bool solid: strip.filled && !strip.calm
+    // behind what is not solid, tinted under the pointer
+    readonly property color ground: {
+        const tint = strip.hovered ? 0.2 : 0, a = Theme.accent, c = Theme.cardTop;
+        return strip.filled ? Qt.tint(c, Qt.rgba(a.r, a.g, a.b, tint)) : Qt.rgba(a.r, a.g, a.b, tint);
+    }
     // what is written on it, and the rim behind what has nothing solid behind it
-    readonly property color ink: strip.filled ? Theme.accentInk : Theme.accent
+    readonly property color ink: strip.solid ? Theme.accentInk : Theme.accent
     readonly property color shade: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 0.6)
     // the plate itself; the name needs 12 px of its own
     readonly property real body: strip.live ? Math.max(strip.faceDepth + 2, strip.thickness + 12)

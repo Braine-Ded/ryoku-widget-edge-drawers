@@ -256,6 +256,8 @@ every drawer.
   If a Ryoku has no library to draw its style with, Original is drawn instead. Before 1.1.0 there were more styles of
   ours. If you had chosen Tab, Cyber, Line or Bracket, you now have Original.
 - **Fill the strips**, on at first. Off, a strip is only its outline and its name, in either style.
+- **Fill**, while they are filled: **Accent** is Ryoku's accent, which follows your wallpaper.
+  **Background** is the background of the drawers, with the outline and the name in the accent.
 - An edge strip is a visible handle that marks where a drawer is. While strips
   are on, they are the only trigger, and they can open on click instead of
   hover. Turned off, a drawer has an invisible hover zone instead.

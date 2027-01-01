@@ -166,7 +166,10 @@ Item {
             const of = filled => { const s = createTemporaryObject(strips, stage, { style: row.tag, edge: "right", label: "TODO", filled: filled }); wait(20); return s; };
             const a = of(true), b = of(false);
             compare([b.depth, b.least], [a.depth, a.least]); verify(String(a.ink) !== String(b.ink));
-            a.destroy(); b.destroy(); wait(0);
+            // filled with the drawers' background it is just as large, and written on as an outline is
+            const c = of(true); c.calm = true; compare([c.depth, c.least], [a.depth, a.least]); compare(c.ink, b.ink); compare(c.ground, Theme.cardTop);
+            compare(b.ground.a, 0);         // an outline covers nothing of the wallpaper
+            a.destroy(); b.destroy(); c.destroy(); wait(0);
         }
 
         // in Original what is chosen is solid with dark writing; Ryoku's own marks are its own

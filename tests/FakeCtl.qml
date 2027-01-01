@@ -5,7 +5,7 @@ QtObject {
     property var own: ({})               // this drawer's settings, beside those all have
     property var changed: ({})
     readonly property var cfg: Object.assign({
-        gap: 8, width: 360, height: 0, opacity: 96, fontSize: 13, stripStyle: "cyber", stripFill: true,
+        gap: 8, width: 360, height: 0, opacity: 96, fontSize: 13, stripStyle: "cyber", stripFill: true, stripColor: "accent",
         hoverThickness: 6, stripLength: 180, strip: true, stripText: ""
     }, ctl.own, ctl.changed)
     property string name: "DRAWER"
