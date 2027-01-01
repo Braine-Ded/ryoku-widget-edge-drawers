@@ -173,3 +173,8 @@ function diff(prev, cur) {
     out.top = rows.slice(0, 3);
     return out;
 }
+
+// whether to warn about the battery: nearly empty, and nothing fills it
+function batteryLow(b) {
+    return !!b && b.charge !== null && b.charge < 15 && b.status !== "Charging";
+}

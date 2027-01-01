@@ -275,7 +275,7 @@ FocusScope {
                 label: "Battery"
                 value: !bat.b ? "" : root.pct(bat.b.charge) + (bat.b.watts > 0 ? " · " + bat.b.watts + " W" : "")
                 extra: !bat.b ? "" : bat.b.minutesLeft !== null ? root.mins(bat.b.minutesLeft) + (bat.b.status === "Charging" ? " to full" : " left") : bat.b.status.toLowerCase()
-                Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: bat.b && bat.b.charge !== null ? bat.b.charge / 100 : 0 }
+                Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: bat.b && bat.b.charge !== null ? bat.b.charge / 100 : 0; high: Sys.batteryLow(bat.b) }
             }
             Item {
                 visible: root.cfg.showTop

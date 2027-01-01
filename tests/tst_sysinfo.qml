@@ -227,4 +227,13 @@ TestCase {
         reads(view, twoDisks);
         compare(view.implicitHeight, height + 2 * view.rowH);
     }
+    // a full battery is no warning, and neither is one that is being charged
+    function test_only_a_nearly_empty_battery_warns_data() {
+        return [
+            { tag: "full", b: { charge: 100, status: "Full" }, low: false }, { tag: "at 15", b: { charge: 15, status: "Discharging" }, low: false },
+            { tag: "at 14", b: { charge: 14, status: "Discharging" }, low: true }, { tag: "charging", b: { charge: 5, status: "Charging" }, low: false },
+            { tag: "unknown", b: { charge: null, status: "Unknown" }, low: false }, { tag: "none", b: null, low: false }
+        ];
+    }
+    function test_only_a_nearly_empty_battery_warns(row) { compare(Sys.batteryLow(row.b), row.low); }
 }
