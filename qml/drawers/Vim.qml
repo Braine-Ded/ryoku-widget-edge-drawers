@@ -1,4 +1,5 @@
 import QtQuick
+import "notes.js" as Notes
 import "vim.js" as V
 
 // Vim's everyday keys for one TextEdit. Each key comes to key() before the
@@ -91,6 +92,8 @@ QtObject {
     function put(after, n) {
         const s = vim.shared;
         if (!s.reg && !s.line) return;
+        // no more copies than a large note holds, or the shell would hang
+        n = Math.max(1, Math.min(n, Math.floor(Notes.LARGE / (s.reg.length + 1))));
         let at = vim.edit.cursorPosition, t = vim.text();
         if (vim.visual) {
             const lines = vim.mode === "lines", reg = s.reg, was = s.line;
@@ -296,8 +299,7 @@ QtObject {
                 const k = V.kind(t[at]);
                 // the end of this word, even when on its last letter
                 i = at; while (i + 1 < t.length && V.kind(t[i + 1]) === k) i++;
-                for (let left = n; left > 1; left--) i = V.endWord(t, i);
-                to = i + 1;
+                to = V.times(V.endWord, t, i, n - 1) + 1;
             } else {
                 const over = /\n\s*$/.exec(t.slice(at, to));
                 if (over && over.index > 0) to = at + over.index;

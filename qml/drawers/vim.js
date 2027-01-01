@@ -49,6 +49,12 @@ function endWord(t, at) {
     return i;
 }
 
+// One of the three above, n times, or until it gets no further: n can be billions.
+function times(step, t, at, n) {
+    for (let next; n > 0 && (next = step(t, at)) !== at; n--) at = next;
+    return at;
+}
+
 // The nth `c` in this line for f F t T, or -1. `again` is a repeat with ; or ,
 // where t must not stay stuck before the same one.
 function find(t, at, key, c, n, again) {
@@ -77,9 +83,9 @@ function move(t, at, key, n, col) {
         if (n > 1 && end >= t.length) return null;
         for (i = end; n > 1 && i < t.length; n--) i = lineEnd(t, i + 1);
         return { to: i };
-    case "w": while (n-- > 0) i = nextWord(t, i); return { to: i };
-    case "b": while (n-- > 0) i = backWord(t, i); return { to: i };
-    case "e": while (n-- > 0) i = endWord(t, i); return { to: i, on: true };
+    case "w": return { to: times(nextWord, t, i, n) };
+    case "b": return { to: times(backWord, t, i, n) };
+    case "e": return { to: times(endWord, t, i, n), on: true };
     case "j":
     case "k":
         i = start;

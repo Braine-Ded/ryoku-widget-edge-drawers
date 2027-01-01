@@ -56,6 +56,28 @@ Item {
         }
         function test_keys(d) { start(d.from); keys(d.keys); compare(now(), d.to); }
 
+        // the two counts of an operator multiply: ten billion steps, if all were taken
+        function test_a_huge_count_ends_with_the_text_data() {
+            return [
+                ["|one two", "99999d99999w", "|"], ["|one two", "99999d99999e", "|"], ["one tw|o", "99999d99999b", "|o"],
+                ["|one two", "99999c99999wX\x1b", "|X"], ["|one two", "99999w", "one tw|o"]
+            ].map(r => ({ tag: r[1], from: r[0], keys: r[1], to: r[2] }));
+        }
+        function test_a_huge_count_ends_with_the_text(d) {
+            start(d.from);
+            const since = Date.now();
+            keys(d.keys);
+            compare(now(), d.to);
+            verify(Date.now() - since < 2000, "took " + (Date.now() - since) + " ms");
+        }
+        function test_a_huge_paste_stays_within_a_large_note() {
+            const line = "x".repeat(999);
+            start("|" + line); keys("yy99999p");
+            verify(edit.length > 100000 && edit.length <= 1100000, "" + edit.length);
+            start("|" + line); keys("yy3p");
+            compare(edit.length, 4 * 1000 - 1);
+        }
+
         function test_undo_passes_over_the_escape_alias() {
             start("|end"); keys("iabcjk"); compare(edit.text, "abcend");
             keys("u"); compare(edit.text, "end");

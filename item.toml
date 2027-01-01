@@ -2,7 +2,7 @@
 
 id = "edge-drawers"
 name = "Edge Drawers"
-version = "1.0.1"
+version = "1.0.2"
 summary = "Slide-out drawers on the edges of your screen: todo, system, calendar, notes and tray"
 description = "Slide-out drawers on the edges of your screen, over any window: a todo list, a system monitor, a calendar with events, notes, and the system tray. Push the pointer against a strip to peek, click to stay, or use a key. One hidden tile on the desktop holds the switches, the style and where each drawer sits."
 license = "MIT"
@@ -10,7 +10,7 @@ authors = ["Braine-Ded"]
 tags = ["widget", "drawers", "todo", "calendar", "notes", "system-monitor", "tray"]
 origin = "ryoku-original"
 repo = "https://github.com/Braine-Ded/ryoku-widget-edge-drawers"
-ryoku = "2.0"
+ryoku = "2.1"
 preview = "preview.webp"
 screenshots = ["screenshots/arrange-line.webp", "screenshots/drawers-cyber.webp", "screenshots/settings-tile.webp", "screenshots/system-todo-bracket.webp", "screenshots/todo-tab.webp"]
 listed = true

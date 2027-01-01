@@ -15,12 +15,7 @@ calendar with events, notes, and the system tray.
 
 ## How you use it
 
-Until it is in the Store:
-
-    git clone https://github.com/Braine-Ded/ryoku-widget-edge-drawers
-    ryostore test ryoku-widget-edge-drawers
-
-Then right-click the desktop, Edit desktop, Widgets, and turn on Edge Drawers. Its tile is hidden, and shows only while
+Install it from the Store, then right-click the desktop, Edit desktop, Widgets, and turn on Edge Drawers. Its tile is hidden, and shows only while
 you edit the desktop, unless you give it an icon or an image and something to do on a click. The drawers appear on every monitor that has it.
 
 Hover a strip to peek, click inside to stay, press `?` for the keys. The gear has a
