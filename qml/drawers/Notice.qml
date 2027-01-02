@@ -4,18 +4,16 @@ import QtQuick
 Item {
     id: notice
 
-    required property var cfg
+    required property real fs
     required property string text
     signal dismissed()
 
-    readonly property real fs: notice.cfg.fontSize
     width: parent ? parent.width : 0
     height: words.implicitHeight + 16
     visible: notice.text !== ""
-    Plate { anchors.fill: parent; style: notice.cfg.stripStyle; part: "field"; chosen: true }
+    Plate { anchors.fill: parent; part: "field"; chosen: true }
     PlainLabel {
         id: words
-        cfg: notice.cfg
         fs: notice.fs - 1
         anchors.left: parent.left
         anchors.leftMargin: 10

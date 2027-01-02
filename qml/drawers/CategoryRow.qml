@@ -10,7 +10,7 @@ import "categories.js" as Categories
 Item {
     id: root
 
-    required property var cfg
+    required property real fs
     required property var store
     required property string kind        // what is in them, such as "tasks"
     property var extra: []               // more for the menu of the one shown
@@ -18,7 +18,6 @@ Item {
     signal emptied(bool ok)              // one was deleted with what was in it
     signal asked(var rows, Item tab)     // a question for the drawer's menu, about this tab
 
-    readonly property real fs: root.cfg.fontSize
     readonly property var names: root.store ? root.store.categories : []
     readonly property bool shown: root.names.length > 0 || root.adding
     readonly property bool busy: root.adding || root.renaming !== ""
@@ -137,14 +136,13 @@ Item {
         onHereChanged: if (tab.here) Qt.callLater(root.reveal, tab)
         onEditingChanged: if (tab.editing) edit.start(tab.name)
         HoverHandler { id: hover }
-        RowPlate { id: back; cfg: root.cfg; editing: tab.editing; selected: tab.here; hovered: hover.hovered }
+        RowPlate { id: back; editing: tab.editing; selected: tab.here; hovered: hover.hovered }
         PlainLabel {
             id: text
             visible: !tab.editing
             x: 10
             width: parent.width - x - (tab.name === "" ? 8 : 22)
             anchors.verticalCenter: parent.verticalCenter
-            cfg: root.cfg
             fs: root.fs - 1
             text: tab.name || "All"
             color: back.on(tab.here ? Theme.bright : Theme.dim)
@@ -180,7 +178,6 @@ Item {
             x: 10
             width: parent.width - 16
             anchors.verticalCenter: parent.verticalCenter
-            cfg: root.cfg
             fs: root.fs - 1
             maximumLength: Categories.MAX
             onDone: text => root._rename(tab.name, text)
@@ -241,14 +238,13 @@ Item {
                 visible: root.adding
                 width: 130
                 height: root.height
-                RowPlate { cfg: root.cfg; editing: true; selected: true }
+                RowPlate { editing: true; selected: true }
                 NameEdit {
                     id: fresh
                     objectName: "new-category"
                     x: 10
                     width: parent.width - 16
                     anchors.verticalCenter: parent.verticalCenter
-                    cfg: root.cfg
                     fs: root.fs - 1
                     maximumLength: Categories.MAX
                     placeholderText: "Name"
@@ -272,7 +268,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         elide: Text.ElideNone
         visible: text !== ""
-        cfg: root.cfg
         fs: root.fs - 2
         text: root.problem
         color: Theme.accent

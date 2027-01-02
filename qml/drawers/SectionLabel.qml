@@ -5,10 +5,11 @@ import "kit"
 // to the end of what it is in; an etched one ends on a pad.
 PlainLabel {
     id: label
+    required property real base      // the text size around it
     readonly property bool headed: Theme.trim.head.a > 0
     property bool dark: false        // on a row that is solid
     property bool quiet: false       // stands out only where the style has a colour for it
-    fs: label.cfg.fontSize - (Theme.trim.ruled ? 3 : label.quiet ? 1 : 2)
+    fs: label.base - (Theme.trim.ruled ? 3 : label.quiet ? 1 : 2)
     strong: label.quiet ? label.headed && !label.cut : !label.cut
     engraved: true
     color: label.dark ? Theme.accentInk : label.headed ? Theme.trim.head : label.quiet ? Theme.dim : Theme.accent

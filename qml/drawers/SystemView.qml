@@ -140,12 +140,10 @@ FocusScope {
     // rows on a card or a tile keep clear of its sides
     readonly property real lead: Theme.trim.sheets ? 8 : 0
     component Label: PlainLabel {
-        cfg: root.cfg
         fs: root.fs - 1
         color: Theme.dim
     }
     component Value: PlainLabel {
-        cfg: root.cfg
         fs: root.fs - 1
         figure: true
         font.features: { "tnum": 1 }
@@ -161,7 +159,7 @@ FocusScope {
         property bool last: false
         width: listCol.width
         height: root.rowH
-        RowPlate { cfg: root.cfg; listed: true; last: r.last }
+        RowPlate { listed: true; last: r.last }
         Label { anchors.left: parent.left; anchors.leftMargin: root.lead; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.26 - x; text: r.label }
         Item { id: mid; x: parent.width * 0.28; anchors.verticalCenter: parent.verticalCenter; width: Theme.trim.sheets ? Math.max(72, r.width * 0.72 - root.fs * (Theme.trim.ruled ? 16.5 : 14)) : 72; height: root.fs * 1.3 }
         Value { id: valueText; anchors.right: extraText.left; anchors.rightMargin: r.extra === "" ? 0 : 8; anchors.verticalCenter: parent.verticalCenter; text: r.value }
@@ -179,7 +177,6 @@ FocusScope {
     }
     Card {
         id: card
-        cfg: root.cfg
         anchors.top: header.bottom
         anchors.topMargin: 8
         anchors.left: parent.left
@@ -213,7 +210,7 @@ FocusScope {
                 visible: root.cfg.showMem
                 label: "RAM"
                 value: root.s && root.s.mem ? root.bytes(root.s.mem.total - root.s.mem.avail) + " / " + root.bytes(root.s.mem.total) : "–"
-                Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: root.s && root.s.mem ? 1 - root.s.mem.avail / root.s.mem.total : 0 }
+                Meter { fs: root.fs; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: root.s && root.s.mem ? 1 - root.s.mem.avail / root.s.mem.total : 0 }
             }
             Repeater {
                 model: root.disks
@@ -222,7 +219,7 @@ FocusScope {
                     required property var modelData
                     label: !dr.modelData ? "Disk" : dr.modelData.mount === "/" ? "Disk /" : dr.modelData.mount
                     value: !dr.modelData ? "–" : root.bytes(dr.modelData.used) + " / " + root.bytes(dr.modelData.size)
-                    Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: dr.modelData ? dr.modelData.used / dr.modelData.size : 0 }
+                    Meter { fs: root.fs; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: dr.modelData ? dr.modelData.used / dr.modelData.size : 0 }
                 }
             }
             ReadingRow {
@@ -239,13 +236,13 @@ FocusScope {
                 label: "Battery"
                 value: !bat.b ? "" : root.pct(bat.b.charge) + (bat.b.watts > 0 ? " · " + bat.b.watts + " W" : "")
                 extra: !bat.b ? "" : bat.b.minutesLeft !== null ? root.mins(bat.b.minutesLeft) + (bat.b.status === "Charging" ? " to full" : " left") : bat.b.status.toLowerCase()
-                Meter { cfg: root.cfg; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: bat.b && bat.b.charge !== null ? bat.b.charge / 100 : 0; high: Sys.batteryLow(bat.b) }
+                Meter { fs: root.fs; width: parent.width; anchors.verticalCenter: parent.verticalCenter; part: bat.b && bat.b.charge !== null ? bat.b.charge / 100 : 0; high: Sys.batteryLow(bat.b) }
             }
             Item {
                 visible: root.cfg.showTop
                 width: flick.width
                 height: root.rowH
-                SectionLabel { cfg: root.cfg; fs: root.fs - 3; x: root.lead; width: parent.width - 2 * x; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.trim.sheets ? 6 : 2; text: "Top processes" }
+                SectionLabel { base: root.fs; fs: root.fs - 3; x: root.lead; width: parent.width - 2 * x; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.trim.sheets ? 6 : 2; text: "Top processes" }
             }
             Repeater {
                 model: root.cfg.showTop ? 3 : 0
@@ -255,7 +252,7 @@ FocusScope {
                     readonly property var p: root.rates.top.length > pr.index ? root.rates.top[pr.index] : null
                     width: listCol.width
                     height: root.rowH
-                    RowPlate { cfg: root.cfg; listed: true; last: pr.index === 2 }
+                    RowPlate { listed: true; last: pr.index === 2 }
                     Label { anchors.left: parent.left; anchors.leftMargin: root.lead; anchors.right: cpuText.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: pr.p ? pr.p.name : (pr.index === 0 ? "–" : ""); color: Theme.bright }
                     Value { id: cpuText; anchors.right: memText.left; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: pr.p ? root.share(pr.p.cpu) : "" }
                     Value { id: memText; anchors.right: parent.right; anchors.rightMargin: root.lead; anchors.verticalCenter: parent.verticalCenter; width: root.fs * 5; text: pr.p ? root.bytes(pr.p.rss) : ""; color: Theme.dim }

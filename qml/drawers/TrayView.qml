@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import "kit"
 import "tray.js" as Tray
 
@@ -47,7 +46,7 @@ FocusScope {
     function select(i) {
         if (root.inMenu) { root.menuFirst = false; root.menuIndex = i; }
         else root.selectedKey = root.apps[i] ? root.apps[i].key : "";
-        if (i >= 0) listView.positionViewAtIndex(i, ListView.Contain);
+        listView.show(i);
     }
     property string typed: ""
     Timer { id: typing; interval: 1000; onTriggered: root.typed = "" }
@@ -90,9 +89,8 @@ FocusScope {
         if (!row || root.inMenu || !root.tray.setHidden(row.key, !row.hidden)) return;
         if (root.index < 0 && at >= 0) root.select(Math.min(at, root.apps.length - 1));
     }
-    Twice { id: sure }
     Keys.onPressed: event => {
-        sure.seen(event);
+        hint.sure.seen(event);
         const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier);
         const ctrl = mods === Qt.ControlModifier, enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
         if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.select(Tray.step(root.rows, root.index, 1));
@@ -105,7 +103,7 @@ FocusScope {
         else if (ctrl && event.key === Qt.Key_M) { if (root.inMenu) root.openKey = ""; else root.openMenu(root.current, true); }
         else if (ctrl && event.key === Qt.Key_D) {
             const app = root.inMenu ? null : root.current;
-            if (app && (app.hidden || sure.press(app.key, event))) root.hide(app);
+            if (app && (app.hidden || hint.sure.press(app.key, event))) root.hide(app);
         }
         else if (ctrl && event.key === Qt.Key_I) root.showHidden = !root.showHidden && root.hiddenCount > 0;
         else if ((mods & ~Qt.ShiftModifier) === 0 && event.text.trim() !== "" && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Backspace && event.key !== Qt.Key_Delete) {
@@ -137,7 +135,6 @@ FocusScope {
             title: "Tray"
             icon: "apps"
             PlainLabel {
-                cfg: root.cfg
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.shown.length + (root.shown.length === 1 ? " app" : " apps")
                 figure: true
@@ -148,33 +145,21 @@ FocusScope {
 
         Notice {
             id: notice
-            cfg: root.cfg
+            fs: root.fs
             text: root.tray ? root.tray.notice : ""
             onDismissed: root.tray.dismissNotice()
         }
 
         Card {
-            cfg: root.cfg
             width: parent.width
             height: Math.max(root.rowH, root.height - root.around - root.noticeH)
-            ListView {
+            ItemList {
                 id: listView
+                fs: root.fs
                 objectName: "rows"
                 anchors.fill: parent
-                clip: true
                 model: root.rows
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: Bar {}
-
-                PlainLabel {
-                    objectName: "empty"
-                    cfg: root.cfg
-                    anchors.centerIn: parent
-                    visible: root.rows.length === 0
-                    text: root.missing ? "This Quickshell has no system tray" : root.hiddenCount > 0 ? "All hidden" : "No apps in the tray"
-                    color: Theme.faint
-                }
-
+                empty: root.missing ? "This Quickshell has no system tray" : root.hiddenCount > 0 ? "All hidden" : "No apps in the tray"
                 delegate: Item {
                     id: row
                     required property var modelData
@@ -193,7 +178,7 @@ FocusScope {
                         height: 1
                         color: Theme.hair
                     }
-                    RowPlate { id: back; visible: row.usable; cfg: root.cfg; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.index === root.index }
+                    RowPlate { id: back; visible: row.usable; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.index === root.index }
                     MouseArea {
                         anchors.fill: parent
                         enabled: row.usable
@@ -226,7 +211,7 @@ FocusScope {
                     }
                     PlainLabel {
                         id: label
-                        cfg: root.cfg
+                        fs: root.fs
                         anchors.left: icon.right
                         anchors.leftMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
@@ -237,7 +222,6 @@ FocusScope {
                         color: row.modelData.faint ? back.softOn(Theme.faint) : back.on(row.modelData.attention ? Theme.accent : Theme.bright)
                     }
                     PlainLabel {
-                        cfg: root.cfg
                         anchors.left: label.right
                         anchors.leftMargin: 8
                         anchors.right: end.left
@@ -280,37 +264,28 @@ FocusScope {
             id: footer
             width: parent.width
             height: root.fs * 1.6
-            PlainLabel {
-                cfg: root.cfg
+            Hint {
+                id: hint
                 anchors.left: parent.left
                 anchors.right: hiddenLabel.visible ? hiddenLabel.left : parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                objectName: "hint"
-                text: sure.waiting !== "" ? "Press again to hide it" : root.inMenu ? "Enter to choose, Left to go back"
+                fs: root.fs - 2
+                again: "Press again to hide it"
+                usual: root.inMenu ? "Enter to choose, Left to go back"
                     : root.current ? "Enter open, Ctrl+M menu, Ctrl+D hide"
                     : "Type a name to select, F1 for keys"
-                color: sure.waiting !== "" ? Theme.danger : Theme.faint
-                fs: root.fs - 2
             }
-            PlainLabel {
+            Press {
                 id: hiddenLabel
                 objectName: "hidden"
-                cfg: root.cfg
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.hiddenCount > 0 && !root.inMenu
-                text: "Hidden (" + root.hiddenCount + ")"
-                color: hiddenArea.containsMouse || root.showHidden ? Theme.accent : Theme.dim
                 fs: root.fs - 2
-                MouseArea {
-                    id: hiddenArea
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.showHidden = !root.showHidden
-                }
+                text: "Hidden (" + root.hiddenCount + ")"
+                on: root.showHidden
+                onClicked: root.showHidden = !root.showHidden
             }
         }
     }

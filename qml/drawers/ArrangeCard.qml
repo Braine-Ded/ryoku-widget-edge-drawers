@@ -121,7 +121,7 @@ Rectangle {
         width: word.implicitWidth + 24
         height: 26
         Plate { id: face; anchors.fill: parent; style: card.view.style; part: "chip"; hovered: area.containsMouse }
-        PlainLabel { id: word; anchors.centerIn: parent; cfg: card.view.svc.cfg.shared; fs: 12; color: face.ink }
+        PlainLabel { id: word; anchors.centerIn: parent; fs: 12; color: face.ink }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: choice.clicked() }
     }
     // which way drawers grow with that anchor: away from it

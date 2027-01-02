@@ -295,7 +295,7 @@ PanelWindow {
             anchors.centerIn: parent
             width: scope.width
             visible: win.ctl.failed
-            cfg: win.cfg
+            fs: win.cfg.fontSize
             text: "This drawer could not be loaded."
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter

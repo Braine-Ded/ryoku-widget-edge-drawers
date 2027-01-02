@@ -5,12 +5,12 @@ import "kit"
 // How full something is, in the style in force.
 Item {
     id: meter
-    required property var cfg
+    required property real fs
     property real part: 0                // 0..1
     property bool high: meter.part > 0.9      // in the colour of a warning
-    readonly property bool own: meter.cfg.stripStyle === "ryoku"
+    readonly property bool own: Theme.follows
 
-    height: meter.own ? meter.cfg.fontSize * 1.3 : 7
+    height: meter.own ? meter.fs * 1.3 : 7
     // a solid bar with a slanted end, on a track of the same shape
     Shape {
         id: bar

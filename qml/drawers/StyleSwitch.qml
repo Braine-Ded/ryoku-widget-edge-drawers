@@ -4,7 +4,6 @@ import "kit"
 // A switch in the style in force. It only shows `on`: a click is the caller's to act on.
 Item {
     id: sw
-    required property string style
     required property real fs
     required property real room          // the height of the row it is in
     property bool on: false
@@ -19,7 +18,7 @@ Item {
         id: picture
         scale: sw.fit
         transformOrigin: Item.TopLeft
-        sourceComponent: sw.style === "ryoku" ? ryoku : cyber
+        sourceComponent: Theme.follows ? ryoku : cyber
     }
     Component { id: ryoku; RyokuSwitch { checked: sw.on; hot: area.containsMouse } }
     Component { id: cyber; CyberSwitch { width: sw.fs * 3.2; height: sw.fs * 1.7; on: sw.on; hot: area.containsMouse } }

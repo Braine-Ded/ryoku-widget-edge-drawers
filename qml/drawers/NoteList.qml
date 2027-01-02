@@ -1,17 +1,15 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import "kit"
 import "notes.js" as Notes
 
 // All notes of the category shown, newest first. `view` is the NotesView.
-ListView {
+ItemList {
     id: listView
     objectName: "notes"
     required property var view
+    fs: listView.view.fs
     signal stepped(int by)
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
     model: listView.view.store.entries
     readonly property var current: listView.view.store.entries[listView.currentIndex]
     Keys.onPressed: event => {
@@ -24,13 +22,7 @@ ListView {
         else return;
         event.accepted = true;
     }
-    PlainLabel {
-        anchors.centerIn: parent
-        visible: listView.view.store.entries.length === 0
-        cfg: listView.view.cfg
-        text: "No notes yet"
-        color: Theme.faint
-    }
+    empty: "No notes yet"
     delegate: Item {
         id: row
         required property var modelData
@@ -41,7 +33,7 @@ ListView {
         width: listView.width
         height: listView.view.rowH
         HoverHandler { id: hover }
-        RowPlate { id: under; cfg: listView.view.cfg; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
+        RowPlate { id: under; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
         PlainLabel {
             anchors.left: parent.left
             anchors.leftMargin: 8
@@ -49,7 +41,7 @@ ListView {
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             visible: !row.editing
-            cfg: listView.view.cfg
+            fs: listView.view.fs
             text: row.modelData.title
             color: under.on(Theme.bright)
         }
@@ -62,7 +54,7 @@ ListView {
             anchors.right: where.left
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
-            cfg: listView.view.cfg
+            fs: listView.view.fs
             onDone: text => listView.view.named(row.modelData, text)
             onCancelled: if (row.editing) listView.view.stopNaming()
         }
@@ -73,7 +65,6 @@ ListView {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, row.width * 0.5)
             elide: Text.ElideLeft
-            cfg: listView.view.cfg
             fs: listView.view.fs - 2
             text: row.modelData.uid ? "unsaved"
                 : listView.view.store.category === "" && row.modelData.category ? row.modelData.category

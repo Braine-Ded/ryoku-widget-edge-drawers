@@ -24,7 +24,6 @@ Item {
         anchors.left: back.right
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-        cfg: header.ctl.cfg
         text: header.title
         fs: header.fs + (Theme.trim.ruled ? 1 : 4)
         strong: true

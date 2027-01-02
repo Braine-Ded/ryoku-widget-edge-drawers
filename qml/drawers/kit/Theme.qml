@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import shell.services as Ryoku
+import "../look.js" as Look
 
 // The colours and fonts of the drawers, and the only place that knows where they
 // come from: the shell's theme, or in the "ryoku" style the library that draws
@@ -28,6 +29,9 @@ QtObject {
     readonly property color sheen: theme.follows ? theme.ryoku.sheen : theme.veil(0.06)
     readonly property color tileBg: theme.follows ? theme.ryoku.tileBg : Ryoku.Theme.surfaceContainer
     readonly property string font: theme.follows ? theme.ryoku.font : Ryoku.Theme.fontPrimary
+    // what a drawer is written in, and the numbers of its style (look.js)
+    readonly property string words: Look.font(theme.style, theme.font)
+    readonly property var look: Look.of(theme.style)
     readonly property string icons: theme.follows ? theme.ryoku.icons : "Material Symbols Rounded"
     readonly property int strong: theme.follows ? theme.ryoku.strong : Font.DemiBold
 }

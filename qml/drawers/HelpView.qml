@@ -6,13 +6,12 @@ import "kit"
 // F1 or Ctrl+/ opens it; so does the `?` button. Up and Down scroll it.
 //
 // own: [[title, [[keys, what they do], ...]], ...]
-FocusScope {
+Page {
     id: root
 
-    required property var ctl
+    title: "Keys"
+    spacing: 2
     property var own: []
-    readonly property var cfg: root.ctl.cfg
-    readonly property real fs: root.cfg.fontSize
 
     readonly property var sections: root.own.concat([
         ["Drawer", [
@@ -31,78 +30,52 @@ FocusScope {
 
     Keys.onPressed: event => {
         const step = root.fs * 2, ctrl = event.modifiers === Qt.ControlModifier;
-        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) flick.scroll(step);
-        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) flick.scroll(-step);
+        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.flick.scroll(step);
+        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) root.flick.scroll(-step);
         else return;
         event.accepted = true;
     }
 
-    PageHeader { id: head; ctl: root.ctl; title: "Keys" }
-
-    Card {
-        cfg: root.cfg
-        sheet: true
-        pad: 4
-        anchors.top: head.bottom
-        anchors.topMargin: 8
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        Scroller {
-            id: flick
-            anchors.fill: parent
-            contentHeight: body.implicitHeight
-
-            Column {
-                id: body
-                width: flick.width - 6
-                spacing: 2
-                Repeater {
-                    model: root.sections
-                    delegate: Column {
-                        id: sec
-                        required property var modelData
-                        width: body.width
-                        spacing: 2
-                        SectionLabel {
-                            cfg: root.cfg
-                            topPadding: 10
-                            bottomPadding: 2
-                            text: sec.modelData[0]
-                        }
-                        Repeater {
-                            model: sec.modelData[1]
-                            delegate: Item {
-                                id: row
-                                required property var modelData
-                                width: sec.width
-                                height: Math.max(keyText.implicitHeight, what.implicitHeight) + 6
-                                PlainLabel {
-                                    id: keyText
-                                    cfg: root.cfg
-                                    width: parent.width * 0.42
-                                    text: row.modelData[0]
-                                    wrapMode: Text.Wrap
-                                    color: Theme.bright
-                                    fs: root.fs - 1
-                                    strong: true
-                                }
-                                PlainLabel {
-                                    id: what
-                                    cfg: root.cfg
-                                    anchors.left: keyText.right
-                                    anchors.leftMargin: 8
-                                    anchors.right: parent.right
-                                    text: row.modelData[1]
-                                    wrapMode: Text.Wrap
-                                    color: Theme.dim
-                                    fs: root.fs - 1
-                                }
-                            }
-                        }
+    Repeater {
+        model: root.sections
+        delegate: Column {
+            id: sec
+            required property var modelData
+                width: parent ? parent.width : 0
+            spacing: 2
+            SectionLabel {
+                base: root.fs
+                topPadding: 10
+                bottomPadding: 2
+                text: sec.modelData[0]
+            }
+            Repeater {
+                model: sec.modelData[1]
+                delegate: Item {
+                    id: row
+                    required property var modelData
+                    width: sec.width
+                    height: Math.max(keyText.implicitHeight, what.implicitHeight) + 6
+                    PlainLabel {
+                        id: keyText
+                        width: parent.width * 0.42
+                        text: row.modelData[0]
+                        wrapMode: Text.Wrap
+                        color: Theme.bright
+                        fs: root.fs - 1
+                        strong: true
+                    }
+                    PlainLabel {
+                        id: what
+                        anchors.left: keyText.right
+                        anchors.leftMargin: 8
+                        anchors.right: parent.right
+                        text: row.modelData[1]
+                        wrapMode: Text.Wrap
+                        color: Theme.dim
+                        fs: root.fs - 1
                     }
                 }
-                Item { width: 1; height: 8 }
             }
         }
     }

@@ -7,7 +7,7 @@ import "kit"
 Item {
     id: plate
 
-    required property string style
+    property string style: Theme.style
     required property string part    // panel | card | menu | field | chip | button | tool | tile | row | day
     property bool filled: false      // today
     property bool chosen: false      // selected, or has the keyboard

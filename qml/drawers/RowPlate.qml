@@ -5,7 +5,6 @@ import "kit"
 // `listed` is one of a list, which Ryoku's own style rules or makes into tiles.
 Plate {
     id: plate
-    required property var cfg
     property bool selected: false
     property bool listed: false
     property bool last: false
@@ -14,7 +13,6 @@ Plate {
     anchors.fill: parent
     anchors.topMargin: 2
     anchors.bottomMargin: 2
-    style: plate.cfg.stripStyle
     part: plate.editing && plate.style !== "ryoku" ? "field" : plate.listed && Theme.trim.tiled ? "tile" : "row"
     chosen: plate.selected
     Rectangle {

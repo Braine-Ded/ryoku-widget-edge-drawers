@@ -10,12 +10,11 @@ Column {
     id: box
 
     required property var store          // NoteStore
-    required property var cfg
+    required property real fs
     property bool placing: false
     signal done()
     signal key(var event)
 
-    readonly property real fs: box.cfg.fontSize
     readonly property string typed: Notes.expand(field.text.trim(), box.store.home)
     property var matches: []
     spacing: 8
@@ -59,12 +58,12 @@ Column {
         });
     }
 
-    PlainLabel { cfg: box.cfg; fs: box.fs - 1; text: box.placing ? "Save this note in" : "Open a note"; color: Theme.dim }
+    PlainLabel { fs: box.fs - 1; text: box.placing ? "Save this note in" : "Open a note"; color: Theme.dim }
     Field {
         id: field
         objectName: "path"
         width: parent.width
-        cfg: box.cfg
+        fs: box.fs
         onEdited: box.suggest()
         onAccepted: box.accept()
         onKey: event => {
@@ -83,13 +82,13 @@ Column {
             required property var modelData
             width: ListView.view.width
             height: Math.round(box.fs * 2.5)
-            RowPlate { cfg: box.cfg; hovered: area.containsMouse }
+            RowPlate { hovered: area.containsMouse }
             PlainLabel {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: 8
                 anchors.verticalCenter: parent.verticalCenter
-                cfg: box.cfg
+                fs: box.fs
                 text: match.modelData.name + (match.modelData.isDir ? "/" : "")
                 color: match.modelData.isDir ? Theme.dim : Theme.bright
             }

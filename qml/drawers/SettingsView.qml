@@ -22,15 +22,14 @@ import "shared.js" as Shared
 //   a row that is `shared` changes that setting for every drawer (shared.js)
 // Any row can be `hidden` and have a `note`. Rows are kept by number, so hide
 // one rather than leave it out.
-FocusScope {
+Page {
     id: root
 
-    required property var ctl
+    title: "Settings"
     property var own: []
     property real minHeight: 0       // of the drawer, and what it is by itself
     property real autoHeight: 0
     readonly property var cfg: root.ctl.cfg
-    readonly property real fs: root.cfg.fontSize
 
     readonly property var common: [
         { type: "action", label: "Turn drawers on or off, arrange…", run: () => root.ctl.openPane() },
@@ -65,8 +64,6 @@ FocusScope {
         return !root.rows[index].heading && i >= 0 && !!root.rows[i].folds && !root.unfolded[root.rows[i].heading];
     }
 
-    implicitHeight: head.height + 8 + body.implicitHeight
-
     // ── keyboard ──
     // Up/Down or Tab move between the visible settings, Left/Right change
     // one, Enter or Space flips a switch, steps a choice or types in a text
@@ -86,11 +83,11 @@ FocusScope {
         root.current = list[at < 0 ? (d > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, at + d))];
         // keep it in view
         const slot = root.current.parent.parent;
-        flick.reveal(slot.y, slot.height);
+        root.flick.reveal(slot.y, slot.height);
     }
     onVisibleChanged: {
         if (root.visible) root.unfolded = Kept.state.unfolded;
-        else { root.current = null; flick.contentY = 0; }
+        else { root.current = null; root.flick.contentY = 0; }
     }
     Keys.onPressed: event => {
         const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
@@ -105,7 +102,6 @@ FocusScope {
     // `label` is the row's; its controls lie beside the solid part, in their own colours
     component Mark: RowPlate {
         property Item label: null
-        cfg: root.cfg
         selected: true
         split: label ? label.x + Math.min(label.width, label.implicitWidth) + 20 : 0
     }
@@ -114,7 +110,7 @@ FocusScope {
     // each takes its `row`; those that change a setting show its `value`
     component Heading: SectionLabel {
         required property var row
-        cfg: root.cfg
+        base: root.fs
         text: row.heading
         leftPadding: Theme.trim.sheets ? 6 : 0      // in line with its rows, on their card
         topPadding: 10
@@ -152,7 +148,7 @@ FocusScope {
         }
         MouseArea { id: foma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fo.activate() }
     }
-    component RowLabel: PlainLabel { cfg: root.cfg }
+    component RowLabel: PlainLabel { fs: root.fs }
     // what every row with a control is made of: its name, and the mark behind it
     component Setting: Item {
         id: se
@@ -199,7 +195,7 @@ FocusScope {
                     required property int index
                     width: cell.index === 1 ? root.fs * 5 : root.fs * 2
                     height: root.fs * 1.9
-                    Plate { id: key; visible: cell.index !== 1; anchors.fill: parent; style: root.cfg.stripStyle; part: "chip"; hovered: cma.containsMouse }
+                    Plate { id: key; visible: cell.index !== 1; anchors.fill: parent; part: "chip"; hovered: cma.containsMouse }
                     RowLabel { visible: cell.index === 1; anchors.centerIn: parent; text: st.isAuto ? "Auto" : st.value + (st.row.suffix || "") }
                     Text {
                         visible: cell.index !== 1
@@ -246,7 +242,7 @@ FocusScope {
                     readonly property bool sel: ch.value === chip.modelData[0]
                     width: chipText.implicitWidth + root.fs * 1.4
                     height: root.fs * 1.9
-                    Plate { id: back; anchors.fill: parent; style: root.cfg.stripStyle; part: "chip"; chosen: chip.sel; hovered: chma.containsMouse }
+                    Plate { id: back; anchors.fill: parent; part: "chip"; chosen: chip.sel; hovered: chma.containsMouse }
                     RowLabel {
                         id: chipText
                         anchors.centerIn: parent
@@ -287,7 +283,6 @@ FocusScope {
             anchors.right: parent.right
             anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
-            style: root.cfg.stripStyle
             fs: root.fs
             room: tg.height
             on: tg.value
@@ -310,7 +305,7 @@ FocusScope {
             id: field
             x: 6; y: root.fs * 2.2
             width: parent.width - 12
-            cfg: root.cfg
+            fs: root.fs
             text: en.value
             placeholder: en.row.placeholder || ""
             maximumLength: en.row.max || 32767
@@ -337,75 +332,41 @@ FocusScope {
     function valueOf(row) { return root.cfg[row.key]; }
     function put(row, value) { if (row.shared) root.ctl.setShared(row.key, value); else root.ctl.set(row.key, value); }
 
-    PageHeader {
-        id: head
-        ctl: root.ctl
-        title: "Settings"
-        RowLabel {
-            objectName: "reset"
-            fs: root.fs - 1
-            text: "Reset"
-            color: resetMa.containsMouse ? Theme.accent : Theme.dim
-            MouseArea { id: resetMa; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.ctl.resetSettings() }
-        }
-    }
+    extra: Press { objectName: "reset"; fs: root.fs - 1; text: "Reset"; onClicked: root.ctl.resetSettings() }
 
-    Card {
-        cfg: root.cfg
-        sheet: true
-        pad: 4
-        anchors.top: head.bottom
-        anchors.topMargin: 8
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        Scroller {
-            id: flick
-            anchors.fill: parent
-            contentHeight: body.implicitHeight
-
-            Column {
-                id: body
-                width: flick.width - 6
-
-                Repeater {
-                    id: list
-                    model: root.rows.length
-                    delegate: Column {
-                        id: slot
-                        required property int index
-                        readonly property var row: root.rows[slot.index]
-                        readonly property Item item: loader.item
-                        objectName: "set-" + (slot.row.key || slot.row.label || slot.row.heading)
-                        visible: !slot.row.hidden && !root.folded(slot.index)
-                        width: body.width
-                        Loader {
-                            id: loader
-                            width: parent.width
-                            sourceComponent: slot.row.heading ? (slot.row.folds ? fold : heading)
-                                : ({ action: action, step: step, choice: choice, toggle: toggle, text: text })[slot.row.type]
-                        }
-                        Component { id: heading; Heading { row: slot.row } }
-                        Component { id: fold; Fold { row: slot.row } }
-                        Component { id: action; Action { row: slot.row } }
-                        Component { id: step; Stepper { row: slot.row } }
-                        Component { id: choice; Choice { row: slot.row } }
-                        Component { id: toggle; Toggle { row: slot.row } }
-                        Component { id: text; Entry { row: slot.row } }
-                        RowLabel {
-                            leftPadding: 6
-                            bottomPadding: 4
-                            width: parent.width
-                            visible: !!slot.row.note
-                            text: slot.row.note || ""
-                            wrapMode: Text.Wrap
-                            color: Theme.faint
-                            fs: root.fs - 2
-                        }
-                    }
-                }
-
-                Item { width: 1; height: 8 }
+    Repeater {
+        id: list
+        model: root.rows.length
+        delegate: Column {
+            id: slot
+            required property int index
+            readonly property var row: root.rows[slot.index]
+            readonly property Item item: loader.item
+            objectName: "set-" + (slot.row.key || slot.row.label || slot.row.heading)
+            visible: !slot.row.hidden && !root.folded(slot.index)
+            width: parent ? parent.width : 0
+            Loader {
+                id: loader
+                width: parent.width
+                sourceComponent: slot.row.heading ? (slot.row.folds ? fold : heading)
+                    : ({ action: action, step: step, choice: choice, toggle: toggle, text: text })[slot.row.type]
+            }
+            Component { id: heading; Heading { row: slot.row } }
+            Component { id: fold; Fold { row: slot.row } }
+            Component { id: action; Action { row: slot.row } }
+            Component { id: step; Stepper { row: slot.row } }
+            Component { id: choice; Choice { row: slot.row } }
+            Component { id: toggle; Toggle { row: slot.row } }
+            Component { id: text; Entry { row: slot.row } }
+            RowLabel {
+                leftPadding: 6
+                bottomPadding: 4
+                width: parent.width
+                visible: !!slot.row.note
+                text: slot.row.note || ""
+                wrapMode: Text.Wrap
+                color: Theme.faint
+                fs: root.fs - 2
             }
         }
     }

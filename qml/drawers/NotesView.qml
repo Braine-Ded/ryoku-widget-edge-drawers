@@ -1,9 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import "kit"
 import "notes.js" as Notes
-import "look.js" as Look
 
 // The notes drawer's page: the categories once there are any (CategoryRow.qml),
 // the open notes of the one shown as tabs, and below them the note, the list of all
@@ -169,7 +167,7 @@ FocusScope {
         id: categories
         anchors.top: header.bottom
         anchors.topMargin: categories.shown ? 6 : 0
-        cfg: root.cfg
+        fs: root.fs
         store: root.store
         kind: "notes"
         onFinished: root.refocus()
@@ -188,7 +186,6 @@ FocusScope {
 
     Card {
         id: middle
-        cfg: root.cfg
         sheet: root.page !== "list"
         pad: 6
         anchors.left: parent.left
@@ -237,7 +234,7 @@ FocusScope {
                 text: reader.visible && root.note ? Notes.readable(root.note.text) : ""
                 color: Theme.bright
                 linkColor: Theme.accent
-                font.family: Look.font(root.cfg.stripStyle, Theme.font)
+                font.family: Theme.words
                 font.pixelSize: root.fs
                 onLinkActivated: link => { if (/^(https?|mailto):/i.test(link)) Qt.openUrlExternally(link); }
                 HoverHandler { cursorShape: rendered.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
@@ -258,7 +255,7 @@ FocusScope {
             anchors.fill: parent
             visible: root.page === "path"
             store: root.store
-            cfg: root.cfg
+            fs: root.fs
             onDone: root.show("note")
             onKey: event => root.handleKey(event)
         }
@@ -277,14 +274,7 @@ FocusScope {
             target: root.store
             function onMessageChanged() { if (root.store.message) fade.restart(); }
         }
-        component Hint: PlainLabel { anchors.verticalCenter: parent.verticalCenter; cfg: root.cfg; fs: root.fs - 2; color: Theme.faint }
-        component Press: Hint {
-            id: press
-            property bool on: false
-            signal clicked()
-            color: press.on || area.containsMouse ? Theme.accent : Theme.dim
-            MouseArea { id: area; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: press.clicked() }
-        }
+        component Hint: PlainLabel { anchors.verticalCenter: parent.verticalCenter; fs: root.fs - 2; color: Theme.faint }
         Hint {
             id: mode
             objectName: "mode"
@@ -314,13 +304,14 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
             Press {
+                fs: root.fs - 2
                 visible: footer.writing && root.note !== null && root.note.unsaved && root.note.path !== "" && !root.note.lost
                 text: "Revert"
                 onClicked: root.store.revert()
             }
-            Press { objectName: "vim"; visible: footer.writing; text: "Vim"; on: root.cfg.vim; onClicked: root.toggleVim() }
+            Press { objectName: "vim"; fs: root.fs - 2; visible: footer.writing; text: "Vim"; on: root.cfg.vim; onClicked: root.toggleVim() }
         }
     }
 
-    PickMenu { id: menu; cfg: root.cfg; onClosed: root.refocus() }
+    PickMenu { id: menu; fs: root.fs; onClosed: root.refocus() }
 }

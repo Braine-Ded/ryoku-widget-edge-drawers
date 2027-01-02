@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import "kit"
 import "list.js" as List
 
@@ -38,13 +37,10 @@ Item {
 
     // ── selection ──
     // by id, so it stays on its task when the list changes elsewhere
-    property string selectedId: ""
-    readonly property int selectedIndex: root.ordered.findIndex(t => t.id === root.selectedId)
-    onLiveChanged: if (!root.live) { root.selectedId = ""; root.undoHint = false; }
-    function select(index) {
-        root.selectedId = index >= 0 && index < root.ordered.length ? root.ordered[index].id : "";
-        if (root.selectedIndex >= 0) listView.positionViewAtIndex(root.selectedIndex, ListView.Contain);
-    }
+    property alias selectedId: listView.chosen
+    readonly property alias selectedIndex: listView.at
+    onLiveChanged: if (!root.live) { root.selectedId = ""; hint.undo = false; }
+    function select(index) { listView.choose(index); }
     function move(delta) { root.select(List.step(root.selectedIndex, delta, root.ordered.length)); }
     // acts on the selected task, then selects whatever now sits in its row
     function act(change) {
@@ -53,9 +49,7 @@ Item {
         root.select(Math.min(at, root.ordered.length - 1));
         return true;
     }
-    property bool undoHint: false
-    function removed(ok) { if (ok) { root.undoHint = true; undoHintTimer.restart(); } }
-    Timer { id: undoHintTimer; interval: 5000; onTriggered: root.undoHint = false }
+    function removed(ok) { if (ok) hint.removed(); }
     function editSelected() {
         const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
         if (row) row.startEdit();
@@ -73,9 +67,8 @@ Item {
         if (!root.cfg.confirmClear) { clear(); return; }
         root.askTab([{ heading: "Clear the done tasks?" }, { name: "Keep them", run: () => {} }, { name: "Clear them", run: clear }], field);
     }
-    Twice { id: sure }
     function handleKey(event) {
-        sure.seen(event);
+        hint.sure.seen(event);
         const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
         if (categories.handleKey(event)) { event.accepted = true; return; }
         if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.move(1);
@@ -87,11 +80,11 @@ Item {
             if (row) root.askCategory(row.modelData, row, 30, row.height);
         }
         else if (ctrl && event.key === Qt.Key_D) {
-            if (root.selectedIndex >= 0 && sure.press(root.selectedId, event)) root.removed(root.act(id => root.todos.remove(id)));
+            if (root.selectedIndex >= 0 && hint.sure.press(root.selectedId, event)) root.removed(root.act(id => root.todos.remove(id)));
         }
         else if (ctrl && (event.key === Qt.Key_L || event.key === Qt.Key_H)) categories.step(event.key === Qt.Key_L ? 1 : -1);
         else if (field.text.length === 0 && event.modifiers === Qt.NoModifier && (event.key === Qt.Key_Right || event.key === Qt.Key_Left)) categories.step(event.key === Qt.Key_Right ? 1 : -1);
-        else if (ctrl && event.key === Qt.Key_Z && field.text.length === 0) { if (root.todos.undo()) root.undoHint = false; }
+        else if (ctrl && event.key === Qt.Key_Z && field.text.length === 0) { if (root.todos.undo()) hint.undo = false; }
         else if (event.key === Qt.Key_Escape && field.text.length > 0) field.text = "";
         else return;
         event.accepted = true;
@@ -141,7 +134,6 @@ Item {
             title: "Todo"
             icon: "checklist"
             PlainLabel {
-                cfg: root.cfg
                 anchors.verticalCenter: parent.verticalCenter
                 text: (root.todos ? root.todos.openCount : 0) + " open"
                 figure: true
@@ -153,7 +145,7 @@ Item {
 
         CategoryRow {
             id: categories
-            cfg: root.cfg
+            fs: root.fs
             store: root.todos
             kind: "tasks"
             extra: root.todos && root.todos.doneCount > 0 ? [{ name: "Clear done (" + root.todos.doneCount + ")", run: root.askClear }] : []
@@ -164,7 +156,7 @@ Item {
 
         Notice {
             id: notice
-            cfg: root.cfg
+            fs: root.fs
             text: root.todos ? root.todos.notice : ""
             onDismissed: root.todos.dismissNotice()
         }
@@ -172,7 +164,7 @@ Item {
         Field {
             id: field
             width: parent.width
-            cfg: root.cfg
+            fs: root.fs
             icon: "add"
             placeholder: "Add a task and press Enter"
             onAccepted: {
@@ -183,26 +175,15 @@ Item {
         }
 
         Card {
-            cfg: root.cfg
             width: parent.width
             height: root.cfg.height > 0 ? Math.max(root.rowH, root.height - root.around - root.noticeH)
                 : Math.max(1, Math.min(root.ordered.length, root.cfg.maxRows)) * root.rowH
-            ListView {
+            ItemList {
                 id: listView
+                fs: root.fs
                 anchors.fill: parent
-                clip: true
                 model: root.ordered
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: Bar {}
-
-                PlainLabel {
-                    cfg: root.cfg
-                    anchors.centerIn: parent
-                    visible: root.ordered.length === 0
-                    text: (root.todos ? root.todos.shown : []).length === 0 ? "Nothing to do" : "All done"
-                    color: Theme.faint
-                }
-
+                empty: (root.todos ? root.todos.shown : []).length === 0 ? "Nothing to do" : "All done"
                 delegate: Item {
                     id: row
                     required property var modelData
@@ -222,7 +203,7 @@ Item {
                     HoverHandler { id: hover }
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: mouse => root.askCategory(row.modelData, row, mouse.x, mouse.y) }
 
-                    RowPlate { id: back; cfg: root.cfg; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
+                    RowPlate { id: back; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
 
                     Text {
                         id: check
@@ -244,7 +225,6 @@ Item {
                     PlainLabel {
                         id: when
                         objectName: "age"
-                        cfg: root.cfg
                         anchors.right: del.left
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
@@ -258,7 +238,7 @@ Item {
 
                     PlainLabel {
                         id: label
-                        cfg: root.cfg
+                        fs: root.fs
                         visible: !row.editing
                         anchors.left: check.right
                         anchors.leftMargin: 8
@@ -276,7 +256,7 @@ Item {
 
                     NameEdit {
                         id: edit
-                        cfg: root.cfg
+                        fs: root.fs
                         visible: row.editing
                         anchors.left: check.right
                         anchors.leftMargin: 4
@@ -319,39 +299,29 @@ Item {
             height: root.fs * 1.6
             property bool armed: false
             Timer { id: disarm; interval: 2500; onTriggered: footer.armed = false }
-            PlainLabel {
-                objectName: "hint"
-                cfg: root.cfg
+            Hint {
+                id: hint
                 anchors.left: parent.left
                 anchors.right: clearLabel.visible ? clearLabel.left : parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: sure.waiting !== "" ? "Press again to delete it" : root.undoHint ? "Ctrl+Z to undo"
-                    : root.selectedIndex >= 0 ? "Enter tick, Ctrl+E edit, Ctrl+D delete, Ctrl+M more"
-                    : "Up and Down to select, F1 for keys"
-                color: sure.waiting !== "" ? Theme.danger : Theme.faint
                 fs: root.fs - 2
+                usual: root.selectedIndex >= 0 ? "Enter tick, Ctrl+E edit, Ctrl+D delete, Ctrl+M more"
+                    : "Up and Down to select, F1 for keys"
             }
-            PlainLabel {
+            Press {
                 id: clearLabel
-                cfg: root.cfg
+                readonly property int done: root.todos ? root.todos.doneCount : 0
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: (root.todos ? root.todos.doneCount : 0) > 0
-                text: footer.armed ? "Again to clear" : "Clear done (" + (root.todos ? root.todos.doneCount : 0) + ")"
-                color: footer.armed ? Theme.danger : clearMa.containsMouse ? Theme.accent : Theme.dim
+                visible: clearLabel.done > 0
                 fs: root.fs - 2
-                MouseArea {
-                    id: clearMa
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.clearDone()
-                }
+                text: footer.armed ? "Again to clear" : "Clear done (" + clearLabel.done + ")"
+                color: footer.armed ? Theme.danger : clearLabel.hovered ? Theme.accent : Theme.dim
+                onClicked: root.clearDone()
             }
         }
     }
 
-    PickMenu { id: menu; cfg: root.cfg; onClosed: root.focusInput() }
+    PickMenu { id: menu; fs: root.fs; onClosed: root.focusInput() }
 }

@@ -7,11 +7,10 @@ import "cyber.js" as Cyber
 // whole header where the style has one. Fills the header it is put in, up to `end`.
 Item {
     id: title
-    required property var cfg
+    required property real fs
     required property string text
     property string icon: ""
     property real end: 0                 // kept free at the right
-    readonly property real fs: title.cfg.fontSize
     readonly property var trim: Theme.trim
 
     anchors.fill: parent
@@ -40,7 +39,6 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: title.end
         anchors.verticalCenter: parent.verticalCenter
-        cfg: title.cfg
         text: title.text
         fs: title.fs + (title.trim.ruled ? 1 : 4)
         strong: true

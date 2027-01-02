@@ -15,7 +15,7 @@ Item {
 
     width: parent ? parent.width : 0
     height: header.fs * 2
-    HeaderTitle { cfg: header.ctl.cfg; text: header.title; icon: header.icon; end: buttons.width + 8 }
+    HeaderTitle { fs: header.fs; text: header.title; icon: header.icon; end: buttons.width + 8 }
     Row {
         id: buttons
         anchors.right: parent.right

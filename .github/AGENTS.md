@@ -23,6 +23,9 @@ collection. What is planned or decided: `.scratch/` there.
   Ryoku's surfaces and use `Lithic`.
 - **A view never asks which style is on.** What differs is a value in `kit/Trim.qml` and `kit/RyokuLook.qml`, under the
   same name, or a shape in `Plate`, `Strip`, `Meter` or `StyleSwitch`.
+- **A small part takes the text size (`fs`) and nothing else of the settings.** Each drawer has its own size; the style is the
+  same everywhere, so a part reads it from `Theme`.
+- **Use the shared parts:** `Page`, `ItemList`, `Hint`, `Press`, `Scroller`, `ListStore`, `Run`.
 - **State lives in `Main.qml` or a store.** `kept.js` is only for what the monitors' copies of one view share.
 - **A test uses the widget as a person does** and compares with a value written by hand. No colours, no inner parts,
   nothing worked out the way the code does it.

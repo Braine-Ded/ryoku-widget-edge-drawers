@@ -350,5 +350,5 @@ PanelWindow {
         ArrangeBlock { view: me; settle: settling }
     }
 
-    PickMenu { id: menu; objectName: "arrange-menu"; cfg: Object.assign({ fontSize: 13 }, view.svc.cfg.shared); onClosed: keys.forceActiveFocus() }
+    PickMenu { id: menu; objectName: "arrange-menu"; fs: 13; onClosed: keys.forceActiveFocus() }
 }

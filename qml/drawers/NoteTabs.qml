@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "kit"
-import "look.js" as Look
 
 // The open notes of the category shown, as tabs. `view` is the NotesView.
 ListView {
@@ -33,7 +32,7 @@ ListView {
         width: tab.editing ? 170 : Math.min(150, name.implicitWidth + 34)
         height: tabRow.height
         HoverHandler { id: tabHover }
-        RowPlate { id: back; cfg: tabRow.view.cfg; editing: tab.editing; selected: tab.here; hovered: tabHover.hovered }
+        RowPlate { id: back; editing: tab.editing; selected: tab.here; hovered: tabHover.hovered }
         PlainLabel {
             id: name
             visible: !tab.editing
@@ -42,7 +41,6 @@ ListView {
             anchors.right: end.left
             anchors.rightMargin: 2
             anchors.verticalCenter: parent.verticalCenter
-            cfg: tabRow.view.cfg
             fs: tabRow.view.fs - 1
             text: tab.note ? tabRow.view.store.titleOf(tab.note) : ""
             color: back.on(tab.here ? Theme.bright : Theme.dim)
@@ -66,7 +64,6 @@ ListView {
             anchors.right: end.left
             anchors.rightMargin: 2
             anchors.verticalCenter: parent.verticalCenter
-            cfg: tabRow.view.cfg
             fs: tabRow.view.fs - 1
             onDone: text => tabRow.view.named(tab.entry, text)
             onCancelled: if (tab.editing) tabRow.view.stopNaming()
@@ -85,7 +82,7 @@ ListView {
                 visible: !tabHover.hovered && tab.note !== null && tab.note.unsaved
                 width: 6
                 height: 6
-                radius: Math.min(3, Look.of(tabRow.view.cfg.stripStyle).inner)
+                radius: Math.min(3, Theme.look.inner)
                 color: back.on(Theme.accent)
             }
             IconButton { anchors.centerIn: parent; dark: back.lit; visible: tabHover.hovered; fs: tabRow.view.fs - 4; text: "close"; onClicked: tabRow.view.store.closeTab(tab.uid) }

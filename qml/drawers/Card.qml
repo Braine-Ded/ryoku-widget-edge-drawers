@@ -6,7 +6,6 @@ import "kit"
 // It never changes the height of what is on it.
 Item {
     id: card
-    required property var cfg
     property bool sheet: false           // not a list: on a card in every design
     property real pad: 0                 // kept clear above and below what is on it
     default property alias content: inner.data
@@ -18,7 +17,6 @@ Item {
         anchors.topMargin: -2
         anchors.bottomMargin: -2
         visible: card.drawn
-        style: card.cfg.stripStyle
         part: "card"
     }
     Item {
