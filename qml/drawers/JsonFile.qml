@@ -33,10 +33,30 @@ Item {
     property bool rechecked: false
 
     function save(value) {
-        if (!file.writable) return false;
+        if (!file.writable || file._gone()) return false;
         view.setText(JSON.stringify(value, null, 2));
         file.there = true;
         return true;
+    }
+
+    // whether the user's folder went since it was found; then it is waited for again.
+    // Writing would make it anew.
+    function _gone() {
+        if (file.own) return false;
+        glance.missing = false;
+        glance.path = "";
+        glance.path = file.at;
+        glance.text();
+        if (glance.missing) file._start();
+        return glance.missing;
+    }
+    FileView {
+        id: glance
+        property bool missing: false
+        preload: false
+        blockLoading: true
+        printErrors: false
+        onLoadFailed: error => glance.missing = error === FileViewError.FileNotFound
     }
 
     function _loaded(raw) {
@@ -108,7 +128,7 @@ Item {
         printErrors: false
         onLoaded: if (file.ready) { file.there = true; file._loaded(view.text()); }
         onLoadFailed: error => {
-            if (!file.ready) return;
+            if (!file.ready || file._gone()) return;
             if (error === FileViewError.FileNotFound) { file.there = false; file.read(""); file.damaged = false; file.writable = true; return; }
             file.writable = false;
             file.problem("The " + file.what + " can't be read, so changes are not being saved: " + file.path);

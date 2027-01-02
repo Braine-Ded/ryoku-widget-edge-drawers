@@ -18,7 +18,7 @@ QtObject {
     function data() { return null; }
     function reload() {
         if (view.path in Fake.files) view.loaded();
-        else if (view.path !== "") view.loadFailed(FileViewError.FileNotFound);
+        else if (view.path !== "") view.loadFailed(Object.keys(Fake.files).some(f => f.startsWith(view.path + "/")) ? FileViewError.NotAFile : FileViewError.FileNotFound);
     }
     onPathChanged: view.reload()
     function setText(t) { Fake.files[view.path] = t; }

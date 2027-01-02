@@ -184,7 +184,11 @@ ShellRoot {
             () => { out("gone", [todo.add("x"), todo.notice.indexOf("/late") > 0]);
                 Quickshell.execDetached(["sh", "-c", 'mkdir "$1/late"; printf \'[{"id":"3","text":"late"}]\' > "$1/late/todos.json"', "sh", r.dir]); },
             () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {},
-            () => out("found", texts())
+            () => { out("found", texts()); Quickshell.execDetached(["mv", r.dir + "/late", r.dir + "/away"]); },
+            () => { out("went", [todo.add("lost"), files.exists(r.dir + "/late")]); },
+            () => { out("told", todo.notice.indexOf("/late") > 0); Quickshell.execDetached(["mv", r.dir + "/away", r.dir + "/late"]); },
+            () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {},
+            () => out("again", [todo.notice, todo.add("kept"), texts()])
         ]);
     }
     function drive() {

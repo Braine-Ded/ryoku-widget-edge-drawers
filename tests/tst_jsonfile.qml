@@ -118,5 +118,21 @@ Item {
             tryVerify(() => { Fake.finishAll(); return store.items.length === 1; }, 5000);
             compare(store.notice, ""); verify(store.add("b"));
         }
+        // a drive taken out: a new file in its place would be hidden when it is back
+        function test_a_folder_that_goes_is_told_and_not_made_again_data() { return [{ tag: "unnoticed", seen: false }, { tag: "its file is seen to go", seen: true }]; }
+        function test_a_folder_that_goes_is_told_and_not_made_again(row) {
+            const file = "/T/todos.json", text = '[{"id":"1","text":"a"}]';
+            Fake.files[file] = text; startIn("/T"); Fake.finishAll();
+            verify(store.add("b"));
+            delete Fake.files[file]; Fake.codes = { find: 1 };
+            if (row.seen) for (const v of Fake.views) if (v.path === file) v.fileChanged();
+            compare(store.add("c"), false); wait(0); Fake.finishAll();
+            compare(Fake.files[file], undefined);
+            compare(store.items.map(t => t.text), ["b", "a"]);
+            verify(store.notice.indexOf("/T") >= 0);
+            Fake.codes = {}; Fake.files[file] = text;
+            tryVerify(() => { Fake.finishAll(); return store.items.length === 1; }, 5000);
+            compare(store.notice, ""); verify(store.add("c"));
+        }
     }
 }
