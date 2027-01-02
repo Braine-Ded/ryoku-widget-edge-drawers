@@ -361,7 +361,8 @@ settings pane are in Ryoku's own windows, so they use `Lithic` directly.
 
 Its content is a `DrawerBody` (`qml/drawers/DrawerBody.qml`): the drawer's own page,
 its settings and its keys as data. `qml/drawers/Main.qml` gets a `DrawerCtl` for it, with the
-file's name and what it is given, a place in the `drawers` list, its defaults, and a store if it keeps anything. The header, settings, help, strip, window, layout and saving are
+file's name and what it is given, a place in the `drawers` list, and a store if it keeps anything. Its defaults go in
+`DrawerSettings.qml`. The header, settings, help, strip, window, layout and saving are
 shared and need nothing more.
 
 ## Tests

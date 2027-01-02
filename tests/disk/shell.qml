@@ -54,10 +54,10 @@ ShellRoot {
             store.refresh();
             after(400, () => {
                 out("listed", store.entries.map(e => e.title));
-                type("newer"); store.remove();
+                type("newer"); store.trash.remove();
                 after(900, () => {
-                    out("trashed", !files.exists(p) && store.deleted !== null);
-                    store.undoDelete();
+                    out("trashed", !files.exists(p) && store.trash.deleted !== null);
+                    store.trash.undoDelete();
                     out("back", [files.read(p).text, store.note.text]);
                     type(""); out("emptied", [store.save(), files.read(p).ok, files.read(p).text]);
                     after(400, () => Qt.quit());
@@ -91,11 +91,11 @@ ShellRoot {
             () => { files.write(at + "/-rf.md", "dash"); files.write(at + "/crlf.txt", "a\r\nb"); files.write(at + "/Ünï.md", "ü\n"); files.write(at + "/photo.png", "p");
                 files.ensure([at + "/deep"], () => files.write(at + "/deep/d.md", "deep")); store.open(at + "/-rf.md"); type("dash, unsaved"); store.showCategory(odd); store.create(); type("never saved"); store.writeDrafts(); store.refresh(); },
             () => store.dropContents(odd), () => {},
-            () => { out("kept", [now(at), files.read(at + "/photo.png").text, files.read(at + "/deep/d.md").text, files.read(root + "/loose.md").text, store.categories, store.message]); store.undoDelete(); },
+            () => { out("kept", [now(at), files.read(at + "/photo.png").text, files.read(at + "/deep/d.md").text, files.read(root + "/loose.md").text, store.categories, store.message]); store.trash.undoDelete(); },
             () => { out("back", [now(at), store.notes.map(n => n.text).sort()]);
                 Quickshell.execDetached(["sh", "-c", 'rm "$1/photo.png" "$1/deep/d.md" && rmdir "$1/deep"', "sh", at]); },
             () => store.dropContents(odd), () => {},
-            () => { out("gone", [store.categories, files.exists(at), store.notes.map(n => n.text)]); store.undoDelete(); },
+            () => { out("gone", [store.categories, files.exists(at), store.notes.map(n => n.text)]); store.trash.undoDelete(); },
             () => out("all", [now(root), store.notes.map(n => n.text).sort()]),
             () => { store.addCategory("Stuck"); },
             () => { files.write(root + "/Stuck/s.md", "s"); Quickshell.execDetached(["chmod", "555", root + "/Stuck"]); },
@@ -117,8 +117,8 @@ ShellRoot {
                 if (!e) { out("got", got); after(300, () => Qt.quit()); return; }
                 if (e.title.startsWith("o-")) store.open(e.path);
                 store.say("");
-                store.removeEntry(e);
-                when(() => store.message !== "", () => { const said = store.message; got[e.title] = [store.undoDelete(), said]; next(); });
+                store.trash.removeEntry(e);
+                when(() => store.message !== "", () => { const said = store.message; got[e.title] = [store.trash.undoDelete(), said]; next(); });
             };
             next();
         });
@@ -136,7 +136,7 @@ ShellRoot {
     // typing goes on while a note is deleted; and a ruined file is deleted and made anew
     function meanwhile() {
         const root = r.dir + "/state/notes", sh = text => Quickshell.execDetached(["sh", "-c", text, "sh", root]);
-        type("plan"); store.save(); store.remove(); type("plan and more");
+        type("plan"); store.save(); store.trash.remove(); type("plan and more");
         after(1000, () => {
             out("typed", [store.note.text, store.note.unsaved, files.exists(root + "/plan.md")]);
             store.save(); out("typedSaved", files.read(root + "/plan.md").text);
@@ -154,7 +154,7 @@ ShellRoot {
         const root = r.dir + "/state/notes", list = () => store.entries.map(e => e.path.slice(root.length)).sort();
         // what a try leaves is removed in the background, so it is given time to go
         const copies = ["Plan, more", "Fixed, more"].reduce((all, t) => all.concat([".md", " 2.md", " 3.md"].map(end => root + "/" + t + end)), []);
-        const tries = (then, n) => { if (n === 0) { when(() => !copies.some(files.exists), () => { store.refresh(); after(300, then); }); return; } store.say(""); store.remove(); when(() => store.message !== "", () => tries(then, n - 1)); };
+        const tries = (then, n) => { if (n === 0) { when(() => !copies.some(files.exists), () => { store.refresh(); after(300, then); }); return; } store.say(""); store.trash.remove(); when(() => store.message !== "", () => tries(then, n - 1)); };
         type("Plan"); store.save(); type("Plan, more");
         tries(() => {
             out("none", [list(), files.read(root + "/Plan.md").text, store.note.text, store.note.unsaved, store.message]);

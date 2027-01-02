@@ -10,7 +10,7 @@
 
 ## What it does
 
-Slide-out drawers on the edges of your screen: a todo list, a system monitor, a
+Slide-out drawers on the edges of your screen: a to-do list, a system monitor, a
 calendar with events, notes, and the system tray.
 
 ## How you use it

@@ -168,7 +168,7 @@ FocusScope {
         Mark { id: mark; visible: root.current === se; label: se.whole ? null : name; head: se.head }
         RowLabel {
             id: name
-            x: 6; y: (se.line - height) / 2
+            x: 6; y: Math.round((se.line - height) / 2)
             width: se.beside > 0 ? se.width - se.beside - 14 : implicitWidth
             text: se.row.label
             color: mark.visible ? mark.on(se.ink) : se.ink

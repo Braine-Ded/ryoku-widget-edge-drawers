@@ -12,6 +12,7 @@ import "look.js" as Look
 // and show at once in the drawers; leaving saves.
 PanelWindow {
     id: view
+    readonly property var me: view       // where a part's own `view` hides the name
 
     required property var modelData
     required property var svc
@@ -162,7 +163,7 @@ PanelWindow {
         if (e === "") return;
         const ids = view.layout[e].items.slice();
         view.ask([{ heading: "Drawers on the " + e + " edge grow" }]
-            .concat(Layout.ANCHORS.map(a => ({ name: view.growsTo(e, a), on: view.layout[e].anchor === a, run: () => view.anchor(e, a) })))
+            .concat(Layout.ANCHORS.map(a => ({ name: card.growsTo(e, a), on: view.layout[e].anchor === a, run: () => view.anchor(e, a) })))
             .concat([{ name: ids.length === 1 ? "Turn its drawer off" : "Turn its " + ids.length + " drawers off", run: () => view.turnOff(ids) }]));
     }
     function openSettings(d) {
@@ -242,6 +243,7 @@ PanelWindow {
         view.apply(view.drag.start);
         view.endDrag();
     }
+    readonly property QtObject settling: settle
     QtObject {
         id: settle
         property string id: ""
@@ -258,11 +260,6 @@ PanelWindow {
     }
     // the others slide while one is dragged or landing
     readonly property bool moving: view.drag !== null || settle.id !== ""
-    component Slide: NumberAnimation {
-        duration: 200
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: [0.2, 0, 0, 1, 1, 1]
-    }
     function overCard(p) { return p.x >= card.x && p.x < card.x + card.width && p.y >= card.y && p.y < card.y + card.height; }
 
     // ── keys ──
@@ -309,131 +306,15 @@ PanelWindow {
         Keys.onPressed: ev => view.key(ev)
     }
 
-    component Label: Text {
-        color: Theme.bright
-        font.family: Theme.font
-        font.pixelSize: 12
-    }
-    // a word to click, on the card
-    component Choice: Item {
-        id: choice
-        property alias text: word.text
-        property alias part: face.part
-        property alias chosen: face.chosen
-        signal clicked()
-        width: word.implicitWidth + 24
-        height: 26
-        Plate { id: face; anchors.fill: parent; style: view.style; part: "chip"; hovered: area.containsMouse }
-        PlainLabel { id: word; anchors.centerIn: parent; cfg: view.svc.cfg.shared; fs: 12; color: face.ink }
-        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: choice.clicked() }
-    }
-
     // ── the middle: the drawers that are off; the rest is under More ──
     property bool more: false
-    // which way drawers grow with that anchor: away from it
-    function growsTo(edge, anchor) {
-        const i = Layout.ANCHORS.indexOf(anchor);
-        return (Layout.vertical(edge) ? ["Down", "Both ways", "Up"] : ["Right", "Both ways", "Left"])[i];
-    }
-    Rectangle {
+    ArrangeCard {
         id: card
-        objectName: "card"
-        // More opens downward, so what is above it stays under the pointer
-        readonly property real least: 202
+        view: me
+        waiting: sure.waiting !== ""
         x: Math.round((view.width - card.width) / 2)
         // unless a low screen has no room for that
         y: Math.max(8, Math.min(Math.round((view.height - card.least) / 2), view.height - card.height - 8))
-        // room for every drawer to be off
-        width: Math.max(520, 40 + view.svc.drawers.length * (Drag.CHIP.w + 12) - 12)
-        height: card.least + (view.more ? extra.implicitHeight + 20 : 0)
-        color: "transparent"
-        Plate { anchors.fill: parent; style: view.style; part: "panel" }
-        readonly property bool wanted: view.drag !== null && view.drag.target === ""
-        Rectangle {
-            visible: card.wanted
-            anchors.fill: parent
-            radius: Look.of(view.style).radius
-            color: "transparent"
-            border.width: 2
-            border.color: Theme.accent
-        }
-        Label { x: 20; y: 20; text: "Arrange drawers"; font.pixelSize: 16; font.weight: Font.Bold }
-        Row {
-            anchors { top: parent.top; right: parent.right; margins: 16 }
-            spacing: 8
-            Choice { objectName: "more"; width: 64; height: 30; text: view.more ? "Less" : "More"; onClicked: view.more = !view.more }
-            Choice { objectName: "done"; width: 84; height: 30; part: "button"; text: "Done"; onClicked: view.svc.endArrange() }
-        }
-        component Hint: Row {
-            id: hint
-            required property var modelData     // [what you do, what it does]
-            Label { width: 110; text: hint.modelData[0] }
-            Label { width: 150; color: Theme.dim; text: hint.modelData[1] }
-        }
-        Column {
-            x: 20; y: 56
-            spacing: 6
-            Repeater {
-                model: [["Drag a drawer", "move it, on its edge or to another"], ["Drag its ends", "make it longer or shorter"],
-                    ["Drop it here", "turn it off" + (view.offIds.length > 0 ? "; drag it back out to turn it on" : "")]]
-                delegate: Hint {}
-            }
-        }
-        Label {
-            objectName: "sure"
-            x: 20; y: 124
-            width: card.width - 40
-            elide: Text.ElideRight
-            color: sure.waiting !== "" ? Theme.danger : Theme.dim
-            text: sure.waiting !== "" ? "Press d again to turn off " + view.svc.drawer(view.selected.id).label
-                : [view.selected.edge === "" ? "Shift + arrow puts " + view.svc.drawer(view.selected.id).label + " on that edge" : "",
-                    view.canUndo ? "u to undo" : "", "? for the keys"].filter(t => t).join("  \u00b7  ")
-        }
-        Label { x: 20; y: card.least - 42; visible: view.offIds.length === 0; color: Theme.dim; text: "No drawers are off." }
-
-        Column {
-            id: extra
-            visible: view.more
-            x: 20; y: card.least
-            width: card.width - 40
-            spacing: 10
-            Rectangle { width: parent.width; height: 1; color: Theme.hair }
-            // the anchor of the selected edge
-            Row {
-                spacing: 6
-                height: 26
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    rightPadding: 6
-                    text: view.selected.edge === "" ? "Anchor: click a drawer on an edge to choose which way it grows."
-                        : "Anchor: drawers on the " + view.selected.edge + " edge grow"
-                }
-                Repeater {
-                    model: Layout.ANCHORS
-                    delegate: Choice {
-                        required property string modelData
-                        objectName: "anchor-" + modelData
-                        visible: view.selected.edge !== ""
-                        text: view.growsTo(view.selected.edge, modelData)
-                        chosen: visible && view.layout[view.selected.edge].anchor === modelData
-                        onClicked: view.anchor(view.selected.edge, modelData)
-                    }
-                }
-            }
-            Label { color: Theme.dim; text: "For example, when the tray gets a new icon." }
-            Rectangle { width: parent.width; height: 1; color: Theme.hair }
-            Grid {
-                columns: 2
-                columnSpacing: 24
-                rowSpacing: 6
-                Repeater {
-                    model: [["h j k l, arrows", "select that way"], ["Shift + those", "carry: to an edge, or off"], ["Ctrl + those", "nudge along the edge"],
-                        ["+  \u2212", "longer, shorter"], ["d d, x", "turn it off"], ["u", "undo"], ["m, Enter", "the drawer's menu"], ["M", "the edge's menu"],
-                        ["a", "change the anchor"], [",", "all settings"], ["?", "these keys"], ["Esc, q", "save and leave"]]
-                    delegate: Hint {}
-                }
-            }
-        }
     }
 
     // where a drawer that is off lies in the tray
@@ -466,130 +347,7 @@ PanelWindow {
     Repeater {
         id: blocks
         model: view.svc.drawers
-        delegate: Rectangle {
-            id: block
-            required property var modelData
-            readonly property string drawerId: block.modelData.drawerId
-            readonly property string key: "d:" + block.drawerId
-            readonly property string edge: Layout.EDGES.find(e => block.drawerId in view.segs[e]) || ""
-            readonly property bool dragged: view.drag !== null && view.drag.id === block.drawerId
-            objectName: "drawer:" + block.drawerId
-            // its place, and the way there while others are dragged past it
-            readonly property var rect: {
-                const s = block.edge === "" ? null : view.segs[block.edge][block.drawerId];
-                return s ? view.box(block.edge, s.pos, s.len, Drag.DEPTH) : view.trayRect(block.drawerId);
-            }
-            property real px: block.rect.x
-            property real py: block.rect.y
-            readonly property bool slides: view.moving && !block.dragged && settle.id !== block.drawerId
-            Behavior on px { enabled: block.slides; Slide {} }
-            Behavior on py { enabled: block.slides; Slide {} }
-            // from the hand to its place
-            readonly property real away: settle.id === block.drawerId ? settle.away : 0
-            function between(to, from) { return block.away > 0 ? to + (settle.from[from] - to) * block.away : to; }
-            x: block.dragged ? view.dragRect.x : block.between(block.px, "x")
-            y: block.dragged ? view.dragRect.y : block.between(block.py, "y")
-            width: block.dragged ? view.dragRect.width : block.between(block.rect.w, "width")
-            height: block.dragged ? view.dragRect.height : block.between(block.rect.h, "height")
-            z: block.dragged ? 3 : block.away > 0 ? 2 : 0
-            scale: block.dragged ? 1.02 : 1
-            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-            opacity: block.dragged ? 0.9 : 1
-            // a soft shadow while it is up
-            Repeater {
-                model: block.dragged ? 4 : 0
-                Rectangle {
-                    required property int index
-                    z: -1
-                    anchors.fill: parent
-                    anchors.margins: -3 * (index + 1)
-                    anchors.topMargin: -3 * index
-                    radius: view.corner + 3 * (index + 1)
-                    color: Qt.rgba(0, 0, 0, 0.09)
-                }
-            }
-            radius: view.corner
-            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, view.selected.key === block.key ? 0.9 : 0.55)
-            border.width: view.selected.key === block.key ? 2 : 0
-            border.color: Theme.bright
-            Label {
-                anchors.centerIn: parent
-                readonly property string side: block.dragged ? view.drag.shape : block.edge
-                rotation: side !== "" && Layout.vertical(side) ? -90 : 0
-                Behavior on rotation { enabled: view.moving; Turn {} }
-                text: block.modelData.label
-                color: Theme.cardTop
-                font.weight: Font.Bold
-            }
-            // not a DragHandler: that lets go when a second button is pressed
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                preventStealing: true
-                cursorShape: view.drag ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                property point from
-                property int button: Qt.NoButton    // the one that began it, and ends it
-                property bool dragging: false
-                onPressed: mouse => {
-                    if (button !== Qt.NoButton) return;
-                    button = mouse.button;
-                    from = mapToItem(null, mouse.x, mouse.y);
-                    view.selKey = block.key;
-                }
-                onPositionChanged: mouse => {
-                    if (button === Qt.NoButton) return;
-                    const p = mapToItem(null, mouse.x, mouse.y);
-                    if (!dragging) {
-                        if (Math.hypot(p.x - from.x, p.y - from.y) < 4) return;
-                        dragging = true;
-                        // the right one takes it off its edge at once
-                        view.beginDrag(block.drawerId, from, { x: block.x, y: block.y, width: block.width, height: block.height }, button === Qt.RightButton);
-                    }
-                    view.dragTo(p);
-                }
-                onReleased: mouse => {
-                    if (mouse.button !== button) return;
-                    if (dragging) view.endDrag();
-                    else if (button === Qt.RightButton) view.askDrawer();
-                    button = Qt.NoButton;
-                    dragging = false;
-                }
-                onCanceled: {
-                    if (dragging) view.cancelDrag();
-                    button = Qt.NoButton;
-                    dragging = false;
-                }
-            }
-            // its two ends
-            Repeater {
-                model: 2
-                delegate: MouseArea {
-                    id: end
-                    required property int index
-                    readonly property int side: end.index === 0 ? -1 : 1
-                    objectName: end.index === 0 ? "strip-start" : "strip-end"
-                    visible: block.edge !== "" && !view.moving
-                    readonly property bool upright: Layout.vertical(block.edge)
-                    readonly property var r: Layout.box(block.edge, end.side < 0 ? 0 : (end.upright ? block.height : block.width) - 12, 12, 0, Drag.DEPTH, block.width, block.height)
-                    x: end.r.x; y: end.r.y; width: end.r.w; height: end.r.h
-                    preventStealing: true
-                    cursorShape: end.upright ? Qt.SizeVerCursor : Qt.SizeHorCursor
-                    property var from: null     // where it was taken, and how things were then
-                    function along(mouse) { const p = end.mapToItem(null, mouse.x, mouse.y); return end.upright ? p.y : p.x; }
-                    onPressed: mouse => { view.selKey = block.key; view.keep(""); end.from = { at: end.along(mouse), layout: view.layout, fit: view.fit }; }
-                    onPositionChanged: mouse => { if (end.from) view.stretch(block.drawerId, end.side, (end.along(mouse) - end.from.at) * end.side, end.from); }
-                    onReleased: end.from = null
-                    onCanceled: end.from = null
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: end.upright ? 20 : 3
-                        height: end.upright ? 3 : 20
-                        radius: 1.5
-                        color: Theme.cardTop
-                    }
-                }
-            }
-        }
+        ArrangeBlock { view: me; settle: settling }
     }
 
     PickMenu { id: menu; objectName: "arrange-menu"; cfg: Object.assign({ fontSize: 13 }, view.svc.cfg.shared); onClosed: keys.forceActiveFocus() }

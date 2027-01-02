@@ -6,6 +6,7 @@ collection. What is planned or decided: `.scratch/` there.
 ## Where things are
 
 - `qml/drawers/Main.qml` is the set: made once per shell, through the singleton in `qml/set/`.
+  Its settings and their defaults are `DrawerSettings.qml`.
 - `qml/components/desktopWidgets/edge-drawers/`: the tile (`Widget.qml`) and its settings pane
   (`EdgeDrawersOptions.qml`). They hold no state: they show the set and change it.
 - Settings: `~/.config/ryoku/subshells/edge-drawers/settings.json`. Data: `~/.local/state/ryoku/subshells/edge-drawers/`.

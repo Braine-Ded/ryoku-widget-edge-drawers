@@ -118,7 +118,7 @@ Flickable {
             if (edit.loading || !editor.note) return;
             // a change to old text would undo what was typed on another monitor
             if (edit.behind) { edit.load(); return; }
-            editor.store.deleted = null;
+            editor.store.trash.deleted = null;
             editor.store.edit(editor.uid, edit.text);
             edit.behind = false;     // the store has it from here
         }
@@ -127,7 +127,7 @@ Flickable {
         Keys.onPressed: event => {
             edit.catchUp();          // a closing drawer can still get keys
             if (vim.key(event)) event.accepted = true;
-            else if (vim.on && event.matches(StandardKey.Undo) && !editor.store.deleted) { vim.undo(1); event.accepted = true; }
+            else if (vim.on && event.matches(StandardKey.Undo) && !editor.store.trash.deleted) { vim.undo(1); event.accepted = true; }
             else if (vim.on && event.matches(StandardKey.Redo)) { vim.redo(1); event.accepted = true; }
             else if (event.matches(StandardKey.Paste)) { edit.pasteSafely(); event.accepted = true; }
             else editor.key(event);

@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Shapes
 import "kit"
+import "cyber.js" as Cyber
 
 // A drawer's title, with what the style puts before it, and the ruler under the
 // whole header where the style has one. Fills the header it is put in, up to `end`.
@@ -51,6 +53,24 @@ Item {
         width: parent.width
         sourceComponent: title.trim.ruled ? ruler : title.trim.etched ? rule : null
         Component { id: ruler; Ruler {} }
-        Component { id: rule; CyberRule {} }
+        Component { id: rule; Rule {} }
+    }
+
+    component Trace: ShapePath {
+        property var lines: []
+        fillColor: "transparent"
+        strokeWidth: 1.2
+        joinStyle: ShapePath.MiterJoin
+        PathMultiline { paths: lines.map(l => l.map(p => Qt.point(p[0], p[1]))) }
+    }
+    // Original: two traces, one of which steps down and runs to a pad. As high as Lithic's
+    // ruler, so that it is as far from what follows.
+    component Rule: Shape {
+        id: rule
+        readonly property real bend: width * 0.44
+        height: 7
+        preferredRendererType: Shape.CurveRenderer
+        Trace { strokeColor: Theme.accent; lines: [[[0, 1], [rule.bend, 1], [rule.bend + 3.5, 4.5], [rule.width - 5, 4.5]], Cyber.pad(rule.width - 3, 4.5, 2)] }
+        Trace { strokeColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4); lines: [[[0, 4.5], [rule.bend - 9, 4.5]], Cyber.pad(rule.bend - 7, 4.5, 2)] }
     }
 }

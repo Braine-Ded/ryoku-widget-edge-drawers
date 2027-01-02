@@ -90,7 +90,7 @@ FocusScope {
         const at = item.mapToItem(root, x, y), n = root.store.noteOf(e);
         menu.open([{ name: "Rename", run: () => root.rename(e) }]
             .concat(categories.menuRows(n ? root.store.categoryOf(n) : root.store.categoryAt(e.path), name => root.store.place(e, name)))
-            .concat([{ name: "Delete", run: () => root.store.removeEntry(e) }]), at.x, at.y);
+            .concat([{ name: "Delete", run: () => root.store.trash.removeEntry(e) }]), at.x, at.y);
     }
     // a question of the tabs, just under the one it is about
     function askTab(rows, tab) { const p = tab.mapToItem(root, 0, tab.height + 4); menu.open(rows, p.x, p.y); }
@@ -126,7 +126,7 @@ FocusScope {
     Twice { id: sure }
     function bin(event) {
         const e = root.chosen().e;
-        if (e && sure.press(root.keyOf(e), event)) root.store.removeEntry(e);
+        if (e && sure.press(root.keyOf(e), event)) root.store.trash.removeEntry(e);
     }
     function handleKey(event) {
         sure.seen(event);
@@ -147,7 +147,7 @@ FocusScope {
         else if (root.page === "note" && ctrl && (k === Qt.Key_J || k === Qt.Key_K)) { const p = root.reading ? reader : root.editor; if (p) p.scroll(k === Qt.Key_J ? 40 : -40); }
         else if (root.page !== "path" && ctrl && k === Qt.Key_D) root.bin(event);
         else if (root.page !== "path" && ctrl && k === Qt.Key_U) root.toggleReading();
-        else if (ctrl && k === Qt.Key_Z && s.deleted) s.undoDelete();
+        else if (ctrl && k === Qt.Key_Z && s.trash.deleted) s.trash.undoDelete();
         else if (k === Qt.Key_Escape && root.page !== "note") root.show("note");
         else return;
         event.accepted = true;
@@ -176,97 +176,13 @@ FocusScope {
         onAsked: (rows, tab) => root.askTab(rows, tab)
     }
 
-    // ── tabs ──
-    ListView {
+    NoteTabs {
         id: tabRow
+        view: root
         anchors.top: categories.bottom
         anchors.topMargin: 6
         width: parent.width
         height: root.rowH
-        orientation: ListView.Horizontal
-        clip: true
-        spacing: 4
-        boundsBehavior: Flickable.StopAtBounds
-        model: root.store.shownTabs
-        currentIndex: root.store.shownTabs.indexOf(root.store.current)
-        highlightMoveDuration: 120
-        // as at the end of the categories
-        footer: Item {
-            width: tabRow.height
-            height: tabRow.height
-            IconButton { objectName: "add-note"; anchors.centerIn: parent; fs: root.fs - 2; text: "add"; onClicked: root.create() }
-        }
-        delegate: Item {
-            id: tab
-            required property string modelData
-            readonly property string uid: tab.modelData
-            readonly property var note: root.store.byUid(tab.uid)
-            readonly property var entry: ({ uid: tab.uid, path: tab.note ? tab.note.path : "" })
-            readonly property bool editing: root.naming === tab.uid && root.page !== "list"
-            onEditingChanged: if (tab.editing) edit.start(root.store.titleOf(tab.note))
-            readonly property bool here: tab.uid === root.store.current
-            objectName: "tab-" + tab.uid
-            width: tab.editing ? 170 : Math.min(150, name.implicitWidth + 34)
-            height: tabRow.height
-            HoverHandler { id: tabHover }
-            RowPlate { id: back; cfg: root.cfg; editing: tab.editing; selected: tab.here; hovered: tabHover.hovered }
-            PlainLabel {
-                id: name
-                visible: !tab.editing
-                anchors.left: parent.left
-                anchors.leftMargin: 10
-                anchors.right: end.left
-                anchors.rightMargin: 2
-                anchors.verticalCenter: parent.verticalCenter
-                cfg: root.cfg
-                fs: root.fs - 1
-                text: tab.note ? root.store.titleOf(tab.note) : ""
-                color: back.on(tab.here ? Theme.bright : Theme.dim)
-            }
-            MouseArea {
-                anchors.fill: parent
-                enabled: !tab.editing
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) root.rename(tab.entry); }
-                onClicked: mouse => {
-                    if (mouse.button === Qt.RightButton) root.askNote(tab.entry, tab, mouse.x, tab.height);
-                    else if (mouse.button === Qt.MiddleButton) root.store.closeTab(tab.uid);
-                    else { root.store.show(tab.uid); root.show("note"); }
-                }
-            }
-            NameEdit {
-                id: edit
-                visible: tab.editing
-                anchors.left: parent.left
-                anchors.leftMargin: 10
-                anchors.right: end.left
-                anchors.rightMargin: 2
-                anchors.verticalCenter: parent.verticalCenter
-                cfg: root.cfg
-                fs: root.fs - 1
-                onDone: text => root.named(tab.entry, text)
-                onCancelled: if (tab.editing) root.stopNaming()
-            }
-            // a dot while unsaved, a cross under the pointer
-            Item {
-                id: end
-                anchors.right: parent.right
-                anchors.rightMargin: 6
-                anchors.verticalCenter: parent.verticalCenter
-                width: 14
-                height: 14
-                Rectangle {
-                    objectName: "unsaved"
-                    anchors.centerIn: parent
-                    visible: !tabHover.hovered && tab.note !== null && tab.note.unsaved
-                    width: 6
-                    height: 6
-                    radius: Math.min(3, Look.of(root.cfg.stripStyle).inner)
-                    color: back.on(Theme.accent)
-                }
-                IconButton { anchors.centerIn: parent; dark: back.lit; visible: tabHover.hovered; fs: root.fs - 4; text: "close"; onClicked: root.store.closeTab(tab.uid) }
-            }
-        }
     }
     Rectangle { id: rule; visible: !Theme.trim.sheets; anchors.top: tabRow.bottom; anchors.topMargin: 6; width: parent.width; height: 1; color: Theme.hair }
 
@@ -328,108 +244,12 @@ FocusScope {
             }
         }
 
-        // ── all notes ──
-        ListView {
+        NoteList {
             id: listView
-            objectName: "notes"
+            view: root
             anchors.fill: parent
             visible: root.page === "list"
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.store.entries
-            readonly property var current: root.store.entries[listView.currentIndex]
-            Keys.onPressed: event => {
-                const ctrl = event.modifiers === Qt.ControlModifier;
-                if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) listView.incrementCurrentIndex();
-                else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) listView.decrementCurrentIndex();
-                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.openEntry(listView.current);
-                else if (event.key === Qt.Key_Delete) root.bin(event);
-                else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left) categories.step(event.key === Qt.Key_Right ? 1 : -1);
-                else return;
-                event.accepted = true;
-            }
-            PlainLabel {
-                anchors.centerIn: parent
-                visible: root.store.entries.length === 0
-                cfg: root.cfg
-                text: "No notes yet"
-                color: Theme.faint
-            }
-            delegate: Item {
-                id: row
-                required property var modelData
-                required property int index
-                readonly property bool selected: row.index === listView.currentIndex
-                readonly property bool editing: root.naming === root.keyOf(row.modelData) && root.page === "list"
-                onEditingChanged: if (row.editing) title.start(row.modelData.title)
-                width: listView.width
-                height: root.rowH
-                HoverHandler { id: hover }
-                RowPlate { id: under; cfg: root.cfg; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
-                PlainLabel {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8
-                    anchors.right: where.left
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !row.editing
-                    cfg: root.cfg
-                    text: row.modelData.title
-                    color: under.on(Theme.bright)
-                }
-                NameEdit {
-                    id: title
-                    z: 1
-                    visible: row.editing
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8
-                    anchors.right: where.left
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    cfg: root.cfg
-                    onDone: text => root.named(row.modelData, text)
-                    onCancelled: if (row.editing) root.stopNaming()
-                }
-                PlainLabel {
-                    id: where
-                    anchors.right: bin.visible ? bin.left : parent.right
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, row.width * 0.5)
-                    elide: Text.ElideLeft
-                    cfg: root.cfg
-                    fs: root.fs - 2
-                    text: row.modelData.uid ? "unsaved"
-                        : root.store.category === "" && row.modelData.category ? row.modelData.category
-                        : !root.store.inside(row.modelData.path) ? root.store.short(Notes.dirOf(row.modelData.path))
-                        : Qt.formatDate(new Date(row.modelData.touched), "d MMM")
-                    figure: true
-                    color: under.softOn(row.modelData.uid ? Theme.accent : Theme.faint)
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: !row.editing
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.LeftButton) { root.openEntry(row.modelData); return; }
-                        listView.currentIndex = row.index;
-                        root.askNote(row.modelData, row, mouse.x, mouse.y);
-                    }
-                }
-                IconButton {
-                    id: bin
-                    dark: under.lit
-                    objectName: "delete-" + row.modelData.title
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: hover.hovered || row.selected
-                    fs: root.fs - 2
-                    text: "delete"
-                    onClicked: root.store.removeEntry(row.modelData)
-                }
-            }
+            onStepped: by => categories.step(by)
         }
 
         NotePath {

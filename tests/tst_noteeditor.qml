@@ -86,7 +86,7 @@ Item {
             type("x"); store.revert(); compare(edit(a).text, "alpha 2");
             close(); disk.disk["/h/a.md"] = "alpha 3"; disk.changed("/h/a.md");
             for (const body of [b, a]) { open(body); compare(edit(body).text, "alpha 3"); }
-            store.remove(); wait(0); compare(edit(a).text, ""); ctrl(Qt.Key_Z);
+            store.trash.remove(); wait(0); compare(edit(a).text, ""); ctrl(Qt.Key_Z);
             for (const body of [a, b]) { open(body); compare(edit(body).text, "alpha 3"); }
         }
         function test_reopening_keeps_undo() {

@@ -7,18 +7,14 @@ import Quickshell.Hyprland
 import shell.services as Ryoku
 import shell.modules.desktop.Singletons as Desktop
 import "kit"
-import "settings.js" as Settings
 import "layout.js" as Layout
 
 // The set: everything about the drawers, once for the whole shell (qml/set).
 // Ryoku makes a tile on every monitor (Widget.qml), and the tiles say where the
 // drawers are wanted; the windows belong here, so hiding or moving a tile does
 // nothing to them. The tile's settings pane and the drawers read and change this.
-//
-// The settings are one file of ours, which only this writes: the layout of the
-// four edges (layout.js, ADR-0004), what every drawer shares (its strip, how it
-// opens and closes), and each drawer's own, one object under its id.
-Item {
+// The settings are DrawerSettings.qml.
+DrawerSettings {
     id: svc
 
     // ── when it draws ──
@@ -122,83 +118,12 @@ Item {
     readonly property var drawers: [systemCtl, todoCtl, calendarCtl, notesCtl, trayCtl]
 
     // ── settings ──
-    // what every drawer has of its own
-    readonly property var look: ({
-        gap: 8, width: 360, height: 0, opacity: 96, fontSize: 13,
-        hoverThickness: 6, stripLength: 180, stripText: ""
-    })
-    readonly property var defaults: ({
-        // the first layout. A drawer added later stays out of it, so it
-        // starts off for everyone.
-        layout: { right: { anchor: "end", items: ["system", "todo"], separators: [24, 8, 24] } },
-        shared: {
-            strip: true, stripLabel: true, stripFill: true, stripColor: "accent", stripThickness: 6, stripOpacity: 70, stripClick: false,
-            openDelay: 120, closeOnLeave: true, closeDelay: 500, pinOnClick: true
-        },
-        drawers: {
-            todo: Object.assign({}, svc.look, {
-                width: 440, maxRows: 14, sort: "open-first", hideDone: false, showDates: true, dateFormat: "relative", confirmClear: false, folder: ""
-            }),
-            system: Object.assign({}, svc.look, {
-                width: 380,
-                showCpu: true, showGpu: true, showMem: true, showDisks: true, showNet: true, showBattery: true, showTop: true
-            }),
-            calendar: Object.assign({}, svc.look, { weekStart: "auto", stripShows: "time", timeFormat: "HH:mm", stripLines: "one", maxRows: 3 }),
-            notes: Object.assign({}, svc.look, { width: 560, folder: "", vim: false, vimEscape: "" }),
-            tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 }),
-            // no drawer, but kept like one's: what the tile shows on the desktop
-            tile: { shown: false, image: "", click: "settings", command: "" }
-        }
-    })
-    readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
-    property var stored: ({})
-    property bool known: false           // read, or found missing
-    property string problem: ""          // with the settings file
-    onProblemChanged: if (svc.problem !== "" && svc.drawing) svc.tell("Edge drawers", svc.problem)
-    JsonFile {
-        id: settingsFile
-        dir: svc.config + "/ryoku/subshells/edge-drawers"
-        name: "settings"
-        what: "settings file"
-        lead: svc.current
-        value: svc.stored
-        // one that is damaged changes nothing: the last good ones stay
-        read: text => {
-            let all = {};
-            if (text !== "") try { all = JSON.parse(text); } catch (e) { all = null; }
-            const ok = all !== null && typeof all === "object" && !Array.isArray(all);
-            if (ok) svc.stored = all;
-            svc.known = true;
-            return { damaged: !ok };
-        }
-        onProblem: text => { svc.problem = text; svc.known = true; }
-        onWritableChanged: if (settingsFile.writable) svc.commit()
-    }
     // Ryoku's own switch for a widget, Ryoku or Original, the same on every monitor
-    readonly property string style: Desktop.Config.get(svc.prefix + "Style", "") === "ryoku" ? "ryoku" : "cyber"
-    // an edit shows at once and is dropped when the stored copy carries it
-    property var pending: ({})
-    onStoredChanged: {
-        const left = Settings.settle(svc.stored, svc.pending);
-        if (Object.keys(left).length !== Object.keys(svc.pending).length) svc.pending = left;
-    }
-    readonly property var cfg: Settings.resolve(svc.defaults, svc.stored, svc.pending, { stripStyle: svc.style })
+    style: Desktop.Config.get(svc.prefix + "Style", "") === "ryoku" ? "ryoku" : "cyber"
+    lead: svc.current
+    held: svc.arrangeScreen !== ""
     Binding { target: Theme; property: "style"; value: svc.style; restoreMode: Binding.RestoreNone }
-
-    // Edits apply live and are saved by commit(), when a settings page is left or
-    // a drawer closes. The Arrange view saves once, when it is left. What could
-    // not be saved is tried again with the next one.
-    function set(key, value) { const p = Object.assign({}, svc.pending); p[key] = value; svc.pending = p; }
-    function commit() {
-        if (svc.arrangeScreen !== "") return;
-        const out = Settings.changes(svc.stored, svc.pending);
-        if (Object.keys(out).length === 0) return;
-        const next = Object.assign({}, svc.stored, out);
-        if (settingsFile.save(next)) svc.stored = next;
-    }
-
-    // what every drawer shares, or only these of it, as it was at first
-    function resetShared(keys) { for (const k of keys || Object.keys(svc.defaults.shared)) svc.set(k, svc.defaults.shared[k]); }
+    onProblemChanged: if (svc.problem !== "" && svc.drawing) svc.tell("Edge drawers", svc.problem)
 
     // a notification, for what would otherwise only show in the pane
     function tell(title, text) { Quickshell.execDetached(["notify-send", "-a", "Edge drawers", title, text]); }

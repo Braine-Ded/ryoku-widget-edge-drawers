@@ -242,22 +242,22 @@ Item {
             compare(disk.disk["/s/notes/Home/h.md"], "home"); compare(disk.disk["/s/notes/loose.md"], "loose");
             compare(disk.trashed.map(x => x[1]).sort(), ["a", "b", "b, unsaved", "c\r\nc", "never saved"]);
             verify(store.message.indexOf("4 notes") > 0 && store.message.indexOf("Ctrl+Z") > 0, store.message);
-            verify(store.undoDelete());
+            verify(store.trash.undoDelete());
             compare([disk.disk["/s/notes/a.md"], disk.disk["/s/notes/b.md"], disk.disk["/s/notes/c.txt"]], ["a", "b", "c\r\nc"]);
-            compare(texts(), ["a", "b, unsaved", "loose", "never saved"]); compare(drafts().length, 2); verify(!store.undoDelete());
+            compare(texts(), ["a", "b, unsaved", "loose", "never saved"]); compare(drafts().length, 2); verify(!store.trash.undoDelete());
             restart(); compare(texts(), ["a", "b, unsaved", "loose", "never saved"]); compare(store.entries.length, 6);
         }
         function test_brought_back_into_a_category_that_is_there_again() {
-            fill(); store.dropContents("Work"); folders("Work"); store.undoDelete();
+            fill(); store.dropContents("Work"); folders("Work"); store.trash.undoDelete();
             compare(disk.disk["/s/notes/Work/a.md"], "a"); compare(store.entries.filter(x => x.category === "Work").length, 4);
         }
         function test_brought_back_beside_one_of_the_same_name() {
-            fill(); disk.disk["/s/notes/a.md"] = "other"; store.dropContents("Work"); store.undoDelete();
+            fill(); disk.disk["/s/notes/a.md"] = "other"; store.dropContents("Work"); store.trash.undoDelete();
             compare([disk.disk["/s/notes/a.md"], disk.disk["/s/notes/a 2.md"]], ["other", "a"]);
         }
         function test_the_only_notes_leave_no_blank_tab_when_back() {
             store.closeTab(store.current); folders("Work"); store.showCategory("Work"); saved("a"); store.dropContents("Work");
-            compare(store.tabs.count, 1); store.undoDelete(); compare(store.tabs.count, 1); compare(store.note.text, "a");
+            compare(store.tabs.count, 1); store.trash.undoDelete(); compare(store.tabs.count, 1); compare(store.note.text, "a");
         }
         function test_deleting_the_notes_touches_nothing_else() {
             fill(); const others = { "/s/notes/Work/photo.png": "p", "/s/notes/Work/.x": "h", "/s/notes/Work/deep/d.md": "d", "/s/notes/Work/odd.txt": "\ufffd\0" };
@@ -265,14 +265,14 @@ Item {
             for (const p in others) compare(disk.disk[p], others[p]);
             compare(store.categories, ["Work", "Home"]); verify(!disk.exists("/s/notes/Work/a.md"));
             verify(store.message.indexOf("stays") > 0 && store.message.indexOf("Ctrl+Z") > 0, store.message);
-            store.undoDelete(); compare(disk.disk["/s/notes/Work/a.md"], "a"); compare(disk.disk["/s/notes/Work/c.txt"], "c\r\nc");
+            store.trash.undoDelete(); compare(disk.disk["/s/notes/Work/a.md"], "a"); compare(disk.disk["/s/notes/Work/c.txt"], "c\r\nc");
         }
         function test_a_delete_that_stops_halfway_data() { return [{ tag: "a closed one", path: "/s/notes/Work/c.txt" }, { tag: "one typed in", path: "/s/notes/Work/b.md" }, { tag: "the first", path: "/s/notes/Work/a.md" }]; }
         function test_a_delete_that_stops_halfway(row) {
             fill(); const was = disk.disk[row.path]; disk.kept = [row.path]; store.dropContents("Work");
             compare(disk.disk[row.path], was); verify(store.categories.indexOf("Work") >= 0); compare(store.category, "Work");
             verify(store.message.indexOf("could not be deleted") > 0, store.message);
-            store.undoDelete(); compare(texts(), ["a", "b, unsaved", "loose", "never saved"]);
+            store.trash.undoDelete(); compare(texts(), ["a", "b, unsaved", "loose", "never saved"]);
             compare([disk.disk["/s/notes/Work/a.md"], disk.disk["/s/notes/Work/b.md"], disk.disk["/s/notes/Work/c.txt"]], ["a", "b", "c\r\nc"]);
         }
         function test_with_a_full_disk_typed_text_is_not_deleted() {
@@ -280,8 +280,8 @@ Item {
             verify(store.message.indexOf("could not be deleted") > 0, store.message);
         }
         function test_an_empty_one_keeps_the_last_undo() {
-            saved("one"); store.remove(); folders("Work"); verify(!store.holds("Work")); store.dropContents("Work"); compare(store.categories, []);
-            verify(store.undoDelete()); compare(store.note.text, "one");
+            saved("one"); store.trash.remove(); folders("Work"); verify(!store.holds("Work")); store.dropContents("Work"); compare(store.categories, []);
+            verify(store.trash.undoDelete()); compare(store.note.text, "one");
         }
         function test_a_folder_that_went_is_no_longer_shown() {
             folders("Work"); store.showCategory("Work"); disk.dirs = disk.dirs.filter(d => d !== "/s/notes/Work"); store.refresh();
@@ -330,32 +330,32 @@ Item {
         function test_deleting_and_bringing_back() {
             const p = saved("one");
             type("one more");
-            store.remove();
+            store.trash.remove();
             verify(!disk.exists(p));
             // both the saved note and the newer text can be found in the trash
             compare(disk.trashed.map(x => x[1]), ["one", "one more"]);
-            store.undoDelete();
+            store.trash.undoDelete();
             compare(disk.disk[p], "one");
             compare(store.note.text, "one more");
         }
         function test_a_note_that_cannot_be_trashed_stays() {
             const p = saved("one");
             disk.trashWorks = false;
-            store.remove();
+            store.trash.remove();
             verify(disk.exists(p));
             compare(store.note.text, "one");
         }
         // a file that is no text can't be written back, only fetched from the trash
         function test_one_that_is_no_text_is_not_offered_back() {
-            saved("one"); store.remove(); disk.disk["/s/notes/latin.md"] = "caf\ufffd"; store.refresh();
-            store.removeEntry(store.entries.find(x => x.title === "latin"));
+            saved("one"); store.trash.remove(); disk.disk["/s/notes/latin.md"] = "caf\ufffd"; store.refresh();
+            store.trash.removeEntry(store.entries.find(x => x.title === "latin"));
             compare(disk.trashed[1], ["/s/notes/latin.md", "caf\ufffd"]);
             verify(store.message.indexOf("in the trash") > 0 && store.message.indexOf("Ctrl+Z") < 0, store.message);
             // nor does an undo bring back the one deleted before it
-            verify(!store.undoDelete()); compare(Object.keys(disk.disk).filter(p => p.startsWith("/s/notes/")), []);
+            verify(!store.trash.undoDelete()); compare(Object.keys(disk.disk).filter(p => p.startsWith("/s/notes/")), []);
         }
         function test_mixed_line_ends_come_back_as_they_were() {
-            disk.disk["/h/m.txt"] = "a\r\nb\nc"; store.open("/h/m.txt"); type("a\nb\nc\nd"); store.remove(); store.undoDelete();
+            disk.disk["/h/m.txt"] = "a\r\nb\nc"; store.open("/h/m.txt"); type("a\nb\nc\nd"); store.trash.remove(); store.trash.undoDelete();
             compare(disk.disk["/h/m.txt"], "a\r\nb\nc"); compare(store.note.text, "a\nb\nc\nd"); verify(store.note.unsaved);
         }
         // another app writes something that is no text over an open note
@@ -382,7 +382,7 @@ Item {
             const p = saved("a \ufffd"); disk.changed(p); verify(!store.note.unsaved);
             type("b"); store.revert(); compare(store.note.text, "a \ufffd");
             type("a \ufffd b"); store.writeDrafts(); restart(); verify(!store.note.lost); store.save(); compare(disk.disk[p], "a \ufffd b");
-            store.remove(); verify(store.undoDelete()); compare(disk.disk[p], "a \ufffd b");
+            store.trash.remove(); verify(store.trash.undoDelete()); compare(disk.disk[p], "a \ufffd b");
         }
         // a file can be read while another app is halfway through a letter
         function test_a_file_that_is_text_again_is_followed_again() {
@@ -394,9 +394,9 @@ Item {
             compare(store.note.text, "two"); store.save(); compare(disk.disk[p], "café"); compare(disk.disk["/s/notes/one (mine).md"], "two");
         }
         function test_deleting_it_then_leaves_that_file() {
-            const p = saved("one"); garble(p); store.remove();
+            const p = saved("one"); garble(p); store.trash.remove();
             compare(disk.disk[p], "caf\ufffd"); compare(disk.trashed.map(x => x[1]), ["one"]);
-            store.undoDelete(); compare(store.note.text, "one"); verify(store.note.unsaved); compare(disk.disk[p], "caf\ufffd");
+            store.trash.undoDelete(); compare(store.note.text, "one"); verify(store.note.unsaved); compare(disk.disk[p], "caf\ufffd");
         }
 
         function test_nor_when_it_had_been_typed_in_before() {
@@ -424,17 +424,17 @@ Item {
         function test_typing_while_it_is_deleted_keeps_the_note_data() { return [{ tag: "in a file", first: true }, { tag: "in none", first: false }]; }
         function test_typing_while_it_is_deleted_keeps_the_note(row) {
             if (row.first) saved("plan"); else type("plan");
-            disk.trashing = []; store.remove(); type("plan and more"); disk.finishTrash();
+            disk.trashing = []; store.trash.remove(); type("plan and more"); disk.finishTrash();
             compare(store.note.text, "plan and more"); verify(store.note.unsaved); compare(disk.trashed.map(x => x[1]), ["plan"]);
             verify(store.message.indexOf("Ctrl+Z") < 0, store.message);
             restart(); compare(store.note.text, "plan and more"); verify(store.save()); compare(files().map(f => disk.disk[f]), ["plan and more"]);
         }
         function test_so_does_saving_meanwhile() {
-            type("plan"); disk.trashing = []; store.remove(); type("plan and more"); store.save(); const p = store.note.path; disk.finishTrash();
+            type("plan"); disk.trashing = []; store.trash.remove(); type("plan and more"); store.save(); const p = store.note.path; disk.finishTrash();
             compare(store.note.path, p); compare(store.note.text, "plan and more"); verify(!store.note.unsaved); compare(disk.disk[p], "plan and more");
         }
         function test_a_copy_used_as_a_note_meanwhile_stays() {
-            type("plan"); disk.trashing = []; disk.trashWorks = false; store.remove();
+            type("plan"); disk.trashing = []; disk.trashWorks = false; store.trash.remove();
             disk.disk["/s/notes/plan.md"] = "plan, a page of new text"; disk.finishTrash();
             compare(disk.disk["/s/notes/plan.md"], "plan, a page of new text");
         }
@@ -442,29 +442,29 @@ Item {
         function files() { return Object.keys(disk.disk).filter(p => p.startsWith("/s/notes/")).sort(); }
         function test_a_failed_delete_leaves_no_copies() {
             const p = saved("Plan"); type("Plan more"); disk.trashWorks = false;
-            for (let i = 0; i < 3; i++) store.remove();
+            for (let i = 0; i < 3; i++) store.trash.remove();
             compare(files(), [p]); compare(disk.disk[p], "Plan"); compare(store.note.text, "Plan more"); compare(drafts().length, 1);
             restart(); compare(store.note.text, "Plan more");
         }
         function test_nor_one_of_a_note_in_no_file() {
-            type("Plan"); disk.trashWorks = false; store.remove(); store.remove();
+            type("Plan"); disk.trashWorks = false; store.trash.remove(); store.trash.remove();
             compare(files(), []); compare(store.note.text, "Plan"); restart(); compare(store.note.text, "Plan");
         }
         function test_a_copy_that_could_not_be_written_whole_goes_too() {
-            type("Plan"); disk.cut = true; store.remove(); store.remove();
+            type("Plan"); disk.cut = true; store.trash.remove(); store.trash.remove();
             compare(files(), []); compare(store.note.text, "Plan"); compare(disk.trashed, []);
         }
         function test_a_delete_that_half_worked_data() { return [{ tag: "the copy stayed", kept: "/s/notes/Plan more.md", left: [] }, { tag: "the note stayed", kept: "/s/notes/Plan.md", left: ["/s/notes/Plan.md"] }]; }
         function test_a_delete_that_half_worked(row) {
-            saved("Plan"); type("Plan more"); disk.kept = [row.kept]; store.remove();
+            saved("Plan"); type("Plan more"); disk.kept = [row.kept]; store.trash.remove();
             compare(files(), row.left); compare(store.note.text, "Plan more"); verify(store.note.unsaved);
             restart(); compare(store.note.text, "Plan more");
-            disk.kept = []; store.remove(); compare(files(), []);
+            disk.kept = []; store.trash.remove(); compare(files(), []);
             verify(disk.trashed.some(x => x[1] === "Plan")); verify(disk.trashed.some(x => x[1] === "Plan more"));
         }
         // the copy is the only file with that text then
         function test_the_copy_stays_when_there_is_no_draft_of_it() {
-            const p = saved("Plan"); type("Plan more"); disk.trashWorks = false; disk.noDrafts = true; store.remove();
+            const p = saved("Plan"); type("Plan more"); disk.trashWorks = false; disk.noDrafts = true; store.trash.remove();
             compare(files(), ["/s/notes/Plan more.md", p]);
         }
         function test_windows_line_ends_are_kept() {
