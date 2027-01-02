@@ -137,6 +137,34 @@ Item {
             start({}); svc.peek("todo"); svc.arrange(); wait(300); compare(svc.drawer("todo").peek, "");
         }
 
+        // ── a drawer that is off ──
+        function test_a_key_for_a_drawer_that_is_off_does_nothing_data() {
+            return [{ tag: "open", ask: d => d.open("TEST-1", "key") }, { tag: "toggle", ask: d => d.toggle() }, { tag: "settings", ask: d => d.openSettings() }];
+        }
+        function test_a_key_for_a_drawer_that_is_off_does_nothing(row) {
+            start({}); const todo = svc.drawer("todo"), notes = svc.drawer("notes");
+            todo.open("TEST-1", "key"); row.ask(notes);
+            compare([notes.mode, notes.page, todo.mode], ["", "main", "key"]);
+        }
+        function test_one_turned_off_while_open_does_not_come_back_open() {
+            start({}); const d = svc.drawer("todo"); d.open("TEST-1", "pinned");
+            svc.turn("todo", false); compare(d.isOpen, false); svc.turn("todo", true); compare(d.isOpen, false);
+        }
+        function test_one_moved_to_another_edge_stays_open() {
+            start({}); const d = svc.drawer("todo"); d.open("TEST-1", "pinned");
+            svc.setLayout(Layout.send(svc.layout, "todo", "left", svc.fit(1920, 1080))); compare([d.edge, d.mode], ["left", "pinned"]);
+        }
+        function test_lists_are_read_only_while_their_drawer_is_on() {
+            const at = host.kept;
+            Fake.files[at + "/todos.json"] = '[{"id":"1","text":"a"}]'; Fake.files[at + "/events.json"] = '[{"id":"2","date":"2026-12-23","text":"b"}]';
+            start({ layout: { right: { anchor: "end", items: ["system"], separators: [8, 8] } } });
+            compare([svc.keep.tasks.items.length, svc.keep.events.events.length], [0, 0]); compare(svc.keep.tasks.add("lost"), false);
+            svc.turn("todo", true); svc.turn("calendar", true); wait(0); host.settle();
+            compare([svc.keep.tasks.items.length, svc.keep.events.events.length], [1, 1]); verify(svc.keep.tasks.add("kept"));
+            svc.turn("todo", false); Fake.write(at + "/todos.json", "[]"); compare(svc.keep.tasks.add("lost"), false); compare(Fake.files[at + "/todos.json"], "[]");
+            svc.turn("todo", true); wait(0); host.settle(); compare(svc.keep.tasks.items.length, 0);
+        }
+
         // ── a drawer that is broken ──
         function test_a_broken_drawer_is_told_of_and_the_others_stay() {
             start({}); svc.drawer("todo").failed = true;
@@ -198,7 +226,7 @@ Item {
             compare(svc.drawers.filter(d => d.covered || d.covers).length, 0);
         }
         function test_a_click_elsewhere_closes_all_in_use() {
-            start({}); const a = put("todo", 0, "used"), b = put("system", 200, "key"), c = put("notes", 400, "pinned");
+            start({ layout: { right: { anchor: "end", items: ["system", "todo", "notes"], separators: [8, 8, 8, 8] } } }); const a = put("todo", 0, "used"), b = put("system", 200, "key"), c = put("notes", 400, "pinned");
             svc.closeInUse("todo"); compare([a.mode, b.mode, c.mode], ["used", "", "pinned"]);
             svc.closeInUse(""); compare([a.mode, c.mode], ["", "pinned"]);
         }

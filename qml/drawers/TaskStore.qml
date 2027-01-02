@@ -11,7 +11,7 @@ import "notes.js" as Notes
 Item {
     id: svc
 
-    property alias lead: file.lead
+    property bool on: true
     required property string stateDir
     property string home: ""             // the user's home folder
     property string chosen: ""           // the user's folder for the tasks, if any
@@ -34,6 +34,7 @@ Item {
     function clean(t) { return Object.assign({}, t, { id: String(t.id || List.newId()), done: !!t.done, created: Number(t.created) || 0 }); }
     JsonFile {
         id: file
+        on: svc.on
         dir: svc.dir
         own: svc.dir === svc.stateDir
         name: "todos"
@@ -138,7 +139,7 @@ Item {
     readonly property string category: svc.categories.indexOf(svc.listed.shown) >= 0 ? svc.listed.shown : ""
     JsonFile {
         id: names
-        lead: file.lead
+        on: svc.on
         dir: svc.dir
         own: svc.dir === svc.stateDir
         name: "todo-categories"

@@ -9,6 +9,7 @@ import "../qml/drawers/leader.js" as Leader
 Item {
     id: host
     readonly property string file: "/home/test/.config/ryoku/subshells/edge-drawers/settings.json"
+    readonly property string kept: "/home/test/.local/state/ryoku/subshells/edge-drawers"
     readonly property string plugins: "/home/test/.config/ryoku/plugins.json"
     Component { id: setType; Main {} }
     Component { id: tileType; QtObject { property string monitor: "TEST-1" } }

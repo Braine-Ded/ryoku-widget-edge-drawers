@@ -26,6 +26,7 @@ QtObject {
     // where it sits: its edge, "" = off
     readonly property string edge: ctl.svc.edgeOf(ctl.drawerId)
     readonly property bool isOn: ctl.edge !== ""
+    onIsOnChanged: if (!ctl.isOn) ctl.close()
     function arrange() { ctl.svc.arrange(); }
     // closed first: opened by a key it holds the keyboard, which the pane needs
     function openPane() { ctl.close(); ctl.svc.openPane(); }
@@ -88,7 +89,9 @@ QtObject {
     // no pointer and no keys, and counts as closed
     property string peek: ""
 
+    // one that is off has no window to open
     function open(screenName, how) {
+        if (!ctl.isOn) return;
         // one drawer at a time takes the keyboard
         if (how === "key") ctl.svc.closeKeyed(ctl.drawerId);
         if (ctl.mode === "" || how !== "hover") ctl.toFront();
@@ -102,5 +105,9 @@ QtObject {
     function toggle() {
         if (ctl.isOpen) ctl.close();
         else ctl.open(ctl.svc.focusedScreenName(), "key");
+    }
+    function openSettings() {
+        ctl.open(ctl.svc.focusedScreenName(), "key");
+        if (ctl.isOpen) ctl.page = "settings";
     }
 }

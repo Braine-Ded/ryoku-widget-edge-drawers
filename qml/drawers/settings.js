@@ -8,12 +8,12 @@
 // pending:  unsaved edits: "layout" for the whole layout, "key" for a shared
 //           setting, "<id>/key" for one of a drawer's
 
-// one value: the default's type wins, so a hand edit can't break the view
+// one value: of another type than the default it is a mistake in the file, except a
+// number written as a text
 function _pick(def, v) {
     if (v === undefined || v === null) return def;
-    if (typeof def === "number") return (v === "" || !isFinite(Number(v))) ? def : Number(v);
-    if (typeof def === "object") return typeof v === "object" ? v : def;
-    return v;
+    if (typeof def === "number" && typeof v === "string") return v.trim() === "" || !isFinite(Number(v)) ? def : Number(v);
+    return typeof v === typeof def ? v : def;
 }
 
 // { layout, shared, <id>: {...} } with every known key filled; a drawer's

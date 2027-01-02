@@ -13,7 +13,7 @@ function note(item, title) {
     return [plain(item.tooltipDescription), plain(item.tooltipTitle)].find(t => t !== "" && t !== title) || "";
 }
 // what a hidden app is remembered by. Every Electron app has the same kind of
-// id, numbered as they start, so for those the tooltip counts.
+// id, numbered as they start, so for those it is the name.
 function identity(item) {
     const id = String(item.id || "");
     return /^chrome_status_icon_\d+$/.test(id) ? "electron:" + name(item) : id || name(item);

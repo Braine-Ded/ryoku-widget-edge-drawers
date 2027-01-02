@@ -56,6 +56,7 @@ Item {
             files.picked("file:///home/test/my%20cat.png"); compare(p.browser, null);
             compare(host.saved().tile, { shown: true, image: "/home/test/my cat.png" }); compare(face.image, "/home/test/my cat.png");
             t.sizeCfg = "Cookie4Sided"; compare(face.shape, "Cookie4Sided"); tryCompare(face, "broken", true);      // as Ryoku hands a preset over
+            const why = findChild(p, "tile-image"); tryVerify(() => why.text.startsWith("This picture can't be shown")); verify(why.text.includes("/home/test/my cat.png"));
             t.radiusCfg = 30; compare(face.corner, 30);
             findChild(p, "tile-clear").clicked(); compare(face.broken, false);
         }

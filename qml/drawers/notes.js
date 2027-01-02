@@ -1,5 +1,8 @@
 .pragma library
 
+// a path as the address of its file
+function url(path) { return path === "" ? "" : "file://" + path.split("/").map(encodeURIComponent).join("/"); }
+
 // Rules for notes, no I/O.
 
 var LARGE = 1000000;   // typing starts to lag above this

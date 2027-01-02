@@ -252,7 +252,7 @@ Item {
     // a click on it: a drawer by its id, "arrange", "settings", "command" or "none"
     function tileClicked(monitor) {
         const what = svc.cfg.tile.click, d = svc.drawer(what);
-        if (d) { if (d.isOpen) d.close(); else if (svc.drawing && d.isOn) d.open(monitor, "key"); }
+        if (d) { if (d.isOpen) d.close(); else if (svc.drawing) d.open(monitor, "key"); }
         else if (what === "arrange") svc.arrange();
         else if (what === "settings") svc.openPane();
         else if (what === "command" && svc.cfg.tile.command !== "") { runner.command = ["sh", "-c", svc.cfg.tile.command]; runner.startDetached(); }
@@ -372,8 +372,8 @@ Item {
                 readonly property alias notes: notes
                 readonly property alias tray: trayItems
                 function flush() { if (notes.ready) { notes.writeDrafts(); noteFiles.finish(); } }
-                TaskStore { id: tasks; stateDir: svc.stateDir; home: Quickshell.env("HOME"); chosen: todoCtl.cfg.folder }
-                EventStore { id: calendarEvents; dir: svc.stateDir }
+                TaskStore { id: tasks; on: todoCtl.isOn; stateDir: svc.stateDir; home: Quickshell.env("HOME"); chosen: todoCtl.cfg.folder }
+                EventStore { id: calendarEvents; on: calendarCtl.isOn; dir: svc.stateDir }
                 NoteFiles { id: noteFiles }
                 NoteStore {
                     id: notes
@@ -449,10 +449,7 @@ Item {
         function toggle(name: string): void { const d = svc.drawer(name); if (d) d.toggle(); }
         function open(name: string): void { const d = svc.drawer(name); if (d) d.open(svc.focusedScreenName(), "key"); }
         function close(name: string): void { const d = svc.drawer(name); if (d) d.close(); }
-        function settings(name: string): void {
-            const d = svc.drawer(name);
-            if (d) { d.page = "settings"; d.open(svc.focusedScreenName(), "key"); }
-        }
+        function settings(name: string): void { const d = svc.drawer(name); if (d) d.openSettings(); }
         function state(name: string): string { const d = svc.drawer(name); return !d ? "unknown" : d.mode === "" ? "closed" : d.mode; }
         function arrange(): void { if (svc.arrangeScreen) svc.endArrange(); else svc.arrange(); }
     }

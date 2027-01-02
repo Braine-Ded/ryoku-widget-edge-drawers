@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Lithic
 import "../../../drawers/kit"
+import "../../../drawers/notes.js" as Notes
 import shell.barkit as Style
 import stage.modules.common.widgets as Stage
 
@@ -43,7 +44,7 @@ Item {
     Image {
         id: picture
         anchors.fill: parent
-        source: face.image === "" ? "" : "file://" + face.image.split("/").map(encodeURIComponent).join("/")
+        source: Notes.url(face.image)
         fillMode: Image.PreserveAspectCrop
         // no larger than it is shown, whatever the file is
         sourceSize: Qt.size(Math.ceil(face.width * Screen.devicePixelRatio), Math.ceil(face.height * Screen.devicePixelRatio))

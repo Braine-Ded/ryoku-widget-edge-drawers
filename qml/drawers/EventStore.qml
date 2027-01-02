@@ -8,7 +8,7 @@ import "calendar.js" as Cal
 Item {
     id: svc
 
-    property alias lead: file.lead
+    property bool on: true
     required property string dir
 
     property var events: []
@@ -22,6 +22,7 @@ Item {
     }
     JsonFile {
         id: file
+        on: svc.on
         dir: svc.dir
         name: "events"
         what: "event file"

@@ -5,6 +5,7 @@ import Lithic
 import "../../../set"
 import "../../../drawers"
 import "../../../drawers/shared.js" as Shared
+import "../../../drawers/notes.js" as Notes
 
 // The tile's settings, in Ryoku's own pane for a widget. It holds nothing itself:
 // it shows the set of drawers and changes it. Ryoku makes a tab of every heading.
@@ -183,7 +184,14 @@ Column {
             Plaque { objectName: "tile-pick"; small: true; text: pane.tile.image === "" ? "Choose an image" : "Change the image"; onClicked: files.active = true }
             Plaque { objectName: "tile-clear"; small: true; visible: pane.tile.image !== ""; text: "Remove it"; onClicked: pane.save("tile/image", "") }
         }
-        Told { text: pane.tile.image === "" ? "Without one it shows an icon." : pane.tile.image; elide: Text.ElideMiddle; wrapMode: Text.WrapAnywhere }
+        // small, and only to know whether the tile can show it
+        Image { id: probe; visible: false; asynchronous: true; sourceSize: Qt.size(16, 16); source: pane.tile.shown ? Notes.url(pane.tile.image) : "" }
+        Told {
+            objectName: "tile-image"
+            wrapMode: Text.WrapAnywhere
+            text: pane.tile.image === "" ? "Without one it shows an icon."
+                : (probe.status === Image.Error ? "This picture can't be shown. It may have been moved or deleted: " : "") + pane.tile.image
+        }
         Label { text: "A click opens" }
         // not a Picker: its list would hang out of the pane, where the editor takes no clicks
         Flow {

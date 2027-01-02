@@ -12,6 +12,7 @@ Item {
     id: file
 
     required property string dir
+    property bool on: true              // off, it is neither read nor watched
     // a folder of the user's own is waited for, not made: it may be on a drive
     // that is not mounted yet, and a new one in its place would hide the tasks
     property bool own: true
@@ -72,7 +73,9 @@ Item {
     }
 
     // looked for a moment later, when `own` is about the new folder too
-    onDirChanged: { file.at = ""; file.writable = false; file.damaged = false; file.rechecked = false; Qt.callLater(finder.look); }
+    onDirChanged: file._start()
+    onOnChanged: file._start()
+    function _start() { file.at = ""; file.writable = false; file.damaged = false; file.rechecked = false; Qt.callLater(finder.look); }
     Component.onCompleted: finder.look()
     Process {
         id: finder
@@ -80,12 +83,13 @@ Item {
         property bool missing: false
         // asked while it runs, it looks again after
         function look() {
-            if (finder.running || file.dir === "") return;
+            if (finder.running || file.dir === "" || !file.on) return;
             finder.asked = file.dir;
             finder.command = file.own ? ["mkdir", "-p", file.dir] : ["find", "-L", file.dir, "-maxdepth", "0"];
             finder.running = true;
         }
         onExited: code => {
+            if (!file.on) return;
             if (finder.asked !== file.dir) { Qt.callLater(finder.look); return; }
             const gone = !file.own && code !== 0;
             if (!gone) file.at = file.dir;
@@ -95,7 +99,7 @@ Item {
             }
         }
     }
-    Timer { interval: 3000; repeat: true; running: finder.missing; onTriggered: finder.look() }
+    Timer { interval: 3000; repeat: true; running: finder.missing && file.on; onTriggered: finder.look() }
     FileView {
         id: view
         path: file.ready ? file.at + "/" + file.name + ".json" : ""   // never one not looked for yet
