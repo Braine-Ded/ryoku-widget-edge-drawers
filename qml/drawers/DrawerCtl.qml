@@ -97,10 +97,10 @@ QtObject {
         ctl.mode = "";
         ctl.page = "main";
     }
-    function toggle() {
+    function toggle(screenName) {
         // still open on a monitor that was unplugged, it is not seen, so it is shown here
         if (ctl.isOpen && ctl.svc.screens.some(s => s.name === ctl.openScreen)) ctl.close();
-        else ctl.open(ctl.svc.focusedScreenName(), "key");
+        else ctl.open(screenName || ctl.svc.focusedScreenName(), "key");
     }
     function openSettings() {
         ctl.open(ctl.svc.focusedScreenName(), "key");

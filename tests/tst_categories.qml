@@ -76,6 +76,24 @@ Item {
             type("ab"); keyClick(Qt.Key_Right); keyClick(Qt.Key_Left); compare(store.category, "");
         }
 
+        function test_the_chosen_task_is_changed_though_scrolled_away_data() { return [{ tag: "edit", key: Qt.Key_E }, { tag: "menu", key: Qt.Key_M }]; }
+        function test_the_chosen_task_is_changed_though_scrolled_away(row) {
+            for (let i = 0; i < 60; i++) store.add("t" + i);
+            show(); keyClick(Qt.Key_Down); part("task-" + store.shown[0].id).parent.parent.positionViewAtEnd(); wait(50);
+            keyClick(row.key, Qt.ControlModifier); wait(20);
+            if (row.tag === "menu") { mouseClick(part("pick-Edit")); wait(20); }
+            type("better"); keyClick(Qt.Key_Return); compare(store.items[0].text, "better"); compare(body.busy, false);
+        }
+        function test_an_edit_goes_on_when_the_list_changes() {
+            store.add("x"); show(); keyClick(Qt.Key_Down); keyClick(Qt.Key_E, Qt.ControlModifier); wait(0); type("half");
+            store.items = [{ id: "zz", text: "synced", done: false, created: 5 }].concat(store.items); wait(20);
+            type(" done"); keyClick(Qt.Key_Return); compare(texts(), ["synced", "half done", "old"]);
+        }
+        function test_an_edit_ends_when_its_task_is_gone() {
+            store.add("x"); show(); keyClick(Qt.Key_Down); keyClick(Qt.Key_E, Qt.ControlModifier); wait(0); type("half");
+            store.items = store.items.slice(1); wait(20); compare(body.busy, false);
+            type("new"); keyClick(Qt.Key_Return); compare(texts(), ["new", "old"]);
+        }
         // ── the store ──
         function test_what_you_had_is_under_all() {
             make("Work"); compare(texts(), ["old"]);

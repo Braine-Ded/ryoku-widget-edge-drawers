@@ -15,6 +15,8 @@ ListView {
         list.chosen = index >= 0 && index < list.model.length ? list.model[index].id : "";
         list.show(list.at);
     }
+    // the row of the one chosen, or null; it has none while it is scrolled away
+    function row() { list.show(list.at); return list.at >= 0 ? list.itemAtIndex(list.at) : null; }
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: Bar {}

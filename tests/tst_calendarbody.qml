@@ -40,6 +40,13 @@ Item {
         }
         function type(text) { for (const c of text) keyClick(c); }
 
+        function test_deleting_another_event_leaves_the_chosen_one() {
+            for (const x of ["a", "b", "c"]) { type(x); keyClick(Qt.Key_Return); }
+            for (let i = 0; i < 2; i++) keyClick(Qt.Key_J, Qt.ControlModifier);
+            wait(20); mouseClick(part("event-a"), 40, 8, Qt.RightButton); wait(20); mouseClick(part("pick-Delete")); wait(20);
+            for (let i = 0; i < 2; i++) keyClick(Qt.Key_D, Qt.ControlModifier);
+            compare(body.view.agenda.map(e => e.text), ["c"]);
+        }
         function test_opens_on_today() { compare(body.view.day, "2026-12-23"); }
         function test_arrows_move_by_day_and_week() {
             keyClick(Qt.Key_Right); compare(body.view.day, "2026-12-24");

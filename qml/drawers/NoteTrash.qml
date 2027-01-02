@@ -49,7 +49,7 @@ QtObject {
         let copy = "";
         if (n.unsaved) {
             copy = Notes.freePath(store.folder, Notes.fileName(n.text), store.taken);
-            if (!store.files.write(copy, raw)) {
+            if (!store.write(copy, raw)) {
                 if (store.taken(copy)) store.files.remove(copy);
                 fail("Could not delete it: the trash needs a copy first");
                 return;
@@ -109,7 +109,7 @@ QtObject {
     function _back(d) {
         const at = store.categoryAt(d.path), there = at === "" || store.categories.indexOf(at) >= 0;
         const path = there ? d.path : Notes.freePath(store.folder, Notes.stemOf(d.path), store.taken, Notes.endOf(d.path));
-        const back = path && !d.lost && !store.taken(path) && store.files.write(path, d.base);
+        const back = path && !d.lost && !store.taken(path) && store.write(path, d.base);
         const n = store.make({ path: back ? path : "", name: d.name || "", category: store.categories.indexOf(d.category) >= 0 ? d.category : "", touched: Date.now() });
         if (back) { store.adopt(n, d.base); store.noteOutside(path); }
         n.text = d.text;

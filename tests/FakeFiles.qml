@@ -20,7 +20,7 @@ QtObject {
     signal changed(string path)
     signal draftFailed()
     function ensure(dirs, done) { const ok = !dirs.some(d => d.startsWith("/locked")); if (ok) fake.dirs = fake.dirs.concat(dirs); done(ok); }
-    function exists(path) { return disk[path] !== undefined || dirs.indexOf(path) >= 0; }
+    function exists(path) { return Object.keys(disk).concat(dirs).some(p => p === path || p.startsWith(path + "/")); }
     function read(path) { return disk[path] !== undefined ? { ok: true, text: disk[path] } : { ok: false, text: "" }; }
     function write(path, text) { if (full) return false; disk[path] = cut ? text.slice(0, text.length / 2) : text; return !cut; }
     function writeLater(path, text) { if (noDrafts || !write(path, text)) draftFailed(); }

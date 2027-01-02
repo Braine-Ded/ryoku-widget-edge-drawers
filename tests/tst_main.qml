@@ -96,6 +96,11 @@ Item {
             d.toggle(); compare(d.mode, "");
         }
 
+        function test_the_tile_shows_a_drawer_left_on_an_unplugged_monitor() {
+            const second = two(), d = svc.drawer("todo"); host.write({ tile: { click: "todo" } });
+            d.open("TEST-2", "key"); svc.leave(second); Quickshell.screens = Quickshell.screens.slice(0, 1); wait(0);
+            svc.tileClicked("TEST-1"); compare([d.mode, d.openScreen], ["key", "TEST-1"]);
+        }
         // ── on and off ──
         function test_a_drawer_goes_back_to_its_edge() {
             start({ layout: { left: { anchor: "end", items: ["todo", "notes"], separators: [8, 8, 8] } } });

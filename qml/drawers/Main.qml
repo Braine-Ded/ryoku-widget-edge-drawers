@@ -132,7 +132,7 @@ DrawerSettings {
     // a click on it: a drawer by its id, "arrange", "settings", "command" or "none"
     function tileClicked(monitor) {
         const what = svc.cfg.tile.click, d = svc.drawer(what);
-        if (d) { if (d.isOpen) d.close(); else if (svc.drawing) d.open(monitor, "key"); }
+        if (d) { if (svc.drawing) d.toggle(monitor); }
         else if (what === "arrange") svc.arrange();
         else if (what === "settings") svc.openPane();
         // what the user typed, as a keybind would run it

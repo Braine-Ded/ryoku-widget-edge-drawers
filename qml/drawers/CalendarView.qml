@@ -72,10 +72,10 @@ Item {
     }
 
     function remove(id) {
-        const at = root.selectedIndex;
+        const at = id === root.selectedId ? root.selectedIndex : -1;
         if (!root.events.remove(id)) return;
         if (id === root.editingId) root.stopEdit();
-        root.select(Math.min(at, root.agenda.length - 1));
+        if (at >= 0) root.select(Math.min(at, root.agenda.length - 1));
         hint.removed();
     }
     function removeDay(day) {
@@ -108,7 +108,7 @@ Item {
             { keys: "Ctrl+K / Ctrl+J", does: "select an event", run: at => root.select(List.step(root.selectedIndex, at ? 1 : -1, root.agenda.length)) },
             { keys: "Ctrl+E", also: "double click", does: "change the selected event", run: () => root.edit(root.selectedId) },
             { keys: "Ctrl+M", also: "right click", does: "its menu", run: () => {
-                const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
+                const row = listView.row();
                 if (row) root.askEvent(row.modelData, row, 30, row.height);
             } },
             { keys: "Ctrl+D", does: "delete the selected event", twice: () => root.selectedIndex >= 0 ? root.selectedId : "", run: () => root.remove(root.selectedId) },

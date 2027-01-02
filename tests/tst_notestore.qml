@@ -33,6 +33,33 @@ Item {
             for (let i = 0; Date.now() < end; i++) { type("word " + i); wait(100); }
             compare(drafts().length, 1);
         }
+        // ── a folder on a drive that is not there yet ──
+        function away(dir) {
+            const all = {}, kept = {};
+            for (const p in disk.disk) (p.startsWith(dir + "/") ? all : kept)[p] = disk.disk[p];
+            const dirs = disk.dirs; disk.disk = kept; disk.dirs = dirs.filter(d => d !== dir && !d.startsWith(dir + "/"));
+            return () => { Object.assign(disk.disk, all); disk.dirs = dirs; };
+        }
+        function onDrive() { store.destroy(); wait(0); store = createTemporaryObject(stores, t, { files: disk, chosen: "/mnt/notes" }); }
+        function test_a_folder_that_is_missing_is_waited_for() {
+            onDrive(); store.addCategory("Work", () => {}); store.showCategory("Work"); saved("one"); store.create(); saved("two"); store.create(); type("not saved"); store.writeDrafts();
+            const back = away("/mnt/notes"); onDrive();
+            compare(disk.exists("/mnt/notes"), false); verify(store.message.indexOf("/mnt/notes") >= 0);
+            compare(store.addCategory("More", () => {}) !== "", true); compare(disk.exists("/mnt/notes"), false);
+            compare(store.note.text, "not saved"); verify(!store.save()); compare(store.note.text, "not saved");
+            onDrive(); back();       // and once more without it
+            tryCompare(store.tabs, "count", 3, 4000); compare(store.category, "Work"); compare(store.categories, ["Work"]); compare(store.message, "");
+            compare(store.entries.map(e => e.title).sort(), ["not saved", "one", "two"]);
+            verify(store.save()); compare(store.note.path, "/mnt/notes/Work/not saved.md");
+        }
+        function test_text_typed_before_the_drive_went_can_be_saved_when_it_is_back() {
+            onDrive(); const p = saved("one"); type("one more"); store.writeDrafts();
+            const back = away("/mnt/notes"); onDrive(); compare(store.note.text, "one more"); back(); store.refresh();
+            verify(store.save()); compare(store.note.path, p); compare(disk.disk[p], "one more");
+        }
+        function test_a_note_deleted_elsewhere_is_not_waited_for() {
+            const p = saved("one"); store.create(); saved("two"); delete disk.disk[p]; restart(); compare(store.tabs.count, 1);
+        }
         function test_saving_drops_the_draft() {
             type("a"); store.writeDrafts();
             compare(drafts().length, 1);

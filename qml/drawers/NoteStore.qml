@@ -113,10 +113,29 @@ Item {
     function start() {
         if (!store.on || store.started) return;
         store.started = true;
-        store.files.ensure([store.stateDir, store.folder, store.draftDir], () =>
+        store.files.ensure([store.stateDir, store.draftDir], () =>
             store.files.list(store.draftDir, found => store.restore(found)));
     }
     function parse(text) { try { return JSON.parse(text); } catch (e) { return null; } }
+
+    // A folder of the user's own is made when it is chosen, and waited for after that: it may be
+    // on a drive that is not mounted yet, and a new one in its place would hide the notes.
+    property bool gone: false
+    property var waiting: []             // paths of open notes in a folder that is not there
+    function look() {
+        const was = store.gone;
+        store.gone = store.chosen !== "" && store.used === store.folder && !store.files.exists(store.folder);
+        if (store.gone && !was) store.say("The folder " + store.short(store.folder) + " is not there. Its notes show once it is");
+        if (was && !store.gone) store.say("");
+        const back = store.waiting.filter(p => store.files.exists(Notes.dirOf(p))), blank = store.note;
+        if (back.length === 0) return;
+        store.waiting = store.waiting.filter(p => back.indexOf(p) < 0);
+        for (const n of back.map(store.load)) if (n && store.indexOf(n.uid) < 0) store.tabs.append({ uid: n.uid });
+        store.settle(store.current);
+        if (store.blank(blank) && store.shownTabs.length > 1) store.closeTab(blank.uid);
+        store.remember();
+    }
+    Timer { interval: 3000; repeat: true; running: store.on && (store.gone || store.waiting.length > 0); onTriggered: store.refresh() }
     function restore(found) {
         for (const f of found.filter(f => f.name.endsWith(".json"))) {
             const read = store.files.read(f.path), d = read.ok ? store.parse(read.text) : null;
@@ -136,13 +155,18 @@ Item {
         store.order = (s.categories || []).filter(c => typeof c === "string");
         store.category = String(s.category || "");
         for (const t of s.tabs || []) {
-            const n = store.byUid(t.uid) || (t.path ? store.load(t.path) : null);
-            if (n) store.tabs.append({ uid: n.uid });
+            const n = store.byUid(t.uid);
+            if (!n && t.path && !store.files.exists(Notes.dirOf(t.path))) { store.waiting = store.waiting.concat([t.path]); continue; }
+            const open = n || (t.path ? store.load(t.path) : null);
+            if (open) store.tabs.append({ uid: open.uid });
         }
+        store.used = s.folder || "";
+        store.look();
+        if (!store.gone) store.files.ensure([store.folder], () => {});
         if (store.tabs.count === 0) store.addTab(store.notes[0] || store.make({}));
         const at = Math.min(Math.max(0, s.current || 0), store.tabs.count - 1);
         store.current = store.last[store.category] = store.tabs.get(at).uid;
-        store.used = s.folder || store.folder;
+        if (store.used === "") store.used = store.folder;
         store.ready = true;
         store.follow();
         store.remember();
@@ -156,6 +180,7 @@ Item {
             const n = store.byUid(store.tabs.get(i).uid);
             tabs.push({ uid: n.uid, path: n.path });
         }
+        for (const p of store.waiting) tabs.push({ uid: "", path: p });
         store.files.watch(store.notes.map(n => n.path).filter(p => p));
         store.files.writeLater(store.stateFile, JSON.stringify({ tabs: tabs, current: store.indexOf(store.current), outside: store.outside, folder: store.used, categories: store.order, category: store.category }));
     }
@@ -279,12 +304,13 @@ Item {
     function refresh(then) {
         if (!store.ready) return;
         if (then) store.after.push(then);
+        store.look();
         const turn = ++store.reading;
         store.files.list(store.folder, all => {
             if (turn !== store.reading) return;
             const found = all.filter(f => !Notes.hidden(f.isDir ? f.path + "/" : f.path, store.folder));
-            store.categories = Categories.ordered(found.filter(f => f.isDir && Notes.dirOf(f.path) === store.folder).map(f => f.name), store.order);
-            for (const n of store.notes) if (!n.path && store.categories.indexOf(n.category) < 0) n.category = "";
+            store.categories = store.gone ? store.order : Categories.ordered(found.filter(f => f.isDir && Notes.dirOf(f.path) === store.folder).map(f => f.name), store.order);
+            if (!store.gone) for (const n of store.notes) if (!n.path && store.categories.indexOf(n.category) < 0) n.category = "";
             if (store.category !== "" && store.categories.indexOf(store.category) < 0) store.showCategory("");
             const rows = found.filter(f => !f.isDir && Notes.isNote(f.name)).map(f => ({ path: f.path, title: Notes.stemOf(f.path), touched: f.modified, size: f.size }));
             for (const p of store.outside) if (!rows.some(r => r.path === p)) rows.push({ path: p, title: Notes.stemOf(p), touched: 0, size: 0 });
@@ -309,10 +335,16 @@ Item {
     }
 
     // ── saving ──
+    // Writing a file makes the folders it is in, so never for one that is waited for
+    function write(path, text) {
+        const away = path.startsWith(store.folder + "/") ? store.chosen !== "" && !store.files.exists(store.folder)
+            : store.outside.indexOf(path) >= 0 && !store.files.exists(Notes.dirOf(path));
+        return !away && store.files.write(path, text);
+    }
     function taken(path) { return store.files.exists(path); }
     function put(note, path) {
         const raw = store.raw(note);
-        if (!store.files.write(path, raw)) {
+        if (!store.write(path, raw)) {
             store.say("Could not save to " + store.short(path) + ". Your text is kept as a draft.");
             store.draft(note);       // it may not be in one yet
             return false;
@@ -487,6 +519,7 @@ Item {
     function addCategory(typed, done) {
         const name = typed.trim(), wrong = Categories.problem(name, store.categories, "");
         if (wrong !== "") return wrong;
+        if (store.gone) return "The notes folder is not there";
         store.files.ensure([store.dirOf(name)], ok => {
             if (!ok) { store.say("Could not make a folder for " + name); return; }
             store.order = store.categories.concat([name]);

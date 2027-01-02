@@ -24,6 +24,7 @@ ShellRoot {
                     files: files
                     home: r.dir
                     stateDir: r.dir + "/state"
+                    chosen: Quickshell.env("CHOSEN") || ""
                     onReadyChanged: { r.store = store; r.files = files; if (r.built++ === 0) r[r.act](); else r.rebuilt(); }
                 }
             }
@@ -185,6 +186,13 @@ ShellRoot {
             () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {}, () => {},
             () => out("found", texts())
         ]);
+    }
+    function drive() {
+        type("typed without it");
+        const saved = store.save();
+        out("gone", [saved, files.exists(r.dir + "/drive"), store.note.text]);
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1/drive/notes"; printf there > "$1/drive/notes/Old.md"', "sh", r.dir]);
+        after(4500, () => { out("back", [store.shownTabs.map(u => store.titleOf(store.byUid(u))), store.save(), files.exists(r.dir + "/drive/notes/typed without it.md")]); Qt.quit(); });
     }
     function locked() { type("x"); out("locked", store.saveTo("/proc/x.md")); out("text", store.note.text); Qt.quit(); }
     function full() {

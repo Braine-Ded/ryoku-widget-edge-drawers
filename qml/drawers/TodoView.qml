@@ -20,8 +20,7 @@ Item {
     readonly property var cfg: root.ctl.cfg
     readonly property real fs: root.cfg.fontSize
     readonly property real rowH: Math.round(root.fs * 2.5)
-    readonly property bool busy: field.text.length > 0 || editingCount > 0 || categories.busy || menu.visible
-    property int editingCount: 0
+    readonly property bool busy: field.text.length > 0 || root.editingId !== "" || categories.busy || menu.visible
     property int tick: 0
 
     function focusInput() { field.take(); }
@@ -51,10 +50,13 @@ Item {
         return true;
     }
     function removed(ok) { if (ok) hint.removed(); }
-    function editSelected() {
-        const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
-        if (row) row.startEdit();
-    }
+    // ── changing one ──
+    property string editingId: ""
+    readonly property int editingAt: root.editingId === "" ? -1 : root.ordered.findIndex(t => t.id === root.editingId)
+    onEditingAtChanged: if (root.editingAt < 0) root.stopEdit()
+    function startEdit(task) { root.editingId = task.id; edit.start(task.text); }
+    function stopEdit() { if (root.editingId !== "") { root.editingId = ""; root.focusInput(); } }
+    function editSelected() { const row = listView.row(); if (row) root.startEdit(row.modelData); }
     // clears done tasks; with confirmClear on, the first call only asks
     function clearDone() {
         if ((root.todos ? root.todos.doneCount : 0) === 0) return;
@@ -75,7 +77,7 @@ Item {
             { keys: "Ctrl+N", does: "type a new one, in the category shown", run: () => { root.select(-1); root.focusInput(); } },
             { keys: "Ctrl+E", does: "edit the selected task", run: () => root.editSelected() },
             { keys: "Ctrl+M", also: "right click", does: "its menu: move it to a category, and more", run: () => {
-                const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
+                const row = listView.row();
                 if (row) root.askCategory(row.modelData, row, 30, row.height);
             } },
             { keys: "Ctrl+D", does: "delete the selected task", twice: () => root.selectedIndex >= 0 ? root.selectedId : "", run: () => root.removed(root.act(id => root.todos.remove(id))) },
@@ -186,13 +188,7 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool selected: row.modelData.id === root.selectedId
-                    property bool editing: false
-                    function startEdit() {
-                        row.editing = true;
-                        edit.start(row.modelData.text);
-                    }
-                    onEditingChanged: root.editingCount += editing ? 1 : -1
-                    Component.onDestruction: if (editing) root.editingCount -= 1
+                    readonly property bool editing: row.modelData.id === root.editingId
                     width: listView.width
                     height: root.rowH
 
@@ -247,31 +243,7 @@ Item {
                         font.strikeout: row.modelData.done
                         MouseArea {
                             anchors.fill: parent
-                            onDoubleClicked: row.startEdit()
-                        }
-                    }
-
-                    NameEdit {
-                        id: edit
-                        fs: root.fs
-                        visible: row.editing
-                        anchors.left: check.right
-                        anchors.leftMargin: 4
-                        anchors.right: del.left
-                        anchors.rightMargin: 6
-                        anchors.verticalCenter: parent.verticalCenter
-                        onDone: next => {
-                            // renaming rebuilds the rows, this one included: do it last
-                            const id = row.modelData.id, clearing = next.trim().length === 0;
-                            row.editing = false;
-                            root.focusInput();
-                            const ok = root.todos.rename(id, next);
-                            if (clearing) root.removed(ok);
-                        }
-                        onCancelled: {
-                            if (!row.editing) return;
-                            row.editing = false;
-                            root.focusInput();
+                            onDoubleClicked: root.startEdit(row.modelData)
                         }
                     }
 
@@ -286,6 +258,27 @@ Item {
                         text: "close"
                         onClicked: root.removed(root.todos.remove(row.modelData.id))
                     }
+                }
+            }
+            // over its row, not in the list: that makes its rows anew whenever it changes, and
+            // what is being typed would go with them
+            Item {
+                anchors.fill: listView
+                clip: true
+                NameEdit {
+                    id: edit
+                    fs: root.fs
+                    visible: root.editingAt >= 0
+                    x: 6 + root.fs + 5 + 4
+                    y: listView.originY - listView.contentY + Math.max(0, root.editingAt) * root.rowH + Math.round((root.rowH - height) / 2)
+                    width: parent.width - x - (root.fs + 3) - 12
+                    onDone: next => {
+                        const id = root.editingId;
+                        root.stopEdit();
+                        const ok = root.todos.rename(id, next);
+                        if (next.trim() === "") root.removed(ok);
+                    }
+                    onCancelled: root.stopEdit()
                 }
             }
         }

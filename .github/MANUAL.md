@@ -86,6 +86,8 @@ of tabs. The label button at the top makes the first one; until then there is no
   | Ctrl+Shift+M | the menu of the category shown |
 
 - In the todo drawer, "open" and "clear done" are about the category shown.
+- A notes folder you chose that is missing, on a drive that is not mounted for example, is never made anew: the
+  drawer says so, keeps what you type as a draft, and shows the notes and their tabs when it is back.
 - A category of notes is a folder in the notes folder, and every folder there is a
   category, except hidden ones and those inside others. Moving a note moves its
   file; if the name is taken there, it gets a number. A folder that holds other

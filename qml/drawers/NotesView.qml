@@ -7,7 +7,7 @@ import "keys.js" as Keymap
 // The notes drawer's page: the categories once there are any (CategoryRow.qml),
 // the open notes of the one shown as tabs, and below them the note, the list of all
 // notes, or the box that asks for a path (NotePath.qml). NoteStore holds the
-// notes and decides what is saved when. The keys are in NotesBody.qml.
+// notes and decides what is saved when.
 FocusScope {
     id: root
 

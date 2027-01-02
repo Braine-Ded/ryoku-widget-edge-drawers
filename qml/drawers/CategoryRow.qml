@@ -82,8 +82,6 @@ Item {
 
     function tabShown() { return tabs.itemAt(root.names.indexOf(root.store.category)) || all; }
 
-    // Ctrl+Shift+N: a new one. Ctrl+Shift+M: the menu of the one shown. Ctrl+Shift+D: delete
-    // it, which asks. Ctrl+Shift+H/L, Ctrl+Tab, Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
     readonly property var keys: ["Categories", [
         { keys: "Ctrl+Shift+L / Ctrl+Shift+H, Ctrl+Tab / Ctrl+Shift+Tab", does: "the next category, or the one before", run: at => root.step(at ? -1 : 1) },
         { keys: "Ctrl+Page Down / Ctrl+Page Up", does: "the same", when: () => root.shown, run: at => root.step(at ? -1 : 1) },
