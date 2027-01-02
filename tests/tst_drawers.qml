@@ -71,6 +71,17 @@ Item {
             keyClick(Qt.Key_F1); compare(d.page, "main"); wait(20);
             mouseClick(part("close")); compare(d.isOpen, false);
         }
+        // five drawers that keep theirs take more than twice the memory
+        function test_settings_and_help_are_there_only_while_shown_data() { return each_data(); }
+        function test_settings_and_help_are_there_only_while_shown(row) {
+            const d = show(row.tag), there = () => findChild(slot.item, "set-width") !== null;
+            compare(there(), false);
+            for (const page of ["settings", "help"]) {
+                d.page = page; wait(20); compare(there(), true);
+                d.page = "main"; wait(20); compare(there(), false);
+            }
+            verify(slot.item.view.activeFocus || slot.item.activeFocus);
+        }
         function test_ctrl_p_is_the_pin_data() { return each_data(); }
         function test_ctrl_p_is_the_pin(row) {
             const d = show(row.tag), pin = () => keyClick(Qt.Key_P, Qt.ControlModifier);

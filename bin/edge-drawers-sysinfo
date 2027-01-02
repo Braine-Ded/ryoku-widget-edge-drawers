@@ -4,6 +4,8 @@
 # when the NVIDIA GPU is already awake, so a sleeping GPU stays asleep. It runs
 # every second, so bash reads the small files itself, and a program that hangs
 # is ended rather than waited for.
+# `edge-drawers-sysinfo no-nvidia-smi` leaves out the numbers of an NVIDIA GPU: nvidia-smi
+# is most of what a reading costs.
 export LC_ALL=C
 
 # the first line of a file, in $got; empty when it is missing or cannot be
@@ -72,7 +74,7 @@ for d in /sys/bus/pci/devices/*; do
     0x10de)
         line=""
         # it can need a second or more when nothing else is using the GPU
-        if ! asleep "$d" && command -v nvidia-smi > /dev/null; then
+        if ! asleep "$d" && [ "${1:-}" != no-nvidia-smi ] && command -v nvidia-smi > /dev/null; then
             line=$(timeout -k 0.2 2 nvidia-smi --id="${d##*/}" --query-gpu=utilization.gpu,temperature.gpu \
                 --format=csv,noheader,nounits 2>/dev/null)
         fi

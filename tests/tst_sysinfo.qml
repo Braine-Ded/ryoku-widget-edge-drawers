@@ -227,6 +227,37 @@ TestCase {
         reads(view, twoDisks);
         compare(view.implicitHeight, height + 2 * view.rowH);
     }
+    // ── the GPU, whose numbers are not read each time ──
+    // one reading, as the script gives it; whether it was told to ask the GPU
+    function gpuReads(view, numbers) {
+        next(view);
+        const asked = Fake.running[0].command.indexOf("no-nvidia-smi") < 0;
+        reads(view, "@gpu\nnvidia|" + (numbers === "asleep" ? "suspended|" : "active|" + (asked ? numbers : "")) + "\n");
+        return asked;
+    }
+    function test_an_nvidia_gpu_is_asked_every_fifth_time_and_keeps_its_numbers() {
+        const view = opened(""), asked = [], shown = [];
+        for (const n of ["10, 40", "20, 50", "30, 60", "40, 70", "50, 80", "60, 90", "70, 95"]) { asked.push(gpuReads(view, n)); shown.push(view.snap.gpu.usage); }
+        compare(asked, [true, false, false, false, false, true, false]);
+        compare(shown, [10, 10, 10, 10, 10, 60, 60]);
+        compare(view.snap.gpu.temp, 90);
+    }
+    function test_a_gpu_that_falls_asleep_says_so_at_once_and_has_numbers_when_it_wakes() {
+        const view = opened("");
+        gpuReads(view, "10, 40"); gpuReads(view, "asleep");
+        compare(view.snap.gpu.state, "asleep"); compare(view.snap.gpu.usage, null);
+        gpuReads(view, "asleep"); gpuReads(view, "30, 60");
+        compare(view.snap.gpu.usage, 30);
+    }
+    function test_closed_and_opened_during_a_reading_it_asks_the_gpu_next() {
+        const view = opened("");
+        gpuReads(view, "10, 40"); next(view);
+        view.live = false; view.live = true;
+        reads(view, "@gpu\nnvidia|active|\n");
+        gpuReads(view, "30, 60");
+        compare(view.snap.gpu.usage, 30);
+    }
+
     // a full battery is no warning, and neither is one that is being charged
     function test_only_a_nearly_empty_battery_warns_data() {
         return [

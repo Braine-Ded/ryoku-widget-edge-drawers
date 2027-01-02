@@ -141,6 +141,8 @@ graphs of the last 30 seconds.
   push it out.
 - The top of the CPU and GPU graphs is 10, 25, 50 or 100%, the lowest that fits
   what is shown. The number beside them is the real one.
+- The numbers of an NVIDIA GPU are read every five seconds, as asking for them costs
+  more than all the rest.
 - It never wakes a sleeping NVIDIA GPU: the GPU row then says "asleep".
 - Rows with no hardware behind them are hidden (no battery, no GPU that
   reports usage). Intel integrated graphics have no row: reading their usage
@@ -326,7 +328,7 @@ it does not draw once an update has replaced it.
   once a second. That script reads `/proc` and `/sys` (CPU, memory, network,
   processes, battery, sensors) itself and with `cat` and `getconf`, runs
   `df` for the use of local disks, and runs `nvidia-smi` (optional; only on NVIDIA machines)
-  only when the GPU is already awake. `timeout` ends those two if they hang. It also runs once when the shell loads,
+  every fifth time, only when the GPU is already awake. `timeout` ends those two if they hang. It also runs once when the shell loads,
   to learn which hardware there is, so the drawer's size on the edge is known
   before it first opens.
 - Runs `mkdir -p` for its own folders and `cp` to back up a damaged file of its own.

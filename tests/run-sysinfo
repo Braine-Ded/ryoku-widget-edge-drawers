@@ -90,9 +90,9 @@ class Machine:
         os.makedirs(os.path.dirname(f"{self.root}/{path}"), exist_ok=True)
         os.mkfifo(f"{self.root}/{path}")
 
-    def read(self):
+    def read(self, *args):
         began, self.left = time.monotonic(), []
-        p = subprocess.Popen(["bash", self.script], env={"PATH": self.bin}, stdin=subprocess.DEVNULL,
+        p = subprocess.Popen(["bash", self.script, *args], env={"PATH": self.bin}, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
         try: self.out, self.err = p.communicate(timeout=5)
         except subprocess.TimeoutExpired:
@@ -131,6 +131,11 @@ def awkward():
     check("awkward files come out as they always did", m.read() == want, m.about())
     check("a reading starts few programs", len(m.ran) <= 10, f"{len(m.ran)}: {m.ran}")
     check("df is asked about the local disks only", [r.split(" -- ")[-1] for r in m.ran if r.startswith("df ")] == ["/ /mnt/my data /pool 2"], m.ran)
+
+def unasked():
+    m = Machine("unasked"); m.gpu(NVIDIA, "0x10de", "active\n"); m.gpu(AMD, "0x1002", "active\n", "12", "61500\n")
+    check("told to, it leaves out the NVIDIA GPU's numbers only", m.read("no-nvidia-smi") == expected(gpu="nvidia|active|\namd|active|12, 61\n"), m.about())
+    check("and does not run nvidia-smi", not any("nvidia-smi" in r for r in m.ran), m.ran)
 
 def quiet():
     m = Machine("quiet"); m.read()
@@ -191,7 +196,7 @@ def this_machine():
 
 try:
     with ThreadPoolExecutor(6) as pool:
-        for job in [pool.submit(f) for f in (awkward, quiet, bare, diskless, asleep, asleep_sensor, this_machine)] + [
+        for job in [pool.submit(f) for f in (awkward, unasked, quiet, bare, diskless, asleep, asleep_sensor, this_machine)] + [
                 pool.submit(hung, *a) for a in (("a hung df", "df", False), ("a df deaf to TERM", "df", True),
                                                 ("a hung nvidia-smi", "nvidia-smi", False), ("an nvidia-smi deaf to TERM", "nvidia-smi", True))]:
             job.result()

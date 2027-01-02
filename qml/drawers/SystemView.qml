@@ -59,20 +59,31 @@ FocusScope {
         Kept.state.hardware = next;
     }
     Process {
-        command: [root.script]
+        command: [root.script, "no-nvidia-smi"]
         running: root.shape === null
         stdout: StdioCollector { onStreamFinished: root.learn(Sys.parse(this.text)) }
     }
 
     readonly property string script: decodeURIComponent(Qt.resolvedUrl("../../bin/edge-drawers-sysinfo").toString().replace(/^file:\/\//, ""))
+    // An NVIDIA GPU is asked for its numbers on every fifth reading, as asking costs more
+    // than all the rest; they stay until the next. With no numbers to show, as when it was
+    // asleep, it is asked each time.
+    property int sinceGpu: 0             // readings since it was asked
+    function read() {
+        const gpu = root.snap ? root.snap.gpu : null;
+        const ask = !gpu || gpu.kind !== "nvidia" || gpu.usage === null || root.sinceGpu >= 4;
+        root.sinceGpu = ask ? 0 : root.sinceGpu + 1;
+        reader.command = ask ? [root.script] : [root.script, "no-nvidia-smi"];
+        reader.running = true;
+    }
     Process {
         id: reader
-        command: [root.script]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!root.live) return;
                 const s = Sys.parse(this.text);
                 if (!s.disks && root.snap) s.disks = root.snap.disks;
+                if (root.sinceGpu > 0 && root.snap && s.gpu && s.gpu.state === "awake") s.gpu = root.snap.gpu;
                 root.rates = Sys.diff(root.prev, s);
                 root.prev = s;
                 root.snap = s;
@@ -91,7 +102,7 @@ FocusScope {
         repeat: true
         triggeredOnStart: true
         running: root.showing
-        onTriggered: if (!reader.running) reader.running = true
+        onTriggered: if (!reader.running) root.read()
     }
     onLiveChanged: if (root.live) {
         // it may have been open on another screen since

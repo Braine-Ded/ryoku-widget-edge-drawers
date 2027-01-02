@@ -31,9 +31,8 @@ FocusScope {
     readonly property real maxHeight: Math.max(body.setHeight || body.view.maxHeight, body.pageHeight)
 
     function focusInput() {
-        if (body.ctl.page === "settings") settingsView.forceActiveFocus();
-        else if (body.ctl.page === "help") helpView.forceActiveFocus();
-        else body.view.focusInput();
+        if (body.ctl.page === "main") body.view.focusInput();
+        else pages.item.focusInput();
     }
     function show(page) { body.ctl.page = body.ctl.page === page ? "main" : page; }
     Connections {
@@ -58,20 +57,30 @@ FocusScope {
         visible: body.ctl.page === "main"
         data: [body.view]
     }
-    SettingsView {
-        id: settingsView
+    // Only while one of them is shown: in five drawers, kept, they took more memory than all the rest.
+    // Help lists the keys of settings too, so they come together.
+    Loader {
+        id: pages
         anchors.fill: parent
-        visible: body.ctl.page === "settings"
-        ctl: body.ctl
-        own: body.settings
-        minHeight: body.view.minHeight + 2 * Look.PAD
-        autoHeight: body.view.restHeight + 2 * Look.PAD
-    }
-    HelpView {
-        id: helpView
-        anchors.fill: parent
-        visible: body.ctl.page === "help"
-        ctl: body.ctl
-        sections: body.view.keys.concat(body.keys, settingsView.keys, helpView.keys)
+        active: body.ctl.page !== "main"
+        sourceComponent: Item {
+            function focusInput() { (body.ctl.page === "settings" ? settingsView : helpView).forceActiveFocus(); }
+            SettingsView {
+                id: settingsView
+                anchors.fill: parent
+                visible: body.ctl.page === "settings"
+                ctl: body.ctl
+                own: body.settings
+                minHeight: body.view.minHeight + 2 * Look.PAD
+                autoHeight: body.view.restHeight + 2 * Look.PAD
+            }
+            HelpView {
+                id: helpView
+                anchors.fill: parent
+                visible: body.ctl.page === "help"
+                ctl: body.ctl
+                sections: body.view.keys.concat(body.keys, settingsView.keys, helpView.keys)
+            }
+        }
     }
 }
