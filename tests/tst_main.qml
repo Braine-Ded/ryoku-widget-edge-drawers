@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import shell.services as Ryoku
@@ -74,6 +75,25 @@ Item {
             start({ stripThickness: 18 }); Fake.write(host.file, "{ nonsense"); compare(svc.cfg.shared.stripThickness, 18);
             tryVerify(() => { Fake.finishAll(); return svc.problem !== ""; }, 3000);
             compare(Fake.ran("cp").length, 1); compare(host.saved(), { stripThickness: 18 }); compare(svc.drawing, true);
+        }
+
+        // ── two monitors ──
+        function two() {
+            Quickshell.screens = [{ name: "TEST-1", width: 1920, height: 1080 }, { name: "TEST-2", width: 2560, height: 1440 }];
+            Desktop.Config.on = { "TEST-1": true, "TEST-2": true };
+            start({}); return host.tile(svc, "TEST-2");
+        }
+        function test_drawers_are_on_each_monitor_that_has_the_widget() {
+            two(); compare(svc.screens.map(s => s.name), ["TEST-1", "TEST-2"]);
+            Desktop.Config.on = { "TEST-2": true }; compare(svc.screens.map(s => s.name), ["TEST-2"]); compare(svc.drawing, true);
+        }
+        function test_a_drawer_open_on_an_unplugged_monitor_comes_to_the_other() {
+            const second = two(), d = svc.drawer("todo"), other = svc.drawer("system");
+            other.open("TEST-1", "pinned"); d.open("TEST-2", "key");
+            svc.leave(second); Quickshell.screens = Quickshell.screens.slice(0, 1); wait(0);
+            compare([other.mode, svc.drawing], ["pinned", true]); compare(svc.screens.map(s => s.name), ["TEST-1"]);
+            d.toggle(); compare([d.mode, d.openScreen], ["key", "TEST-1"]);      // one press of its key shows it again
+            d.toggle(); compare(d.mode, "");
         }
 
         // ── on and off ──

@@ -35,6 +35,7 @@ TestCase {
     function test_a_typed_line_gives_an_optional_time() {
         compare(Cal.parseEntry("9:30 dentist"), { time: "09:30", endTime: "", text: "dentist" });
         compare(Cal.parseEntry("14:00-15:30 review"), { time: "14:00", endTime: "15:30", text: "review" });
+        compare(Cal.parseEntry("22:00-01:30 party"), { time: "22:00", endTime: "01:30", text: "party" });     // past midnight
         compare(Cal.parseEntry("  mum's birthday "), { time: "", endTime: "", text: "mum's birthday" });
         compare(Cal.parseEntry("25:00 odd"), { time: "", endTime: "", text: "25:00 odd" });
         compare(Cal.parseEntry("14:00"), { time: "", endTime: "", text: "14:00" });

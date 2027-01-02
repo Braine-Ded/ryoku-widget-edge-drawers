@@ -243,6 +243,7 @@ Item {
     
                     PlainLabel {
                         id: when
+                        objectName: "age"
                         cfg: root.cfg
                         anchors.right: del.left
                         anchors.rightMargin: 8

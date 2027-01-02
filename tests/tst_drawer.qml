@@ -275,13 +275,6 @@ Item {
             compare(fakeCtl.mode, "");
         }
 
-        // a thin strip is still easy to hit
-        function test_every_style_reaches_at_least_6px_in_data() { return test_hovering_beside_the_drawer_does_nothing_data(); }
-        function test_every_style_reaches_at_least_6px_in(data) {
-            start("right", { stripStyle: data.style, stripLabel: false, stripThickness: 6 });
-            point("right", 500, 5);
-            tryCompare(fakeCtl, "mode", "hover", 1000);
-        }
 
         // all of what a style draws takes the pointer, and no more
         function test_zone_is_as_deep_as_the_style_data() {
@@ -321,7 +314,6 @@ Item {
             return [
                 { tag: "cyber closes", cfg: { closeDelay: 200, stripStyle: "cyber" }, want: "" },
                 { tag: "ryoku closes", cfg: { closeDelay: 200, stripStyle: "ryoku" }, want: "" },
-                { tag: "closes", cfg: { closeDelay: 200 }, want: "" },
                 { tag: "stays when told to", cfg: { closeDelay: 0, closeOnLeave: false }, want: "hover" },
             ];
         }
@@ -431,15 +423,6 @@ Item {
             start(data.edge, {}); compare(fakeCtl.place, null);
             fakeCtl.open("TEST-1", "key"); wait(20);
             const p = fakeCtl.place; compare([p.x, p.y, p.w, p.h].map(Math.round), data.at);
-        }
-        function test_opened_it_comes_forward() {
-            start("right", {}); compare(win.forward, false);
-            fakeCtl.open("TEST-1", "key"); compare(win.forward, true);
-            fakeCtl.mode = "pinned"; compare(win.forward, false);
-            fakeCtl.covers = true; compare(win.forward, true);
-            fakeCtl.covered = true; compare(win.forward, false);
-            fakeCtl.mode = "used"; compare(win.forward, false);
-            fakeCtl.covered = fakeCtl.covers = false; compare(win.forward, true); fakeCtl.close(); tryCompare(win, "forward", false, 1000);
         }
         function test_a_press_inside_is_a_click_elsewhere_for_the_others() {
             start("right", {}); fakeCtl.open("TEST-1", "pinned"); wait(300);

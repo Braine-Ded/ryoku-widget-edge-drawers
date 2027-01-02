@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import shell.services as Ryoku
 import shell.modules.desktop.Singletons as Desktop
@@ -15,6 +16,7 @@ Item {
     function reset() {
         Fake.reset();
         Kept.state.unfolded = {};
+        Quickshell.screens = [{ name: "TEST-1", width: 1920, height: 1080 }];
         Desktop.Config.on = { "TEST-1": true };
         Desktop.Config.style = "ryoku";
         Ryoku.Shells.folder = Ryoku.Shells.here;

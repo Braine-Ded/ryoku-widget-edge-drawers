@@ -30,6 +30,35 @@ Item {
         function texts() { return store.shown.map(i => i.text); }
         function make(...names) { for (const n of names) compare(store.addCategory(n), ""); }
 
+        // ── the list as it is shown ──
+        function rows() { return store.items.filter(t => findChild(body, "task-" + t.id)).sort((a, b) => part("task-" + a.id).y - part("task-" + b.id).y).map(t => t.text); }
+        function test_the_order_of_the_list_data() {
+            return [
+                { tag: "open-first", want: ["new", "old", "mid"] }, { tag: "newest", want: ["new", "mid", "old"] }, { tag: "oldest", want: ["old", "mid", "new"] },
+                { tag: "open-first", hide: true, want: ["new", "old"] }, { tag: "newest", hide: true, want: ["new", "old"] },
+            ];
+        }
+        function test_the_order_of_the_list(row) {
+            store.destroy(); wait(0);
+            Fake.files["/s/todos.json"] = JSON.stringify([{ id: "3", text: "new", done: false, created: 300 }, { id: "1", text: "old", done: false, created: 100 }, { id: "2", text: "mid", done: true, created: 200 }]);
+            begin(); fakeCtl.changed = { sort: row.tag, hideDone: !!row.hide }; show();
+            compare(rows(), row.want);
+        }
+        function test_how_old_a_task_is_data() {
+            const ago = s => Date.now() - s * 1000;
+            return [
+                { tag: "now", ms: ago(5), want: "now" }, { tag: "minutes", ms: ago(5 * 60 + 5), want: "5m" }, { tag: "hours", ms: ago(3 * 3600 + 5), want: "3h" },
+                { tag: "days", ms: ago(2 * 86400 + 5), want: "2d" }, { tag: "long ago", ms: new Date(2024, 2, 9).getTime(), want: "9 Mar" },
+                { tag: "as a date", format: "yyyy-MM-dd", ms: new Date(2024, 2, 9).getTime(), want: "2024-03-09" }, { tag: "not known", ms: 0, want: "" },
+            ];
+        }
+        function test_how_old_a_task_is(row) {
+            store.destroy(); wait(0);
+            Fake.files["/s/todos.json"] = JSON.stringify([{ id: "1", text: "old", done: false, created: row.ms }]);
+            begin(); if (row.format) fakeCtl.changed = { dateFormat: row.format }; show();
+            compare(part("age").text, row.want);
+        }
+
         // ── the store ──
         function test_what_you_had_is_under_all() {
             make("Work"); compare(texts(), ["old"]);

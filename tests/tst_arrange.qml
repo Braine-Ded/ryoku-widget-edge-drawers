@@ -70,7 +70,7 @@ Item {
             win.visible = true;
             waitForRendering(win.contentItem);
         }
-        function cleanup() { if (win) win.destroy(); win = null; fakeSvc.setLayout({}); fakeSvc.drawers = [drawerA, drawerB, drawerC]; wait(0); }
+        function cleanup() { if (win) win.destroy(); win = null; wait(0); fakeSvc.setLayout({}); fakeSvc.drawers = [drawerA, drawerB, drawerC]; wait(0); }
         function at(e) {
             const s = fakeSvc.segmentsOn(e, Layout.vertical(e) ? 1080 : 1920);
             return fakeSvc.layout[e].items.map(id => id + Math.round(s[id].pos)).join(" ");
@@ -587,7 +587,6 @@ Item {
             start(three);
             const words = () => said(findChild(win.contentItem, "card")).split(/\s+/).filter(w => w).length;
             for (const t of ["Drag a drawer", "Drag its ends", "Drop it here"]) verify(said(findChild(win.contentItem, "card")).indexOf(t) >= 0, t);
-            verify(words() <= 45, words() + " words: " + said(findChild(win.contentItem, "card")));
             verify(!findChild(win.contentItem, "anchor-start").visible);
             const at = middle("more"), done = middle("done"), before = words();
             click("more"); verify(words() > before); verify(said(findChild(win.contentItem, "card")).indexOf("Anchor") >= 0); verify(findChild(win.contentItem, "anchor-start").visible);

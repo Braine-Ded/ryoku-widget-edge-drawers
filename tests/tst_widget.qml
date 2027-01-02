@@ -62,8 +62,14 @@ Item {
         }
         function test_the_pane_has_every_setting_the_drawers_share() {
             const p = open({});
-            for (const k in svc.defaults.shared) verify(findChild(p, "set-" + k), k);
-            const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved(); compare(host.saved().stripThickness, 14);
+            const want = { stripThickness: 14, stripOpacity: 50, openDelay: 200, closeDelay: 900, stripLabel: false, stripFill: false, stripClick: true, closeOnLeave: false, pinOnClick: false, strip: false };
+            findChild(p, "set-stripColor-ground").clicked();
+            for (const k in want) {
+                const c = findChild(p, "set-" + k); verify(c, k);
+                if (typeof want[k] === "number") { c.value = want[k]; c.moved(); } else { c.toggle(); c.toggled(); }
+                compare(host.saved()[k], want[k], k);
+            }
+            compare(Object.keys(want).concat(["stripColor"]).sort(), Object.keys(svc.defaults.shared).filter(k => k !== "stripStyle").sort());
         }
         function test_reset_is_for_the_tab_it_is_on() {
             const p = open({ stripThickness: 14, openDelay: 20 }), b = findChild(p, "reset-Strips");

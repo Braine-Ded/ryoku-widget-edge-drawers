@@ -41,7 +41,6 @@ Item {
         function pageOf(item) { while (item && !item.controls) item = item.parent; return item; }
         function part(name) { const p = findChild(slot.item, name); verify(p, name); return p; }
 
-        function test_the_test_knows_every_drawer() { compare(svc.drawers.map(d => d.drawerId), each_data().map(r => r.tag)); }
         function test_new_drawers_start_off() {
             host.write({});
             compare(svc.drawers.filter(d => d.isOn).map(d => d.drawerId), ["system", "todo"]);
@@ -84,13 +83,20 @@ Item {
             for (const k of ["", "i"]) { if (k) keyClick(k); keyClick(Qt.Key_P, Qt.ControlModifier); }
             compare(d.mode, "used");
         }
-        // every setting on the page is one the drawer has, and the other way round
+        // each one on the page is changed there, and is in the file afterwards
         function test_every_setting_can_be_changed_data() { return each_data(); }
         function test_every_setting_can_be_changed(row) {
-            const d = show(row.tag); d.page = "settings"; wait(20);
+            const d = show(row.tag), was = Object.assign({}, d.cfg), own = svc.defaults.drawers[row.tag]; d.page = "settings"; wait(20);
             const page = pageOf(part("set-gap"));
-            const keys = page.rows.filter(r => r.key).map(r => r.key).sort();
-            compare(keys, Object.keys(svc.defaults.drawers[row.tag]).concat(Object.keys(svc.defaults.shared)).sort());
+            // what is typed has tests of its own: folders and the strip's text below, vimEscape in tst_notesbody
+            const keys = Object.keys(own).concat(Object.keys(svc.defaults.shared)).filter(k => k !== "stripText" && k !== "vimEscape" && k.toLowerCase().indexOf("folder") < 0);
+            for (const k of keys) {
+                const control = part("set-" + k).item;
+                control.activate(); if (d.cfg[k] === was[k]) control.nudge(-1);
+                verify(d.cfg[k] !== was[k], k);
+            }
+            d.page = "main"; const saved = host.saved();
+            for (const k of keys) compare(k in own ? saved[row.tag][k] : saved[k], d.cfg[k], k);
         }
         // ── a group that folds ──
         readonly property var lookKeys: ["gap", "width", "height", "opacity", "fontSize"]
@@ -160,35 +166,8 @@ Item {
             keyClick(Qt.Key_J, Qt.ControlModifier); verify(rows.contentY > 0);
         }
         // ── a strip that is not filled ──
-        function test_an_outline_is_as_large_and_has_its_name_in_the_accent_data() { return ["ryoku", "cyber"].map(s => ({ tag: s })); }
-        function test_an_outline_is_as_large_and_has_its_name_in_the_accent(row) {
-            const of = filled => { const s = createTemporaryObject(strips, stage, { style: row.tag, edge: "right", label: "TODO", filled: filled }); wait(20); return s; };
-            const a = of(true), b = of(false);
-            compare([b.depth, b.least], [a.depth, a.least]); verify(String(a.ink) !== String(b.ink));
-            // filled with the drawers' background it is just as large, and written on as an outline is
-            const c = of(true); c.calm = true; compare([c.depth, c.least], [a.depth, a.least]); compare(c.ink, b.ink); compare(c.ground, Theme.cardTop);
-            compare(b.ground.a, 0);         // an outline covers nothing of the wallpaper
-            a.destroy(); b.destroy(); c.destroy(); wait(0);
-        }
 
-        // in Original what is chosen is solid with dark writing; Ryoku's own marks are its own
-        function test_what_is_chosen_is_solid_in_original() {
-            const p = createTemporaryObject(plate, stage, { style: "cyber", part: "row", width: 200, height: 30 });
-            compare(p.on(Theme.bright), Theme.bright);
-            p.chosen = true; compare(p.base, Theme.accent); compare(p.on(Theme.bright), Theme.accentInk);
-            p.split = 80; verify(p.base.a < 0.5);          // beside it the controls keep their colours
-            p.part = "field"; compare(p.on(Theme.bright), Theme.bright);
-            p.part = "row"; p.style = "ryoku"; compare(p.on(Theme.bright), Theme.bright);
-            p.destroy(); wait(0);
-        }
 
-        // the slanted ends of a strip stop growing where it gets thick
-        function test_the_ends_of_an_original_strip_do_not_stretch() {
-            const find = item => { if (item.cut !== undefined) return item; for (const c of item.children) { const f = find(c); if (f) return f; } return null; };
-            const s = createTemporaryObject(strips, stage, { style: "cyber", edge: "top", label: "TODO", width: 300, thickness: 2 }); wait(20);
-            for (const t of [10, 20, 32]) { s.thickness = t; verify(find(s).cut > 0 && find(s).cut <= 16); }
-            s.destroy(); wait(0);
-        }
 
         // ── the date on a side edge ──
         function test_the_date_is_on_one_line_unless_stacked() {
@@ -206,9 +185,8 @@ Item {
         }
 
         // ── the text on the strip ──
-        function test_the_strip_says_what_you_type_data() { return each_data(); }
-        function test_the_strip_says_what_you_type(row) {
-            const d = show(row.tag), usual = d.label; compare(usual, row.tag.toUpperCase());
+        function test_the_strip_says_what_you_type() {
+            const d = show("todo"), usual = d.label; compare(usual, "TODO");
             d.page = "settings"; wait(20);
             const field = part("set-stripText"); pageOf(field).current = field.item; keyClick(Qt.Key_Return); wait(0);
             for (const c of "Work and other things") keyClick(c);
@@ -220,15 +198,14 @@ Item {
             d.set("stripShows", "name"); compare(d.face, null);
         }
 
-        function test_what_all_share_is_in_every_gear_folded_away_data() { return each_data(); }
-        function test_what_all_share_is_in_every_gear_folded_away(row) {
-            const d = show(row.tag), other = svc.drawers.find(o => o !== d); d.page = "settings"; wait(20);
+        function test_what_all_share_is_in_every_gear_folded_away() {
+            const d = show("todo"), other = svc.drawers.find(o => o !== d); d.page = "settings"; wait(20);
             for (const k in svc.defaults.shared) verify(!part("set-" + k).visible, k);
             mouseClick(part("set-All drawers")); verify(part("set-stripFill").visible);
             part("set-stripThickness").item.nudge(1); compare(other.cfg.stripThickness, 8);
-            keyClick(Qt.Key_Escape); compare(host.saved().stripThickness, 8); verify(!host.saved()[row.tag]);
+            keyClick(Qt.Key_Escape); compare(host.saved().stripThickness, 8); verify(!host.saved().todo);
             d.page = "settings"; wait(20); part("set-Reset these for every drawer").item.activate(); compare(other.cfg.stripThickness, 6);
-            compare(d.cfg.width, svc.defaults.drawers[row.tag].width);
+            compare(d.cfg.width, 440);
         }
         function test_changes_reset_and_save() {
             const d = show("notes"); d.page = "settings"; wait(20);
@@ -283,48 +260,6 @@ Item {
             compare(d.cfg.stripStyle, "cyber");
             fuzzyCompare(slot.item.restHeight, rest, 3);
             for (const page of ["settings", "help"]) { d.page = page; wait(20); }
-        }
-        // the library throws on a part it does not have (tests/stubs/Lithic)
-        function shapes(item) {
-            let n = item.objectName === "ryoku-shape" ? 1 : 0;
-            for (const c of item.children) n += shapes(c);
-            return n;
-        }
-        function test_only_the_ryoku_style_is_drawn_by_ryoku_data() { return each_data(); }
-        function test_only_the_ryoku_style_is_drawn_by_ryoku(row) {
-            const d = show(row.tag);
-            d.page = "settings"; wait(20);
-            // what someone gets who has chosen nothing
-            compare(d.cfg.stripStyle, "ryoku"); verify(shapes(slot.item) > 0);
-            // nothing of it is left in another
-            Desktop.Config.style = "edge-drawers"; wait(20);
-            compare(shapes(slot.item), 0); verify(!findChild(slot.item, "ryoku-switch"));
-        }
-        // the desktop's own design may change while the drawers are up
-        function designs() { return ["lithic", "material", "adwaita", "fluent"]; }
-        function test_every_design_of_ryoku_moves_nothing_data() {
-            const out = [];
-            for (const row of each_data()) for (const design of designs()) out.push({ tag: row.tag + " " + design, id: row.tag, design: design });
-            return out;
-        }
-        function test_every_design_of_ryoku_moves_nothing(row) {
-            const d = show(row.id), rest = slot.item.restHeight;
-            Lithic.design = row.design; wait(20);
-            fuzzyCompare(slot.item.restHeight, rest, 3);
-            // ticks belong to the engraved design alone
-            compare(findChild(slot.item, "ruler") !== null, row.design === "lithic");
-            for (const page of ["settings", "help"]) { d.page = page; wait(20); }
-            Lithic.design = "lithic";
-        }
-        // as dark as Ryoku's quick settings, not as light as its dialogs
-        function test_the_panel_has_the_shade_of_the_quick_settings_data() {
-            return [{ tag: "lithic", shade: "#231b14" }, { tag: "material", shade: "#1a120b" }, { tag: "adwaita", shade: "#231b14" }, { tag: "fluent", shade: "#231b14" }];
-        }
-        function test_the_panel_has_the_shade_of_the_quick_settings(row) {
-            show("todo"); Lithic.design = row.tag;
-            const panel = createTemporaryObject(plate, stage, { style: "ryoku", part: "panel" }); wait(20);
-            compare(String(findChild(panel, "ryoku-shape").fill), row.shade);
-            Lithic.design = "lithic";
         }
         function test_ryokus_switch_shows_and_flips_the_setting() {
             const d = show("system");

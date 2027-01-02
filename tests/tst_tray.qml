@@ -286,7 +286,7 @@ Item {
         // whatever the other apps call their icons
         function test_bad_names_cost_no_other_app_anything() {
             failOnWarning(/Error: /);
-            const seed = Date.now() % 1000000, theme = { mail: "/t/mail.svg", "chat-new": "/t/chat.png", "org.x.Music": "/t/50% off.svg" };
+            const seed = 20261, theme = { mail: "/t/mail.svg", "chat-new": "/t/chat.png", "org.x.Music": "/t/50% off.svg" };
             const good = [
                 { icon: "mail", want: ["file:///t/mail.svg"] },
                 { icon: "chat-new", want: ["file:///t/chat.png"] },
