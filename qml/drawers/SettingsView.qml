@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import "kit"
 import "layout.js" as Layout
 import "kept.js" as Kept
@@ -86,9 +85,8 @@ FocusScope {
         const at = list.indexOf(root.current);
         root.current = list[at < 0 ? (d > 0 ? 0 : list.length - 1) : Math.max(0, Math.min(list.length - 1, at + d))];
         // keep it in view
-        const slot = root.current.parent.parent, y = slot.y, h = slot.height;
-        if (y < flick.contentY) flick.contentY = y;
-        else if (y + h > flick.contentY + flick.height) flick.contentY = y + h - flick.height;
+        const slot = root.current.parent.parent;
+        flick.reveal(slot.y, slot.height);
     }
     onVisibleChanged: {
         if (root.visible) root.unfolded = Kept.state.unfolded;
@@ -155,11 +153,31 @@ FocusScope {
         MouseArea { id: foma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fo.activate() }
     }
     component RowLabel: PlainLabel { cfg: root.cfg }
-    component Stepper: Item {
-        id: st
+    // what every row with a control is made of: its name, and the mark behind it
+    component Setting: Item {
+        id: se
         required property var row
-        readonly property real value: root.valueOf(st.row)
         readonly property bool kbd: true
+        readonly property real line: root.fs * 2.4
+        property real beside: 0          // room its name leaves for the control next to it
+        property real head: 0            // how much of it the mark's solid part takes, if not all
+        property bool whole: false       // the mark is solid all over
+        property color ink: Theme.bright
+        width: parent ? parent.width : 0
+        height: se.line
+        Mark { id: mark; visible: root.current === se; label: se.whole ? null : name; head: se.head }
+        RowLabel {
+            id: name
+            x: 6; y: (se.line - height) / 2
+            width: se.beside > 0 ? se.width - se.beside - 14 : implicitWidth
+            text: se.row.label
+            color: mark.visible ? mark.on(se.ink) : se.ink
+        }
+    }
+    component Stepper: Setting {
+        id: st
+        beside: cells.width
+        readonly property real value: root.valueOf(st.row)
         readonly property bool isAuto: st.row.auto !== undefined && st.value === 0
         function nudge(d) {
             const next = (st.isAuto ? st.row.auto : st.value) + d * st.row.step;
@@ -167,10 +185,6 @@ FocusScope {
             root.put(st.row, back ? 0 : Math.max(st.row.from, Math.min(st.row.to, next)));
         }
         function activate() { st.nudge(1); }
-        width: parent ? parent.width : 0
-        height: root.fs * 2.4
-        Mark { id: stm; visible: root.current === st; label: stl }
-        RowLabel { id: stl; color: stm.visible ? stm.on(Theme.bright) : Theme.bright; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: st.row.label; width: parent.width - cells.width - 14 }
         Row {
             id: cells
             anchors.right: parent.right
@@ -207,26 +221,22 @@ FocusScope {
             }
         }
     }
-    component Choice: Item {
+    component Choice: Setting {
         id: ch
-        required property var row
+        head: ch.wrap ? ch.line - 2 : 0
         readonly property var value: root.valueOf(ch.row)
         readonly property var options: ch.row.options
-        readonly property bool kbd: true
         readonly property int at: ch.options.findIndex(o => o[0] === ch.value)
         function pick(v) { root.put(ch.row, v); }
         function nudge(d) { const i = Math.max(0, Math.min(ch.options.length - 1, ch.at + d)); if (i !== ch.at) ch.pick(ch.options[i][0]); }
         function activate() { ch.pick(ch.options[(ch.at + 1) % ch.options.length][0]); }
-        width: parent ? parent.width : 0
-        height: root.fs * 2.4 + (wrap ? root.fs * 2.2 : 0)
+        height: ch.line + (ch.wrap ? root.fs * 2.2 : 0)
         readonly property bool wrap: chips.implicitWidth > ch.width * 0.62
-        Mark { id: chm; visible: root.current === ch; label: chl; head: ch.wrap ? root.fs * 2.4 - 2 : 0 }
-        RowLabel { id: chl; color: chm.visible ? chm.on(Theme.bright) : Theme.bright; anchors.left: parent.left; anchors.leftMargin: 6; y: (root.fs * 2.4 - height) / 2; text: ch.row.label }
         Row {
             id: chips
             anchors.right: parent.right
             anchors.rightMargin: 4
-            y: ch.wrap ? root.fs * 2.2 : (root.fs * 2.4 - height) / 2
+            y: ch.wrap ? root.fs * 2.2 : (ch.line - height) / 2
             spacing: 4
             Repeater {
                 model: ch.options
@@ -256,31 +266,22 @@ FocusScope {
         }
     }
     // a row that does something: Enter, Space or a click
-    component Action: Item {
+    component Action: Setting {
         id: ac
-        required property var row
-        readonly property bool kbd: true
+        whole: true
+        ink: Theme.accent
         function nudge(d) {}
         function activate() { ac.row.run(); }
-        width: parent ? parent.width : 0
-        height: root.fs * 2.4
-        Mark { id: acm; visible: root.current === ac }
-        RowLabel { anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: ac.row.label; color: acm.visible ? acm.on(Theme.accent) : Theme.accent }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ac.activate() }
     }
 
-    component Toggle: Item {
+    component Toggle: Setting {
         id: tg
-        required property var row
+        beside: sw.width
         readonly property bool value: root.valueOf(tg.row) === true
         function pick(v) { root.put(tg.row, v); }
-        readonly property bool kbd: true
         function nudge(d) { if ((d > 0) !== tg.value) tg.pick(d > 0); }
         function activate() { tg.pick(!tg.value); }
-        width: parent ? parent.width : 0
-        height: root.fs * 2.4
-        Mark { id: tgm; visible: root.current === tg; label: tgl }
-        RowLabel { id: tgl; color: tgm.visible ? tgm.on(Theme.bright) : Theme.bright; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: tg.row.label; width: parent.width - sw.width - 14 }
         StyleSwitch {
             id: sw
             anchors.right: parent.right
@@ -296,19 +297,15 @@ FocusScope {
 
     // Enter keeps what is typed, unless the row's check refuses it; leaving the
     // field any other way brings back what was there
-    component Entry: Item {
+    component Entry: Setting {
         id: en
-        required property var row
+        head: en.line - 2
         readonly property string value: root.valueOf(en.row)
         property string problem: ""
-        readonly property bool kbd: true
         function nudge(d) {}
         function activate() { field.take(); field.selectAll(); }
         onValueChanged: field.text = en.value
-        width: parent ? parent.width : 0
         height: root.fs * 5.1 + (wrong.visible ? wrong.height : 0)
-        Mark { id: enm; visible: root.current === en; label: enl; head: root.fs * 2.4 - 2 }
-        RowLabel { id: enl; color: enm.visible ? enm.on(Theme.bright) : Theme.bright; x: 6; y: (root.fs * 2.4 - height) / 2; text: en.row.label }
         Field {
             id: field
             x: 6; y: root.fs * 2.2
@@ -362,18 +359,15 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        Flickable {
+        Scroller {
             id: flick
             anchors.fill: parent
             contentHeight: body.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-    
+
             Column {
                 id: body
                 width: flick.width - 6
-    
+
                 Repeater {
                     id: list
                     model: root.rows.length
@@ -410,7 +404,7 @@ FocusScope {
                         }
                     }
                 }
-    
+
                 Item { width: 1; height: 8 }
             }
         }

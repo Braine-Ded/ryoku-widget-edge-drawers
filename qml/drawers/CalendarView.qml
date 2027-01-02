@@ -35,7 +35,7 @@ Item {
     readonly property var days: Cal.month(root.day, root.firstDay)
 
     // ── its events ──
-    readonly property var agenda: (void root.events.events, root.events.forDate(root.day))
+    readonly property var agenda: (void root.events.items, root.events.forDate(root.day))
     // by id, so it stays on its event when the list changes
     property string selectedId: ""
     readonly property int selectedIndex: root.agenda.findIndex(e => e.id === root.selectedId)
@@ -243,7 +243,7 @@ Item {
                                 width: 4
                                 height: 4
                                 radius: Math.min(2, root.look.inner)
-                                visible: (void root.events.events, root.events.hasEvents(cell.d.key))
+                                visible: (void root.events.items, root.events.hasEvents(cell.d.key))
                                 color: cell.isToday ? Theme.accentInk : Theme.accent
                             }
                             MouseArea {
@@ -284,7 +284,7 @@ Item {
                 clip: true
                 model: root.agenda
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+                ScrollBar.vertical: Bar {}
                 PlainLabel {
                     anchors.centerIn: parent
                     visible: root.agenda.length === 0

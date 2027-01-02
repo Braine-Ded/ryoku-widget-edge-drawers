@@ -201,8 +201,7 @@ Item {
     function resetShared(keys) { for (const k of keys || Object.keys(svc.defaults.shared)) svc.set(k, svc.defaults.shared[k]); }
 
     // a notification, for what would otherwise only show in the pane
-    function tell(title, text) { teller.command = ["notify-send", "-a", "Edge drawers", title, text]; teller.startDetached(); }
-    Process { id: teller }
+    function tell(title, text) { Quickshell.execDetached(["notify-send", "-a", "Edge drawers", title, text]); }
 
     // ── the tile ──
     // a click on it: a drawer by its id, "arrange", "settings", "command" or "none"
@@ -211,10 +210,9 @@ Item {
         if (d) { if (d.isOpen) d.close(); else if (svc.drawing) d.open(monitor, "key"); }
         else if (what === "arrange") svc.arrange();
         else if (what === "settings") svc.openPane();
-        else if (what === "command" && svc.cfg.tile.command !== "") { runner.command = ["sh", "-c", svc.cfg.tile.command]; runner.startDetached(); }
+        // what the user typed, as a keybind would run it
+        else if (what === "command" && svc.cfg.tile.command !== "") Quickshell.execDetached(["sh", "-c", svc.cfg.tile.command]);
     }
-    // what the user typed, as a keybind would run it
-    Process { id: runner }
 
     // ── layout ──
     readonly property var layout: Layout.normalize(svc.cfg.layout, svc.drawers.map(d => d.drawerId))

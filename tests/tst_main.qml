@@ -149,9 +149,9 @@ Item {
             const at = host.kept;
             Fake.files[at + "/todos.json"] = '[{"id":"1","text":"a"}]'; Fake.files[at + "/events.json"] = '[{"id":"2","date":"2026-12-23","text":"b"}]';
             start({ layout: { right: { anchor: "end", items: ["system"], separators: [8, 8] } } });
-            compare([svc.keep.tasks.items.length, svc.keep.events.events.length], [0, 0]); compare(svc.keep.tasks.add("lost"), false);
+            compare([svc.keep.tasks.items.length, svc.keep.events.items.length], [0, 0]); compare(svc.keep.tasks.add("lost"), false);
             svc.turn("todo", true); svc.turn("calendar", true); wait(0); host.settle();
-            compare([svc.keep.tasks.items.length, svc.keep.events.events.length], [1, 1]); verify(svc.keep.tasks.add("kept"));
+            compare([svc.keep.tasks.items.length, svc.keep.events.items.length], [1, 1]); verify(svc.keep.tasks.add("kept"));
             svc.turn("todo", false); Fake.write(at + "/todos.json", "[]"); compare(svc.keep.tasks.add("lost"), false); compare(Fake.files[at + "/todos.json"], "[]");
             svc.turn("todo", true); wait(0); host.settle(); compare(svc.keep.tasks.items.length, 0);
         }

@@ -298,15 +298,11 @@ FocusScope {
         }
 
         // ── reading ──
-        Flickable {
+        Scroller {
             id: reader
             anchors.fill: parent
             visible: root.page === "note" && root.reading
             contentHeight: rendered.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: reader.contentHeight > reader.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-            function scroll(by) { reader.contentY = Math.max(0, Math.min(reader.contentHeight - reader.height, reader.contentY + by)); }
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Down) reader.scroll(40);
                 else if (event.key === Qt.Key_Up) reader.scroll(-40);

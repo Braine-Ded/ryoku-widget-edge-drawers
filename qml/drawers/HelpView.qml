@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import "kit"
 
 // The keys and mouse actions of a drawer: its own, then those they all have.
@@ -32,8 +31,8 @@ FocusScope {
 
     Keys.onPressed: event => {
         const step = root.fs * 2, ctrl = event.modifiers === Qt.ControlModifier;
-        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) flick.contentY = Math.min(flick.contentY + step, Math.max(0, flick.contentHeight - flick.height));
-        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) flick.contentY = Math.max(0, flick.contentY - step);
+        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) flick.scroll(step);
+        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) flick.scroll(-step);
         else return;
         event.accepted = true;
     }
@@ -49,14 +48,11 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        Flickable {
+        Scroller {
             id: flick
             anchors.fill: parent
             contentHeight: body.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-    
+
             Column {
                 id: body
                 width: flick.width - 6

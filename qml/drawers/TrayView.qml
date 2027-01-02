@@ -164,8 +164,8 @@ FocusScope {
                 clip: true
                 model: root.rows
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-    
+                ScrollBar.vertical: Bar {}
+
                 PlainLabel {
                     objectName: "empty"
                     cfg: root.cfg
@@ -174,7 +174,7 @@ FocusScope {
                     text: root.missing ? "This Quickshell has no system tray" : root.hiddenCount > 0 ? "All hidden" : "No apps in the tray"
                     color: Theme.faint
                 }
-    
+
                 delegate: Item {
                     id: row
                     required property var modelData
@@ -183,9 +183,9 @@ FocusScope {
                     objectName: "row-" + row.index
                     width: listView.width
                     height: root.heightOf(row.modelData)
-    
+
                     HoverHandler { id: hover }
-    
+
                     Rectangle {
                         visible: row.modelData.separator === true
                         anchors.verticalCenter: parent.verticalCenter
@@ -206,7 +206,7 @@ FocusScope {
                             else root.useSecond(row.modelData);
                         }
                     }
-    
+
                     TrayIcon {
                         id: icon
                         // an entry with neither icon nor mark starts where the others do

@@ -26,7 +26,7 @@ Flickable {
     contentHeight: edit.height
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    ScrollBar.vertical: ScrollBar { policy: editor.contentHeight > editor.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+    ScrollBar.vertical: Bar {}
     function follow() {
         const r = edit.cursorRectangle;
         if (r.y < editor.contentY) editor.contentY = r.y;

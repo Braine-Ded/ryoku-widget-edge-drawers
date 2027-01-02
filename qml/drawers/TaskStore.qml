@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 import "list.js" as List
 import "categories.js" as Categories
 import "notes.js" as Notes
@@ -7,81 +6,47 @@ import "notes.js" as Notes
 // Tasks: an array of { id, text, done, created, category } in todos.json, in the
 // widget's own folder or the one the user chose (JsonFile.qml). One in no
 // category has none of that name. Their categories (see categories.js) are { names, shown } in a file of their own.
-Item {
+ListStore {
     id: svc
 
-    property bool on: true
     required property string stateDir
     property string home: ""             // the user's home folder
     property string chosen: ""           // the user's folder for the tasks, if any
-    readonly property string dir: svc._dirOf(svc.chosen)
+    dir: svc._dirOf(svc.chosen)
+    own: svc.dir === svc.stateDir
+    name: "todos"
+    what: "task file"
     function _dirOf(typed) { return typed === "" ? svc.stateDir : Notes.folder(typed, svc.home); }
 
-    property var items: []
     // those of the category shown, which is what the counts are about
     readonly property var shown: svc.items.filter(svc._here)
     function _here(t) { return svc.category === "" || t.category === svc.category; }
     readonly property int openCount: svc.shown.filter(t => !t.done).length
     readonly property int doneCount: svc.shown.length - svc.openCount
 
-    property string notice: ""           // a problem to show above the list
-    function dismissNotice() { svc.notice = ""; }
-
     // unknown fields are kept, so a newer version's data survives
-    function clean(t) { return Object.assign({}, t, { id: String(t.id || List.newId()), done: !!t.done, created: Number(t.created) || 0 }); }
-    JsonFile {
-        id: file
-        on: svc.on
-        dir: svc.dir
-        own: svc.dir === svc.stateDir
-        name: "todos"
-        what: "task file"
-        value: svc.items
-        read: text => {
-            const r = List.parse(text, svc.clean);
-            // keep the tasks already in memory if the file gives us nothing
-            if (!r.unreadable) svc.items = r.items;
-            return r;
-        }
-        onProblem: text => svc.notice = text
-    }
+    clean: t => Object.assign({}, t, { id: String(t.id || List.newId()), done: !!t.done, created: Number(t.created) || 0 })
 
-    // every edit returns whether it was saved, so a view can keep unsaved text
-    function _commit(next) {
-        if (!file.save(next)) return false;
-        svc.items = next;
-        return true;
-    }
     function add(text) {
         const t = String(text || "").trim();
         if (t.length === 0) return false;
-        return svc._commit([svc._put({ id: List.newId(), text: t, done: false, created: Date.now() }, svc.category)].concat(svc.items));
+        return svc.commit([svc._put({ id: List.newId(), text: t, done: false, created: Date.now() }, svc.category)].concat(svc.items));
     }
     function toggle(id) {
-        return svc._commit(svc.items.map(t => t.id === id ? Object.assign({}, t, { done: !t.done }) : t));
+        return svc.commit(svc.items.map(t => t.id === id ? Object.assign({}, t, { done: !t.done }) : t));
     }
     function rename(id, text) {
         const t = String(text || "").trim();
         if (t.length === 0) return svc.remove(id);
-        return svc._commit(svc.items.map(e => e.id === id ? Object.assign({}, e, { text: t }) : e));
+        return svc.commit(svc.items.map(e => e.id === id ? Object.assign({}, e, { text: t }) : e));
     }
-    function remove(id) { return svc._take(t => t.id === id); }
-    function clearDone() { return svc._take(t => t.done && svc._here(t)); }
-    property var undoable: []            // what was deleted, the last one last
-    function _take(drop) {
-        const r = List.take(svc.items, drop);
-        if (r.taken.length === 0 || !svc._commit(r.kept)) return false;
-        svc.undoable = svc.undoable.concat([r.taken]).slice(-20);
-        return true;
-    }
+    function remove(id) { return svc.take(t => t.id === id); }
+    function clearDone() { return svc.take(t => t.done && svc._here(t)); }
     // brings back the last delete or clear, where it can be seen
     function undo() {
-        const stack = svc.undoable;
-        if (stack.length === 0) return false;
-        const back = stack[stack.length - 1].map(e => svc.categories.indexOf(e.item.category) >= 0 ? e : Object.assign({}, e, { item: svc._put(e.item, "") }));
-        if (!svc._commit(List.putBack(svc.items, back))) return false;
-        svc.undoable = stack.slice(0, -1);
-        if (!back.some(e => svc._here(e.item))) svc.showCategory("");
+        const back = svc.putBack(t => svc.categories.indexOf(t.category) >= 0 ? t : svc._put(t, ""));
+        if (!back) return false;
+        if (!back.some(svc._here)) svc.showCategory("");
         return true;
     }
 
@@ -96,10 +61,10 @@ Item {
         if (to === from) { done(""); return; }
         const end = wrong => { svc.moving = false; done(wrong); };
         svc.moving = true;
-        svc._run(["mkdir", "-p", "--", to], made => {
+        program.start(["mkdir", "-p", "--", to], made => {
             if (!made) { end("That folder can't be made"); return; }
             // the folder itself is at depth 0, and listed if it can be written to
-            svc._run(["find", "-L", to, "-maxdepth", "1", "(", "-name", "todos.json", "-o", "-writable", ")", "-printf", "%d %f\\n"], (ok, text) => {
+            program.start(["find", "-L", to, "-maxdepth", "1", "(", "-name", "todos.json", "-o", "-writable", ")", "-printf", "%d %f\\n"], (ok, text) => {
                 const found = text.split("\n");
                 if (!found.some(l => l.startsWith("0 "))) { end("That folder can't be written to"); return; }
                 if (found.indexOf("1 todos.json") >= 0) {
@@ -109,25 +74,16 @@ Item {
                     return;
                 }
                 const move = (f, then) => {
-                    if (f.there) svc._run(["mv", "-n", "-T", "--", f.path, to + "/" + f.name + ".json"], then); else then(true);
+                    if (f.there) program.start(["mv", "-n", "-T", "--", f.path, to + "/" + f.name + ".json"], then); else then(true);
                 };
-                move(file, moved => {
+                move(svc.file, moved => {
                     if (!moved) end("The tasks can't be moved there");
                     else move(names, () => end(""));
                 });
             });
         });
     }
-    Component {
-        id: process
-        Process {
-            id: p
-            property var done
-            stdout: StdioCollector { id: out }
-            onExited: code => { p.done(code === 0, out.text); p.destroy(); }
-        }
-    }
-    function _run(command, done) { process.createObject(svc, { command: command, done: done }).running = true; }
+    Run { id: program }
 
     // ── categories ──
     property var listed: ({ names: [], shown: "" })
@@ -166,9 +122,9 @@ Item {
     }
     // every task in one category to another
     function _refile(from, to) {
-        return !svc.items.some(t => t.category === from) || svc._commit(svc.items.map(t => t.category === from ? svc._put(t, to) : t));
+        return !svc.items.some(t => t.category === from) || svc.commit(svc.items.map(t => t.category === from ? svc._put(t, to) : t));
     }
-    function place(id, name) { return svc._commit(svc.items.map(t => t.id === id ? svc._put(t, name) : t)); }
+    function place(id, name) { return svc.commit(svc.items.map(t => t.id === id ? svc._put(t, name) : t)); }
     function showCategory(name) { svc._list(svc.categories, name); }
     function orderCategories(list) { svc._list(list, svc.category); }
     function addCategory(typed, done) {
@@ -191,7 +147,7 @@ Item {
     function holds(name) { return svc.items.some(t => t.category === name); }
     // with its tasks, which one undo() brings back; whether any went
     function dropContents(name) {
-        const went = svc._take(t => t.category === name);
+        const went = svc.take(t => t.category === name);
         if (went || !svc.holds(name)) svc.dropCategory(name);
         return went;
     }

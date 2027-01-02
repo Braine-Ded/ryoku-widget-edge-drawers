@@ -193,8 +193,8 @@ Item {
                 clip: true
                 model: root.ordered
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: listView.contentHeight > listView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-    
+                ScrollBar.vertical: Bar {}
+
                 PlainLabel {
                     cfg: root.cfg
                     anchors.centerIn: parent
@@ -202,7 +202,7 @@ Item {
                     text: (root.todos ? root.todos.shown : []).length === 0 ? "Nothing to do" : "All done"
                     color: Theme.faint
                 }
-    
+
                 delegate: Item {
                     id: row
                     required property var modelData
@@ -217,13 +217,13 @@ Item {
                     Component.onDestruction: if (editing) root.editingCount -= 1
                     width: listView.width
                     height: root.rowH
-    
+
                     objectName: "task-" + row.modelData.id
                     HoverHandler { id: hover }
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: mouse => root.askCategory(row.modelData, row, mouse.x, mouse.y) }
-    
+
                     RowPlate { id: back; cfg: root.cfg; editing: row.editing; listed: true; last: row.index === listView.count - 1; hovered: hover.hovered; selected: row.selected }
-    
+
                     Text {
                         id: check
                         anchors.left: parent.left
@@ -240,7 +240,7 @@ Item {
                             onClicked: root.todos.toggle(row.modelData.id)
                         }
                     }
-    
+
                     PlainLabel {
                         id: when
                         objectName: "age"
@@ -255,7 +255,7 @@ Item {
                         figure: true
                         fs: root.fs - 2
                     }
-    
+
                     PlainLabel {
                         id: label
                         cfg: root.cfg
@@ -273,7 +273,7 @@ Item {
                             onDoubleClicked: row.startEdit()
                         }
                     }
-    
+
                     NameEdit {
                         id: edit
                         cfg: root.cfg
@@ -297,26 +297,17 @@ Item {
                             root.focusInput();
                         }
                     }
-    
-                    Text {
+
+                    IconButton {
                         id: del
+                        dark: back.lit
                         anchors.right: parent.right
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: hover.hovered ? 1 : 0
+                        fs: root.fs - 2
                         text: "close"
-                        color: delMa.containsMouse ? back.on(Theme.accent) : back.softOn(Theme.dim)
-                        font.family: Theme.icons
-                        font.pixelSize: root.fs + 3
-                        MouseArea {
-                            id: delMa
-                            anchors.fill: parent
-                            anchors.margins: -4
-                            enabled: hover.hovered
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.removed(root.todos.remove(row.modelData.id))
-                        }
+                        onClicked: root.removed(root.todos.remove(row.modelData.id))
                     }
                 }
             }

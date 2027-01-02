@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import Quickshell.Io
 import "kit"
 import "sysinfo.js" as Sys
@@ -234,8 +233,7 @@ FocusScope {
     Keys.onPressed: event => {
         const ctrl = event.modifiers === Qt.ControlModifier, down = event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J);
         if (!down && event.key !== Qt.Key_Up && !(ctrl && event.key === Qt.Key_K)) return;
-        const to = flick.contentY + (down ? root.rowH : -root.rowH);
-        flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, to));
+        flick.scroll(down ? root.rowH : -root.rowH);
         event.accepted = true;
     }
     Card {
@@ -246,14 +244,11 @@ FocusScope {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-    Flickable {
+    Scroller {
         id: flick
         objectName: "rows"
         anchors.fill: parent
         contentHeight: listCol.height
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: flick.contentHeight > flick.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
 
         Column {
             id: listCol

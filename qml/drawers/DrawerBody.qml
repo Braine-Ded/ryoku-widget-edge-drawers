@@ -51,6 +51,7 @@ FocusScope {
         target: body.ctl
         function onPageChanged() { focusPage.restart(); }
     }
+    // not Qt.callLater, which would still call it when the drawer is gone
     Timer { id: focusPage; interval: 0; onTriggered: body.focusInput() }
 
     // keys every drawer has; Escape on settings or help goes back

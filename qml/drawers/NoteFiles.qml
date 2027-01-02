@@ -69,16 +69,8 @@ Item {
     }
 
     // ── programs ──
-    Component {
-        id: process
-        Process {
-            id: p
-            property var done: null
-            stdout: StdioCollector { id: out }
-            onExited: code => { if (p.done) p.done(code === 0, out.text); p.destroy(); }
-        }
-    }
-    function run(command, done) { process.createObject(root, { command: command, done: done || null, running: true }); }
+    Run { id: program }
+    function run(command, done) { program.start(command, done); }
     function ensure(dirs, done) { root.run(["mkdir", "-p", "--"].concat(dirs), ok => done(ok)); }
     function trash(paths, done) {
         if (paths.length === 0) done(true);
