@@ -9,19 +9,10 @@ ItemList {
     objectName: "notes"
     required property var view
     fs: listView.view.fs
-    signal stepped(int by)
     model: listView.view.store.entries
     readonly property var current: listView.view.store.entries[listView.currentIndex]
-    Keys.onPressed: event => {
-        const ctrl = event.modifiers === Qt.ControlModifier;
-        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) listView.incrementCurrentIndex();
-        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) listView.decrementCurrentIndex();
-        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) listView.view.openEntry(listView.current);
-        else if (event.key === Qt.Key_Delete) listView.view.bin(event);
-        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left) listView.stepped(event.key === Qt.Key_Right ? 1 : -1);
-        else return;
-        event.accepted = true;
-    }
+    // its own would take the arrows before the page's `keys`
+    keyNavigationEnabled: false
     empty: "No notes yet"
     delegate: Item {
         id: row

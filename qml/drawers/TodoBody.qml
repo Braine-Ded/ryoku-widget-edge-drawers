@@ -33,17 +33,4 @@ DrawerBody {
             check: Notes.folderProblem, apply: body.keepIn,
             note: "Your tasks move there, into todos.json. If the folder has one already, that list is used. Empty: the folder shown" }
     ]
-    help: [
-        ["Tasks", [
-            ["Up / Down, Ctrl+K / Ctrl+J", "select a task"],
-            ["Enter", "add what you typed, or tick the selected task"],
-            ["Ctrl+N", "type a new one, in the category shown"],
-            ["Ctrl+E", "edit the selected task"],
-            ["Ctrl+D twice", "delete the selected task"],
-            ["Ctrl+L / Ctrl+H", "the next category, or the one before; Right / Left too, while the field is empty"],
-            ["Ctrl+Shift+M", "its menu can clear the done tasks"],
-            ["Ctrl+Z", "undo the last delete or clear"]
-        ]],
-        body.categoryHelp
-    ]
 }

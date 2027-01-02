@@ -3,6 +3,7 @@ import QtQuick
 import "kit"
 import "calendar.js" as Cal
 import "list.js" as List
+import "keys.js" as Keymap
 
 // The calendar drawer's page: a month, the chosen day's events, and a field that
 // adds one. The field keeps the keyboard: while it is empty the arrows choose a
@@ -90,38 +91,32 @@ Item {
         root.choose(back.date);
     }
 
-    function handleKey(event) {
-        hint.sure.seen(event);
-        const both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
-        const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
-        const empty = field.text.length === 0;
-        const k = event.key;
-        if (ctrl && k === Qt.Key_J) root.select(List.step(root.selectedIndex, 1, root.agenda.length));
-        else if (ctrl && k === Qt.Key_K) root.select(List.step(root.selectedIndex, -1, root.agenda.length));
-        else if (ctrl && k === Qt.Key_N) root.fresh();
-        else if (ctrl && k === Qt.Key_E) root.edit(root.selectedId);
-        else if (ctrl && k === Qt.Key_M) {
-            const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
-            if (row) root.askEvent(row.modelData, row, 30, row.height);
-        }
-        else if (both && k === Qt.Key_M) root.askDay();
-        else if (ctrl && k === Qt.Key_D) { if (root.selectedIndex >= 0 && hint.sure.press(root.selectedId, event)) root.remove(root.selectedId); }
-        else if (both && k === Qt.Key_D) { if (root.agenda.length > 0 && hint.sure.press("day " + root.day, event)) root.removeDay(root.day); }
-        else if (ctrl && (k === Qt.Key_L || k === Qt.Key_H)) root.choose(Cal.addDays(root.day, k === Qt.Key_L ? 1 : -1));
-        else if (both && (k === Qt.Key_L || k === Qt.Key_H)) root.choose(Cal.addMonths(root.day, k === Qt.Key_L ? 1 : -1));
-        else if (ctrl && k === Qt.Key_Z && empty) root.undo();
-        else if (k === Qt.Key_PageDown) root.choose(Cal.addMonths(root.day, 1));
-        else if (k === Qt.Key_PageUp) root.choose(Cal.addMonths(root.day, -1));
-        else if (k === Qt.Key_Down) root.choose(Cal.addDays(root.day, 7));
-        else if (k === Qt.Key_Up) root.choose(Cal.addDays(root.day, -7));
-        else if (empty && k === Qt.Key_Right) root.choose(Cal.addDays(root.day, 1));
-        else if (empty && k === Qt.Key_Left) root.choose(Cal.addDays(root.day, -1));
-        else if (empty && k === Qt.Key_Home) root.choose(root.today);
-        else if (k === Qt.Key_Escape && root.editingId !== "") root.stopEdit();
-        else if (k === Qt.Key_Escape && !empty) field.text = "";
-        else return;
-        event.accepted = true;
-    }
+    function next(days) { root.choose(Cal.addDays(root.day, days)); }
+    readonly property var keys: [
+        ["Days", [
+            { keys: "Ctrl+L / Ctrl+H", does: "the next day, or the one before", run: at => root.next(at ? -1 : 1) },
+            { keys: "Right / Left", does: "the same, while the field is empty", when: () => field.text.length === 0, run: at => root.next(at ? -1 : 1) },
+            { keys: "Down / Up", does: "a week later, or earlier", run: at => root.next(at ? -7 : 7) },
+            { keys: "Ctrl+Shift+L / Ctrl+Shift+H, Page Down / Page Up", also: "wheel", does: "the next month, or the one before", run: at => root.choose(Cal.addMonths(root.day, at ? -1 : 1)) },
+            { keys: "Ctrl+Shift+M", also: "right click", does: "the day's menu", run: () => root.askDay() },
+            { keys: "Ctrl+Shift+D", does: "delete all events of the day", twice: () => root.agenda.length > 0 ? "day " + root.day : "", run: () => root.removeDay(root.day) },
+            { keys: "Home", does: "go to today, while the field is empty", when: () => field.text.length === 0, run: () => root.choose(root.today) }
+        ]],
+        ["Events", [
+            { also: "Enter", does: "add what you typed to the chosen day; start with a time for one, as in 14:00 dentist" },
+            { keys: "Ctrl+N", does: "type a new one", run: () => root.fresh() },
+            { keys: "Ctrl+K / Ctrl+J", does: "select an event", run: at => root.select(List.step(root.selectedIndex, at ? 1 : -1, root.agenda.length)) },
+            { keys: "Ctrl+E", also: "double click", does: "change the selected event", run: () => root.edit(root.selectedId) },
+            { keys: "Ctrl+M", also: "right click", does: "its menu", run: () => {
+                const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
+                if (row) root.askEvent(row.modelData, row, 30, row.height);
+            } },
+            { keys: "Ctrl+D", does: "delete the selected event", twice: () => root.selectedIndex >= 0 ? root.selectedId : "", run: () => root.remove(root.selectedId) },
+            { keys: "Ctrl+Z", does: "undo the last delete", when: () => field.text.length === 0, run: () => root.undo() },
+            { keys: "Escape", does: "leave the event as it was, or clear what you typed", when: () => root.editingId !== "" || field.text.length > 0,
+                run: () => { if (root.editingId !== "") root.stopEdit(); else field.text = ""; } }
+        ]]
+    ]
 
     // the same for every month and day, so the drawer never jumps
     implicitHeight: column.implicitHeight
@@ -343,7 +338,7 @@ Item {
             icon: "add"
             placeholder: "Add an event, like 14:00 dentist"
             onAccepted: root.enter()
-            onKey: event => root.handleKey(event)
+            onKey: event => Keymap.handle(event, root.keys, hint.sure)
         }
         Hint {
             id: hint

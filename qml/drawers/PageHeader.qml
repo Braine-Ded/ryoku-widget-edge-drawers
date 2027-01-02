@@ -1,5 +1,4 @@
 import QtQuick
-import "kit"
 
 // The top line of a drawer's settings and help: back, and the page's title.
 Item {
@@ -20,23 +19,7 @@ Item {
         text: "arrow_back"
         onClicked: header.ctl.page = "main"
     }
-    PlainLabel {
-        anchors.left: back.right
-        anchors.leftMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        text: header.title
-        fs: header.fs + (Theme.trim.ruled ? 1 : 4)
-        strong: true
-        heading: true
-        engraved: true
-    }
-    Loader {
-        anchors.top: parent.bottom
-        anchors.topMargin: -3
-        width: parent.width
-        active: Theme.trim.ruled
-        sourceComponent: Component { Ruler {} }
-    }
+    HeaderTitle { fs: header.fs; text: header.title; start: back.width + 8; end: extras.width + 8 }
     Row {
         id: extras
         anchors.right: parent.right

@@ -84,29 +84,21 @@ Item {
 
     // Ctrl+Shift+N: a new one. Ctrl+Shift+M: the menu of the one shown. Ctrl+Shift+D: delete
     // it, which asks. Ctrl+Shift+H/L, Ctrl+Tab, Ctrl+PgUp/PgDn, and Ctrl+1-9 as the tabs stand, so 1 is all
-    function handleKey(event) {
-        const k = event.key, both = event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier);
-        if (both && k === Qt.Key_M) {
+    readonly property var keys: ["Categories", [
+        { keys: "Ctrl+Shift+L / Ctrl+Shift+H, Ctrl+Tab / Ctrl+Shift+Tab", does: "the next category, or the one before", run: at => root.step(at ? -1 : 1) },
+        { keys: "Ctrl+Page Down / Ctrl+Page Up", does: "the same", when: () => root.shown, run: at => root.step(at ? -1 : 1) },
+        { keys: "Ctrl+1 to 9", does: "a category by its place; 1 is all", when: () => root.shown, run: at => { if (at <= root.names.length) root.store.showCategory(["", ...root.names][at]); } },
+        { keys: "Ctrl+Shift+N", does: "a new category", run: () => { if (!root.adding) root.add(); } },
+        { keys: "Ctrl+Shift+M", also: "right click its tab", does: "rename, move or delete the one shown, or add another" + (root.kind === "tasks" ? "; clear the done tasks" : ""), run: () => {
             if (root.names.length > 0) root.askAbout(root.tabShown());
             else if (root.extra.length > 0) root.asked(root.extra, root);
-            return true;
-        }
-        if (both && k === Qt.Key_D) {
+        } },
+        { keys: "Ctrl+Shift+D", does: "delete the one shown, with or without what is in it", run: () => {
             const name = root.store.category;
             if (name !== "") root.asked(root.dropRows(name), root.tabShown());
-            return true;
-        }
-        if (both && (k === Qt.Key_L || k === Qt.Key_H)) { root.step(k === Qt.Key_L ? 1 : -1); return true; }
-        if (both && k === Qt.Key_N) { if (!root.adding) root.add(); return true; }
-        // taken without categories too, or a note would get a tab
-        if (both && (k === Qt.Key_Backtab || k === Qt.Key_Tab)) { root.step(-1); return true; }
-        if (event.modifiers === Qt.ControlModifier && k === Qt.Key_Tab) { root.step(1); return true; }
-        if (!root.shown || event.modifiers !== Qt.ControlModifier) return false;
-        if (k === Qt.Key_PageDown || k === Qt.Key_PageUp) root.step(k === Qt.Key_PageDown ? 1 : -1);
-        else if (k >= Qt.Key_1 && k <= Qt.Key_9) { if (k - Qt.Key_1 <= root.names.length) root.store.showCategory(["", ...root.names][k - Qt.Key_1]); }
-        else return false;
-        return true;
-    }
+        } },
+        { also: "Double click, drag", does: "rename one, or change the order" }
+    ]]
     // the next one, or the one before, round and round
     function step(d) {
         if (!root.shown) return;

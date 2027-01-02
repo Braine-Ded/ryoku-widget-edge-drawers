@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "kit"
 import "list.js" as List
+import "keys.js" as Keymap
 
 // The task list: header (settings, pin, close), the categories once there are
 // any (CategoryRow.qml), the add field, the tasks and a
@@ -67,28 +68,24 @@ Item {
         if (!root.cfg.confirmClear) { clear(); return; }
         root.askTab([{ heading: "Clear the done tasks?" }, { name: "Keep them", run: () => {} }, { name: "Clear them", run: clear }], field);
     }
-    function handleKey(event) {
-        hint.sure.seen(event);
-        const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
-        if (categories.handleKey(event)) { event.accepted = true; return; }
-        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.move(1);
-        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) root.move(-1);
-        else if (ctrl && event.key === Qt.Key_N) { root.select(-1); root.focusInput(); }    // Enter adds again
-        else if (ctrl && event.key === Qt.Key_E) root.editSelected();
-        else if (ctrl && event.key === Qt.Key_M) {
-            const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
-            if (row) root.askCategory(row.modelData, row, 30, row.height);
-        }
-        else if (ctrl && event.key === Qt.Key_D) {
-            if (root.selectedIndex >= 0 && hint.sure.press(root.selectedId, event)) root.removed(root.act(id => root.todos.remove(id)));
-        }
-        else if (ctrl && (event.key === Qt.Key_L || event.key === Qt.Key_H)) categories.step(event.key === Qt.Key_L ? 1 : -1);
-        else if (field.text.length === 0 && event.modifiers === Qt.NoModifier && (event.key === Qt.Key_Right || event.key === Qt.Key_Left)) categories.step(event.key === Qt.Key_Right ? 1 : -1);
-        else if (ctrl && event.key === Qt.Key_Z && field.text.length === 0) { if (root.todos.undo()) hint.undo = false; }
-        else if (event.key === Qt.Key_Escape && field.text.length > 0) field.text = "";
-        else return;
-        event.accepted = true;
-    }
+    readonly property var keys: [
+        ["Tasks", [
+            { keys: "Up / Down, Ctrl+K / Ctrl+J", does: "select a task", run: at => root.move(at ? 1 : -1) },
+            { also: "Enter", does: "add what you typed, or tick the selected task" },
+            { keys: "Ctrl+N", does: "type a new one, in the category shown", run: () => { root.select(-1); root.focusInput(); } },
+            { keys: "Ctrl+E", does: "edit the selected task", run: () => root.editSelected() },
+            { keys: "Ctrl+M", also: "right click", does: "its menu: move it to a category, and more", run: () => {
+                const row = root.selectedIndex >= 0 ? listView.itemAtIndex(root.selectedIndex) : null;
+                if (row) root.askCategory(row.modelData, row, 30, row.height);
+            } },
+            { keys: "Ctrl+D", does: "delete the selected task", twice: () => root.selectedIndex >= 0 ? root.selectedId : "", run: () => root.removed(root.act(id => root.todos.remove(id))) },
+            { keys: "Ctrl+Z", does: "undo the last delete or clear", when: () => field.text.length === 0, run: () => { if (root.todos.undo()) hint.undo = false; } },
+            { keys: "Escape", does: "clear what you typed", when: () => field.text.length > 0, run: () => field.text = "" },
+            { keys: "Ctrl+L / Ctrl+H", does: "the next category, or the one before", run: at => categories.step(at ? -1 : 1) },
+            { keys: "Right / Left", does: "the same, while the field is empty", when: () => field.text.length === 0, run: at => categories.step(at ? -1 : 1) }
+        ]],
+        categories.keys
+    ]
 
     readonly property var ordered: {
         let list = (root.todos ? root.todos.shown : []).slice();
@@ -171,7 +168,7 @@ Item {
                 if (field.text.trim().length > 0) { if (root.todos.add(field.text)) field.text = ""; }
                 else root.act(id => root.todos.toggle(id));
             }
-            onKey: event => root.handleKey(event)
+            onKey: event => Keymap.handle(event, root.keys, hint.sure)
         }
 
         Card {

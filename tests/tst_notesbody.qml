@@ -152,6 +152,18 @@ Item {
             const list = findChild(body, "notes"), at = list.currentIndex, there = at === 0 ? Qt.Key_J : Qt.Key_K, back = at === 0 ? Qt.Key_K : Qt.Key_J;
             ctrl(there); compare(list.currentIndex, 1 - at); ctrl(back); compare(list.currentIndex, at);
         }
+        function test_the_keys_while_reading() {
+            store.edit(store.current, Array(200).fill("line").join("\n\n")); store.addTab(store.make({ text: "other" })); ctrl(Qt.Key_L); wait(20); ctrl(Qt.Key_U); wait(20);
+            const long = store.note.text, page = findChild(body, "rendered").parent.parent; verify(long.length > 500);
+            keyClick(Qt.Key_Down); compare(page.contentY, 40); keyClick(Qt.Key_Up); compare(page.contentY, 0);
+            keyClick(Qt.Key_Space); const far = page.contentY; verify(far > 100); keyClick(Qt.Key_PageUp); compare(page.contentY, 0); keyClick(Qt.Key_PageDown); compare(page.contentY, far);
+            keyClick(Qt.Key_Right); compare(store.note.text, "other"); keyClick(Qt.Key_Left); compare(store.note.text, long);
+        }
+        function test_another_key_in_the_list_calls_a_delete_off() {
+            type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_N); type("second"); ctrl(Qt.Key_S); ctrl(Qt.Key_I);
+            ctrl(Qt.Key_D); keyClick(Qt.Key_Down); keyClick(Qt.Key_Up); ctrl(Qt.Key_D);
+            compare(store.entries.length, 2);
+        }
         function titles() { return store.entries.map(e => e.title); }
         function test_deleting_from_the_list() {
             type("first"); ctrl(Qt.Key_S); ctrl(Qt.Key_W);

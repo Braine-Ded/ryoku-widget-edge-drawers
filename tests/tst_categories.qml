@@ -59,6 +59,23 @@ Item {
             compare(part("age").text, row.want);
         }
 
+        // ── its keys ──
+        function test_the_keys_of_the_list() {
+            store.add("new"); show(); const done = () => store.shown.filter(t => t.done).map(t => t.text);
+            fakeCtl.changed = { sort: "newest" }; wait(0);
+            keyClick(Qt.Key_Down); keyClick(Qt.Key_J, Qt.ControlModifier); keyClick(Qt.Key_Return); compare(done(), ["old"]);
+            keyClick(Qt.Key_K, Qt.ControlModifier); keyClick(Qt.Key_Return); compare(done().sort(), ["new", "old"]);
+            keyClick(Qt.Key_Down); keyClick(Qt.Key_Up); keyClick(Qt.Key_Return); compare(done(), ["old"]);
+            keyClick(Qt.Key_E, Qt.ControlModifier); wait(0); type("better"); keyClick(Qt.Key_Return); compare(texts().sort(), ["better", "old"]);
+        }
+        function test_escape_empties_the_field() {
+            show(); type("milk"); compare(body.busy, true); keyClick(Qt.Key_Escape); compare(body.busy, false); compare(texts(), ["old"]);
+        }
+        function test_the_arrows_go_through_categories_only_while_nothing_is_typed() {
+            make("Work"); show(); keyClick(Qt.Key_Right); compare(store.category, "Work"); keyClick(Qt.Key_Left); compare(store.category, "");
+            type("ab"); keyClick(Qt.Key_Right); keyClick(Qt.Key_Left); compare(store.category, "");
+        }
+
         // ── the store ──
         function test_what_you_had_is_under_all() {
             make("Work"); compare(texts(), ["old"]);

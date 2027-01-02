@@ -4,13 +4,15 @@ import "kit"
 import "cyber.js" as Cyber
 
 // A drawer's title, with what the style puts before it, and the ruler under the
-// whole header where the style has one. Fills the header it is put in, up to `end`.
+// whole header where the style has one. Fills the header it is put in, from `start` up to
+// `end`; one without an icon, as of a page inside a drawer, has nothing before it.
 Item {
     id: title
     required property real fs
     required property string text
     property string icon: ""
-    property real end: 0                 // kept free at the right
+    property real start: 0               // kept free at the left
+    property real end: 0                 // and at the right
     readonly property var trim: Theme.trim
 
     anchors.fill: parent
@@ -18,7 +20,9 @@ Item {
         id: badge
         readonly property bool disc: title.trim.badge === "disc"
         readonly property bool sign: title.trim.badge === "section"
-        visible: title.trim.badge !== "" && (badge.sign || title.icon !== "")
+        visible: title.trim.badge !== "" && title.icon !== ""
+        anchors.left: parent.left
+        anchors.leftMargin: title.start
         anchors.verticalCenter: parent.verticalCenter
         width: !badge.visible ? 0 : badge.disc ? parent.height : mark.implicitWidth
         height: parent.height

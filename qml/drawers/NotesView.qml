@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "kit"
 import "notes.js" as Notes
+import "keys.js" as Keymap
 
 // The notes drawer's page: the categories once there are any (CategoryRow.qml),
 // the open notes of the one shown as tabs, and below them the note, the list of all
@@ -122,35 +123,57 @@ FocusScope {
     }
 
     Twice { id: sure }
-    function bin(event) {
-        const e = root.chosen().e;
-        if (e && sure.press(root.keyOf(e), event)) root.store.trash.removeEntry(e);
-    }
-    function handleKey(event) {
-        sure.seen(event);
-        const mods = event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier | Qt.AltModifier);
-        const ctrl = mods === Qt.ControlModifier, both = mods === (Qt.ControlModifier | Qt.ShiftModifier);
-        const s = root.store, k = event.key;
-        if (categories.handleKey(event)) {}
-        else if (root.page !== "path" && k === Qt.Key_F2 && mods === 0) root.rename(root.chosen().e);
-        else if (root.page !== "path" && ctrl && k === Qt.Key_M) { const c = root.chosen(); if (c.e && c.item) root.askNote(c.e, c.item, 10, c.item.height); }
-        else if (ctrl && k === Qt.Key_S) s.save();
-        else if (both && k === Qt.Key_S) root.askPath(true);
-        else if (ctrl && k === Qt.Key_O) root.askPath(false);
-        else if (ctrl && k === Qt.Key_N) root.create();
-        else if (ctrl && k === Qt.Key_I) root.toggleList();
-        else if (ctrl && k === Qt.Key_W) s.closeTab(s.current);
-        else if (root.page === "list" && ctrl && (k === Qt.Key_L || k === Qt.Key_H)) categories.step(k === Qt.Key_L ? 1 : -1);
-        else if (root.page === "note" && ctrl && (k === Qt.Key_L || k === Qt.Key_H)) s.step(k === Qt.Key_L ? 1 : -1);
-        else if (root.page === "note" && ctrl && (k === Qt.Key_J || k === Qt.Key_K)) { const p = root.reading ? reader : root.editor; if (p) p.scroll(k === Qt.Key_J ? 40 : -40); }
-        else if (root.page !== "path" && ctrl && k === Qt.Key_D) root.bin(event);
-        else if (root.page !== "path" && ctrl && k === Qt.Key_U) root.toggleReading();
-        else if (ctrl && k === Qt.Key_Z && s.trash.deleted) s.trash.undoDelete();
-        else if (k === Qt.Key_Escape && root.page !== "note") root.show("note");
-        else return;
-        event.accepted = true;
-    }
-    Keys.onPressed: event => root.handleKey(event)
+    readonly property var bin: ({
+        twice: () => { const e = root.chosen().e; return e ? root.keyOf(e) : ""; },
+        run: () => root.store.trash.removeEntry(root.chosen().e)
+    })
+    function onPage(...pages) { return () => pages.indexOf(root.page) >= 0; }
+    readonly property var keys: [
+        ["Notes", [
+            { keys: "Ctrl+S", does: "save; a dot on the tab means unsaved", run: () => root.store.save() },
+            { keys: "Ctrl+Shift+S", does: "save in another place; the note moves there", run: () => root.askPath(true) },
+            { keys: "Ctrl+N", does: "new note, in the category shown", run: () => root.create() },
+            { keys: "F2", also: "double click its tab", does: "name it; until then it goes by its first line", when: root.onPage("note", "list"), run: () => root.rename(root.chosen().e) },
+            { keys: "Ctrl+M", also: "right click", does: "its menu: move it to a category, and more", when: root.onPage("note", "list"), run: () => {
+                const c = root.chosen();
+                if (c.e && c.item) root.askNote(c.e, c.item, 10, c.item.height);
+            } },
+            { keys: "Ctrl+O", does: "open a .md or .txt file", run: () => root.askPath(false) },
+            { keys: "Ctrl+I", does: "all notes, or back", run: () => root.toggleList() },
+            { keys: "Ctrl+D", does: "delete this note, to the trash", when: root.onPage("note", "list"), twice: root.bin.twice, run: root.bin.run },
+            { keys: "Ctrl+Z", does: "undo; right after deleting, bring it back", when: () => !!root.store.trash.deleted, run: () => root.store.trash.undoDelete() },
+            { keys: "Ctrl+U", does: "read it as Markdown, or write", when: root.onPage("note", "list"), run: () => root.toggleReading() },
+            { keys: "Escape", does: "back to the note, from the list or a path", when: root.onPage("list", "path"), run: () => root.show("note") }
+        ]],
+        ["Tabs", [
+            { keys: "Ctrl+L / Ctrl+H", does: "the next open note, or the one before", when: root.onPage("note"), run: at => root.store.step(at ? -1 : 1) },
+            { keys: "Ctrl+J / Ctrl+K", does: "scroll the note down, or up", when: root.onPage("note"), run: at => { const p = root.reading ? reader : root.editor; if (p) p.scroll(at ? -40 : 40); } },
+            { keys: "Ctrl+W", also: "middle click", does: "close the tab; the note stays", run: () => root.store.closeTab(root.store.current) }
+        ]],
+        ["In the list of all notes", [
+            { keys: "Up / Down, Ctrl+K / Ctrl+J", does: "select a note", when: () => listView.activeFocus, run: at => { if (at) listView.incrementCurrentIndex(); else listView.decrementCurrentIndex(); } },
+            { keys: "Enter", does: "open it", when: () => listView.activeFocus, run: () => root.openEntry(listView.current) },
+            { keys: "Delete", does: "delete it, as Ctrl+D does", when: () => listView.activeFocus, twice: root.bin.twice, run: root.bin.run },
+            { keys: "Right / Left", does: "the next category, or the one before", when: () => listView.activeFocus, run: at => categories.step(at ? -1 : 1) },
+            { keys: "Ctrl+L / Ctrl+H", does: "the same", when: root.onPage("list"), run: at => categories.step(at ? -1 : 1) }
+        ]],
+        ["While reading", [
+            { keys: "Down / Up", does: "scroll", when: () => reader.activeFocus, run: at => reader.scroll(at ? -40 : 40) },
+            { keys: "Page Down / Page Up, Space", does: "scroll by a screenful", when: () => reader.activeFocus, run: at => reader.scroll(reader.height * (at ? -0.9 : 0.9)) },
+            { keys: "Right / Left", does: "the next open note, or the one before", when: () => reader.activeFocus, run: at => root.store.step(at ? -1 : 1) }
+        ]],
+        categories.keys,
+        ["Vim keys, when on", [
+            { also: "h j k l  w b e  0 ^ $  gg G", does: "move" },
+            { also: "f F t T  ; ,", does: "find in the line" },
+            { also: "i a I A o O", does: "type" },
+            { also: "d c y, x D C, dd cc yy", does: "delete, change, copy" },
+            { also: "iw aw i\" a( ...", does: "inside, around, as in ciw" },
+            { also: "v V  p P  u U", does: "select, paste, undo and redo" },
+            { also: ":w :q :wq", does: "save, close the tab, both" }
+        ]]
+    ]
+    Keys.onPressed: event => Keymap.handle(event, root.keys, sure)
 
     DrawerHeader {
         id: header
@@ -206,7 +229,7 @@ FocusScope {
                 vimShared: root.vimShared
                 live: root.live
                 onCommand: line => root.vimCommand(line)
-                onKey: event => root.handleKey(event)
+                onKey: event => Keymap.handle(event, root.keys, sure)
             }
         }
 
@@ -216,15 +239,6 @@ FocusScope {
             anchors.fill: parent
             visible: root.page === "note" && root.reading
             contentHeight: rendered.implicitHeight
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Down) reader.scroll(40);
-                else if (event.key === Qt.Key_Up) reader.scroll(-40);
-                else if (event.key === Qt.Key_Right || event.key === Qt.Key_Left) root.store.step(event.key === Qt.Key_Right ? 1 : -1);
-                else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Space) reader.scroll(reader.height * 0.9);
-                else if (event.key === Qt.Key_PageUp) reader.scroll(-reader.height * 0.9);
-                else return;
-                event.accepted = true;
-            }
             Text {
                 id: rendered
                 objectName: "rendered"
@@ -246,7 +260,6 @@ FocusScope {
             view: root
             anchors.fill: parent
             visible: root.page === "list"
-            onStepped: by => categories.step(by)
         }
 
         NotePath {
@@ -257,7 +270,7 @@ FocusScope {
             store: root.store
             fs: root.fs
             onDone: root.show("note")
-            onKey: event => root.handleKey(event)
+            onKey: event => Keymap.handle(event, root.keys, sure)
         }
     }
 

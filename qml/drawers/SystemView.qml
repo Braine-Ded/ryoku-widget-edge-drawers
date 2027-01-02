@@ -4,6 +4,7 @@ import Quickshell.Io
 import "kit"
 import "sysinfo.js" as Sys
 import "kept.js" as Kept
+import "keys.js" as Keymap
 
 // The system drawer's page: the machine at a glance, in compact rows.
 // It reads only while showing (`live`), once a second, through
@@ -169,12 +170,10 @@ FocusScope {
     DrawerHeader { id: header; ctl: root.ctl; title: "System"; icon: "monitoring" }
 
     // a drawer set shorter than its rows scrolls
-    Keys.onPressed: event => {
-        const ctrl = event.modifiers === Qt.ControlModifier, down = event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J);
-        if (!down && event.key !== Qt.Key_Up && !(ctrl && event.key === Qt.Key_K)) return;
-        flick.scroll(down ? root.rowH : -root.rowH);
-        event.accepted = true;
-    }
+    readonly property var keys: [["Readings", [
+        { keys: "Up / Down, Ctrl+K / Ctrl+J", does: "scroll, when the drawer is too short for them all", run: at => flick.scroll(at ? root.rowH : -root.rowH) }
+    ]]]
+    Keys.onPressed: event => Keymap.handle(event, root.keys)
     Card {
         id: card
         anchors.top: header.bottom

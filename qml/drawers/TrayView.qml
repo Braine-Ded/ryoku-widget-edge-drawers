@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "kit"
 import "tray.js" as Tray
+import "keys.js" as Keymap
 
 // The tray drawer's page: the apps, or in their place one app's menu, a level
 // at a time. There is no field: letters select by name.
@@ -89,28 +90,32 @@ FocusScope {
         if (!row || root.inMenu || !root.tray.setHidden(row.key, !row.hidden)) return;
         if (root.index < 0 && at >= 0) root.select(Math.min(at, root.apps.length - 1));
     }
+    function free() { return !root.inMenu; }
+    readonly property var keys: [
+        ["Apps", [
+            { keys: "Up / Down, Ctrl+K / Ctrl+J", does: "select an app", run: at => root.select(at ? Tray.step(root.rows, root.index, 1) : root.index < 0 ? -1 : Tray.step(root.rows, root.index, -1)) },
+            { also: "Letters", does: "select an app by its name" },
+            { keys: "Enter", also: "click", does: "open it", when: root.free, run: () => root.use(root.index, true) },
+            { keys: "Right, Ctrl+L, Ctrl+M", also: "right click", does: "show its menu", when: root.free, run: () => root.openMenu(root.current, true) },
+            { keys: "Shift+Enter", also: "middle click", does: "its second action, if it has one", run: () => root.useSecond(root.current) },
+            { keys: "Page Up / Page Down", also: "wheel over the icon", does: "scroll on it, such as for a volume", when: () => root.free() && !!root.current, run: at => root.tray.scroll(root.current.key, at ? -1 : 1) },
+            { keys: "Ctrl+D", does: "bring it back, if it is hidden", when: () => root.free() && !!root.current && root.current.hidden, run: () => root.hide(root.current) },
+            { keys: "Ctrl+D", does: "hide it", twice: () => root.free() && root.current ? root.current.key : "", run: () => root.hide(root.current) },
+            { keys: "Ctrl+I", does: "list the hidden ones too", run: () => root.showHidden = !root.showHidden && root.hiddenCount > 0 }
+        ]],
+        ["Menus", [
+            { keys: "Enter", does: "choose", when: () => root.inMenu, run: () => root.use(root.index, true) },
+            { keys: "Right / Left, Ctrl+L / Ctrl+H", does: "into a submenu, and back", when: () => root.inMenu, run: at => { if (at) root.back(true); else if (root.current && root.current.more) root.use(root.index, true); } },
+            { keys: "Backspace, Escape", does: "back", when: () => root.inMenu, run: () => root.back(true) },
+            { keys: "Ctrl+M", does: "back to the apps", when: () => root.inMenu, run: () => root.openKey = "" }
+        ]]
+    ]
     Keys.onPressed: event => {
-        hint.sure.seen(event);
-        const mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier);
-        const ctrl = mods === Qt.ControlModifier, enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) root.select(Tray.step(root.rows, root.index, 1));
-        else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) root.select(root.index < 0 ? -1 : Tray.step(root.rows, root.index, -1));
-        else if (enter && mods === Qt.ShiftModifier) root.useSecond(root.current);
-        else if (enter) root.use(root.index, true);
-        else if (event.key === Qt.Key_Right || (ctrl && event.key === Qt.Key_L)) { if (!root.inMenu) root.openMenu(root.current, true); else if (root.current && root.current.more) root.use(root.index, true); }
-        else if (root.inMenu && [Qt.Key_Left, Qt.Key_Backspace, Qt.Key_Escape].indexOf(event.key) >= 0 || root.inMenu && ctrl && event.key === Qt.Key_H) root.back(true);
-        else if (!root.inMenu && root.current && (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)) root.tray.scroll(root.current.key, event.key === Qt.Key_PageUp ? 1 : -1);
-        else if (ctrl && event.key === Qt.Key_M) { if (root.inMenu) root.openKey = ""; else root.openMenu(root.current, true); }
-        else if (ctrl && event.key === Qt.Key_D) {
-            const app = root.inMenu ? null : root.current;
-            if (app && (app.hidden || hint.sure.press(app.key, event))) root.hide(app);
-        }
-        else if (ctrl && event.key === Qt.Key_I) root.showHidden = !root.showHidden && root.hiddenCount > 0;
-        else if ((mods & ~Qt.ShiftModifier) === 0 && event.text.trim() !== "" && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Backspace && event.key !== Qt.Key_Delete) {
-            root.typed += event.text; typing.restart();
-            root.select(Tray.find(root.rows, root.typed, root.index));
-        }
-        else return;
+        if (Keymap.handle(event, root.keys, hint.sure)) return;
+        const text = event.text.trim();
+        if (text === "" || event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier) || [Qt.Key_Escape, Qt.Key_Backspace, Qt.Key_Delete].indexOf(event.key) >= 0) return;
+        root.typed += event.text; typing.restart();
+        root.select(Tray.find(root.rows, root.typed, root.index));
         event.accepted = true;
     }
 

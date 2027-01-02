@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.SystemTray
 import Lithic
 import shell.modules.desktop.Singletons as Desktop
+import "../qml/drawers/keys.js" as Keymap
 import "../qml/drawers"
 import "../qml/drawers/kit"
 
@@ -77,6 +78,21 @@ Item {
                 d.page = page; wait(20);
                 pin(); compare(d.mode, "pinned", page); pin(); compare(d.mode, "used", page);
             }
+        }
+        // a misspelt key would do nothing, and one without words would be a secret
+        function test_every_key_is_real_and_in_the_help_data() { return each_data(); }
+        function test_every_key_is_real_and_in_the_help(row) {
+            const d = show(row.tag); d.page = "help"; wait(20);
+            const seen = [], walk = i => { if (i.text) seen.push(i.text); for (const c of i.children) walk(c); }; walk(slot.item);
+            for (const [, entries] of slot.item.view.keys.concat(slot.item.keys)) for (const e of entries) {
+                for (const k of [].concat(...Keymap.all(e))) verify(k.key > 0 && k.mods >= 0, e.keys);
+                verify(e.does, e.keys); verify(seen.indexOf(e.does) >= 0, e.does); verify(!e.keys || seen.some(t => t.indexOf(e.keys) === 0), e.keys);
+            }
+        }
+        function test_tab_moves_between_settings() {
+            const d = show("system"); d.page = "settings"; wait(20);
+            keyClick(Qt.Key_Tab); const first = pageOf(part("set-gap")).current; verify(first);
+            keyClick(Qt.Key_Tab); verify(pageOf(part("set-gap")).current !== first); keyClick(Qt.Key_Backtab, Qt.ShiftModifier); compare(pageOf(part("set-gap")).current, first);
         }
         function test_ctrl_p_in_a_note_with_vim_keys() {
             const d = show("notes"); d.set("vim", true); wait(20);

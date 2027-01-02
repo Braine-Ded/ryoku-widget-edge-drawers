@@ -4,6 +4,7 @@ import "kit"
 import "layout.js" as Layout
 import "kept.js" as Kept
 import "shared.js" as Shared
+import "keys.js" as Keymap
 
 // A drawer's settings page. Every control goes through the drawer's DrawerCtl,
 // which hands it to the set. Where the drawer sits is set in the Arrange view.
@@ -89,16 +90,12 @@ Page {
         if (root.visible) root.unfolded = Kept.state.unfolded;
         else { root.current = null; root.flick.contentY = 0; }
     }
-    Keys.onPressed: event => {
-        const ctrl = (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.ShiftModifier));
-        const k = event.key;
-        if (k === Qt.Key_Down || k === Qt.Key_Tab || (ctrl && k === Qt.Key_J)) root.moveBy(1);
-        else if (k === Qt.Key_Up || k === Qt.Key_Backtab || (ctrl && k === Qt.Key_K)) root.moveBy(-1);
-        else if (root.current && (k === Qt.Key_Left || k === Qt.Key_Right || (ctrl && (k === Qt.Key_H || k === Qt.Key_L)))) root.current.nudge(k === Qt.Key_Right || k === Qt.Key_L ? 1 : -1);
-        else if (root.current && (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space)) root.current.activate();
-        else return;
-        event.accepted = true;
-    }
+    readonly property var keys: [["Settings", [
+        { keys: "Up / Down, Shift+Tab / Tab, Ctrl+K / Ctrl+J", does: "move between settings", run: at => root.moveBy(at ? 1 : -1) },
+        { keys: "Left / Right, Ctrl+H / Ctrl+L", does: "change the setting", when: () => !!root.current, run: at => root.current.nudge(at ? 1 : -1) },
+        { keys: "Enter, Space", does: "flip a switch, the next choice, or type", when: () => !!root.current, run: () => root.current.activate() }
+    ]]]
+    Keys.onPressed: event => Keymap.handle(event, root.keys)
     // `label` is the row's; its controls lie beside the solid part, in their own colours
     component Mark: RowPlate {
         property Item label: null

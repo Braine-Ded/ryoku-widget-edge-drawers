@@ -115,6 +115,12 @@ Item {
         }
 
         // ── menus ──
+        function test_the_other_keys_of_the_list_and_the_menu() {
+            const ctrl = k => { keyClick(k, Qt.ControlModifier); wait(20); };
+            ctrl(Qt.Key_J); compare(at(), "Chat"); ctrl(Qt.Key_J); compare(at(), "Music player"); ctrl(Qt.Key_K); compare(at(), "Chat");
+            ctrl(Qt.Key_M); compare(names()[0], "Chat"); ctrl(Qt.Key_M); compare(names(), ["Chat", "Music player", "Sync"]);
+            for (const leave of [Qt.Key_Backspace, Qt.Key_Escape]) { ctrl(Qt.Key_L); compare(names()[0], "Chat"); keyClick(leave); wait(20); compare(names().length, 3); }
+        }
         function menu() { keyClick("c"); keyClick(Qt.Key_Right); wait(20); }
         function test_a_menu_takes_the_lists_place() {
             menu(); compare(names(), ["Chat", "Paused", "-", "Mute", "More", "Quit"]);
