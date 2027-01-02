@@ -84,7 +84,7 @@ Item {
                 lines: cy.plate.well ? [Cyber.box(0, 2, 3, s.height - s.cut - 4)] : []
             }
             // a chosen row: its solid part, or if that is all of it, a chip in the cut
-            // corner, which is how Lithic marks one
+            // corner
             Filled {
                 readonly property bool on: cy.plate.lit && cy.row
                 readonly property real to: Math.min(cy.plate.split, s.width)

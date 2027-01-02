@@ -2,7 +2,6 @@ import QtQuick
 import QtTest
 import Quickshell.Io
 import "../qml/drawers"
-import "../qml/drawers/leader.js" as Leader
 import "../qml/drawers/categories.js" as Categories
 
 // Categories of tasks, and the row of tabs and the menu both drawers share.
@@ -19,7 +18,7 @@ Item {
         property var store
         property var body: null
         function init() {
-            Fake.reset(); fakeCtl.reset(); Leader.state.notice = ""; Leader.state.undo = [];
+            Fake.reset(); fakeCtl.reset();
             Fake.files["/s/todos.json"] = JSON.stringify([{ id: "1", text: "old", done: false, created: 1 }]);
             begin();
         }

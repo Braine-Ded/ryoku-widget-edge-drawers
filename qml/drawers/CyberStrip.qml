@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "kit"
-import "cyber.js" as Cyber
 
 // The body of an edge strip in the Cyber style: a plate with slanted ends, slashes before
 // the far one and a line alongside. Ends and slashes stop growing where a strip gets

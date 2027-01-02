@@ -111,7 +111,7 @@ Item {
     Component {
         id: ryoku
         Item {
-            Loader { anchors.fill: parent; Component.onCompleted: setSource("kit/RyokuStrip.qml", { strip: strip }) }
+            RyokuStrip { anchors.fill: parent; strip: strip.me }
             Name {}
         }
     }

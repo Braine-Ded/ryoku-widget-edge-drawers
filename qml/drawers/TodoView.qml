@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Controls
 import "kit"
 import "list.js" as List
-import "look.js" as Look
 
 // The task list: header (settings, pin, close), the categories once there are
 // any (CategoryRow.qml), the add field, the tasks and a

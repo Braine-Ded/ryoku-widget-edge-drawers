@@ -5,7 +5,8 @@ import Lithic
 // quarters under it, and the bar of the other styles in theirs.
 Item {
     id: gauge
-    required property Item meter
+    required property real part
+    required property bool high
     readonly property bool ruled: Theme.ryoku.ruled
 
     Blade {
@@ -14,8 +15,8 @@ Item {
         height: 5
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: gauge.ruled ? -2 : 0
-        fraction: gauge.meter.part
-        fill: gauge.meter.high ? Lithic.amber : Lithic.sel
+        fraction: gauge.part
+        fill: gauge.high ? Lithic.amber : Lithic.sel
         track: Lithic.paint("progressRest")
     }
     Repeater {

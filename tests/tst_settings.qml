@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../qml/drawers/settings.js" as Settings
 
-// How stored settings (plugins.json), unsaved edits and defaults combine, and
+// How stored settings, unsaved edits and defaults combine, and
 // what gets written back: the layout, stored whole under "layout", and each
 // drawer's own settings, one object under the drawer's id.
 TestCase {
@@ -67,7 +67,7 @@ TestCase {
         compare(JSON.stringify(out), JSON.stringify({ layout: leftLayout, todo: { strip: true } }));
     }
 
-    // every write rebuilds the plugin's service, so nothing is written when
+    // other programs watch the file, so nothing is written when
     // the edits say what is already stored
     function test_nothing_to_write_data() {
         return [
@@ -82,7 +82,7 @@ TestCase {
         compare(JSON.stringify(Settings.changes(data.stored, data.pending)), "{}");
     }
 
-    // after a save, plugins.json reloads; edits it now carries are dropped,
+    // after a save the file is read again; edits it now carries are dropped,
     // edits made since are kept
     function test_settle_keeps_only_edits_not_yet_stored() {
         const left = Settings.settle({ layout: defaults.layout, todo: { width: 440 } },
@@ -105,10 +105,6 @@ TestCase {
         const cfg = Settings.resolve(withShared, data.stored, {});
         for (const id of ["todo", "system"]) compare(cfg[id][data.key], data.want, id);
         compare(cfg.todo.width, 360);
-    }
-    function test_what_is_given_wins_over_an_old_stored_copy() {
-        const cfg = Settings.resolve(withShared, { stripStyle: "line" }, {}, { stripStyle: "cyber" });
-        compare([cfg.shared.stripStyle, cfg.todo.stripStyle], ["cyber", "cyber"]);
     }
     function test_unsaved_shared_edit_wins_and_is_written_flat() {
         const stored = { stripLabel: true }, pending = { stripLabel: false };

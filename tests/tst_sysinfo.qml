@@ -3,7 +3,7 @@ import QtTest
 import Quickshell.Io
 import "../qml/drawers"
 import "../qml/drawers/sysinfo.js" as Sys
-import "../qml/drawers/leader.js" as Leader
+import "../qml/drawers/kept.js" as Kept
 import "fixtures/tigerlake.js" as Tiger
 
 // Turning bin/edge-drawers-sysinfo's text into readings. Expected values are
@@ -194,7 +194,7 @@ TestCase {
         Fake.finishAll();
     }
     function opened(first) {
-        Fake.reset(); Leader.state.sysShape = null;
+        Fake.reset(); Kept.state.hardware = null;
         const view = createTemporaryObject(viewType, this);
         reads(view, first);                             // the one run at load
         view.live = true;
@@ -211,7 +211,7 @@ TestCase {
         compare(view.implicitHeight, height);
         next(view); reads(view, "");                    // and the one after it
         compare(view.disks.map(d => d.used), [40, 10]);
-        compare(Leader.state.sysShape.disks, 2);
+        compare(Kept.state.hardware.disks, 2);
     }
     function test_opened_without_disks_it_has_an_empty_row_for_each() {
         const view = opened(twoDisks), height = view.implicitHeight;
@@ -252,14 +252,14 @@ TestCase {
         compare(Sys.push(old, null).length, 30);
     }
     function test_a_drawer_opened_again_has_its_last_graph() {
-        Leader.state.sysGraphs = null;
+        Kept.state.graphs = null;
         const view = opened(twoDisks);
         view.cpuHist = [5, 6]; view.downHist = [100];
         view.live = false;
         compare(view.cpuHist, []); compare(view.old.cpu, [5, 6]); compare(view.old.down, [100]);
-        compare(Leader.state.sysGraphs.cpu, [5, 6]);
+        compare(Kept.state.graphs.cpu, [5, 6]);
         view.live = true; view.cpuHist = [9]; view.live = false;
         compare(view.old.cpu, [5, 6, 9]);
-        Leader.state.sysGraphs = null;
+        Kept.state.graphs = null;
     }
 }

@@ -19,7 +19,6 @@ Item {
 
     readonly property var cfg: root.ctl.cfg
     readonly property var look: Look.of(root.cfg.stripStyle)
-    readonly property color inkOnToday: Theme.accentInk
     readonly property real fs: root.cfg.fontSize
     readonly property real rowH: Math.round(root.fs * 2.5)
     readonly property real cellH: Math.round(root.fs * 2.3)
@@ -234,7 +233,7 @@ Item {
                                 anchors.verticalCenterOffset: -1
                                 cfg: root.cfg
                                 text: cell.d.day
-                                color: cell.isToday ? root.inkOnToday : cell.d.inMonth ? Theme.bright : Theme.faint
+                                color: cell.isToday ? Theme.accentInk : cell.d.inMonth ? Theme.bright : Theme.faint
                                 strong: cell.isToday
                             }
                             Rectangle {
@@ -245,7 +244,7 @@ Item {
                                 height: 4
                                 radius: Math.min(2, root.look.inner)
                                 visible: (void root.events.events, root.events.hasEvents(cell.d.key))
-                                color: cell.isToday ? root.inkOnToday : Theme.accent
+                                color: cell.isToday ? Theme.accentInk : Theme.accent
                             }
                             MouseArea {
                                 id: area

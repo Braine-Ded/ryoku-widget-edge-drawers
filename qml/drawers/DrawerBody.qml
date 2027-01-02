@@ -3,7 +3,7 @@ import "look.js" as Look
 
 // What every drawer's content is made of: its own page, its settings and its
 // keys. This moves between them, and passes on what the drawer's window
-// (Drawer.qml), or the quick view (content/Widget.qml), needs to know.
+// (Drawer.qml) needs to know.
 //
 // `view` is the drawer's own page: an Item with `busy` (don't close on leave),
 // `focusInput()`, and its heights without a set one: `implicitHeight` (now),

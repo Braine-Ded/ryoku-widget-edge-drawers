@@ -3,19 +3,18 @@ import Quickshell.Io
 import shell.services as Ryoku
 import shell.modules.desktop.Singletons as Desktop
 import "../qml/drawers"
-import "../qml/drawers/leader.js" as Leader
+import "../qml/drawers/kept.js" as Kept
 
 // What Ryoku does with the widget: a tile on a monitor, and a settings file.
 Item {
     id: host
     readonly property string file: "/home/test/.config/ryoku/subshells/edge-drawers/settings.json"
     readonly property string kept: "/home/test/.local/state/ryoku/subshells/edge-drawers"
-    readonly property string plugins: "/home/test/.config/ryoku/plugins.json"
     Component { id: setType; Main {} }
     Component { id: tileType; QtObject { property string monitor: "TEST-1" } }
     function reset() {
         Fake.reset();
-        Object.assign(Leader.state, { drawers: {}, pending: {}, unfolded: {}, arrangeScreen: "" });
+        Kept.state.unfolded = {};
         Desktop.Config.on = { "TEST-1": true };
         Desktop.Config.style = "ryoku";
         Ryoku.Shells.folder = Ryoku.Shells.here;

@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import "kit"
 import "layout.js" as Layout
-import "leader.js" as Leader
+import "kept.js" as Kept
 import "shared.js" as Shared
 
 // A drawer's settings page. Every control goes through the drawer's DrawerCtl,
@@ -54,9 +54,9 @@ FocusScope {
     readonly property var rows: root.common.concat(root.own)
 
     // the groups that fold and are open now, by heading; the same in every drawer
-    property var unfolded: Leader.state.unfolded
+    property var unfolded: Kept.state.unfolded
     function flip(heading) {
-        root.unfolded = Leader.state.unfolded = Object.assign({}, root.unfolded, { [heading]: !root.unfolded[heading] });
+        root.unfolded = Kept.state.unfolded = Object.assign({}, root.unfolded, { [heading]: !root.unfolded[heading] });
         // a row that is gone can't stay the one the keys change
         if (root.current && !root.controls().includes(root.current)) root.current = null;
     }
@@ -91,7 +91,7 @@ FocusScope {
         else if (y + h > flick.contentY + flick.height) flick.contentY = y + h - flick.height;
     }
     onVisibleChanged: {
-        if (root.visible) root.unfolded = Leader.state.unfolded;
+        if (root.visible) root.unfolded = Kept.state.unfolded;
         else { root.current = null; flick.contentY = 0; }
     }
     Keys.onPressed: event => {
@@ -118,7 +118,7 @@ FocusScope {
         required property var row
         cfg: root.cfg
         text: row.heading
-        leftPadding: Theme.follows ? 6 : 0      // in line with its rows, on their card
+        leftPadding: Theme.trim.sheets ? 6 : 0      // in line with its rows, on their card
         topPadding: 10
     }
     // a heading that shows or hides its rows: Right opens it, Left closes it
@@ -281,32 +281,16 @@ FocusScope {
         height: root.fs * 2.4
         Mark { id: tgm; visible: root.current === tg; label: tgl }
         RowLabel { id: tgl; color: tgm.visible ? tgm.on(Theme.bright) : Theme.bright; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; text: tg.row.label; width: parent.width - sw.width - 14 }
-        Item {
+        StyleSwitch {
             id: sw
-            readonly property bool own: root.cfg.stripStyle === "ryoku"
-            // Ryoku's is as large as its style says, unless the row is too low for it
-            readonly property real fit: picture.item ? Math.min(1, (tg.height - 2) / picture.item.height) : 1
             anchors.right: parent.right
             anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
-            width: picture.item ? picture.item.width * sw.fit : root.fs * 3.2
-            height: picture.item ? picture.item.height * sw.fit : root.fs * 1.7
-            Loader {
-                id: picture
-                scale: sw.fit
-                transformOrigin: Item.TopLeft
-                function show() { if (sw.own) picture.setSource("kit/RyokuSwitch.qml", { row: tg, hot: Qt.binding(() => flip.containsMouse) }); else picture.source = ""; }
-                Component.onCompleted: picture.show()
-            }
-            onOwnChanged: picture.show()
-            CyberSwitch { visible: !sw.own; anchors.fill: parent; on: tg.value; hot: flip.containsMouse }
-            MouseArea {
-                id: flip
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: tg.pick(!tg.value)
-            }
+            style: root.cfg.stripStyle
+            fs: root.fs
+            room: tg.height
+            on: tg.value
+            onClicked: tg.pick(!tg.value)
         }
     }
 

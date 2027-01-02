@@ -12,9 +12,7 @@ import "../../../drawers/notes.js" as Notes
 Column {
     id: pane
 
-    property string widget: ""           // set by Ryoku
-    property var config: null
-    property string faceId: ""
+    property string faceId: ""           // set by Ryoku
     readonly property bool openFirst: true
     property var set: DrawerSet
     readonly property var tile: pane.set.cfg.tile
@@ -129,22 +127,6 @@ Column {
     // above the first heading Ryoku shows nothing, so this is under it
     Heading { label: "Drawers" }
     Told { objectName: "problem"; text: pane.set.problem }
-    CutRect {
-        objectName: "waiting"
-        visible: pane.set.pluginOn
-        width: pane.width
-        height: wait.height + 2 * LithicTokens.space.s4
-        part: "card"
-        fill: Lithic.paint("card")
-        Column {
-            id: wait
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: LithicTokens.space.s4 }
-            spacing: LithicTokens.space.s2
-            Label { width: parent.width; wrapMode: Text.Wrap; text: "These drawers are waiting" }
-            Label { width: parent.width; wrapMode: Text.Wrap; typeRole: "detail"; text: "The old Edge drawers plugin is on, and what you see on the edges is its. Nothing you change here shows until you switch over. Its tasks and notes stay in the plugin." }
-            Plaque { objectName: "switch-over"; small: true; text: "Turn the plugin off and use these"; onClicked: pane.set.replacePlugin() }
-        }
-    }
     Repeater {
         model: pane.set.drawers
         delegate: Column {

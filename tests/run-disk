@@ -74,7 +74,7 @@ def tasks():
     check("tasks move to a new folder, their categories too", g.get("moved") == ["", ["a"], ["Work"], True], g)
     check("a folder that can't be written to is refused", g.get("locked", ["", 0])[0] != "" and g["locked"][1] == ["new", "a"], g)
     check("a list already there is used, the other left", g.get("has") == ["", ["b"]] and len(json.load(open(f"{d}/My $(x) 'tasks'/todos.json"))) == 2, g)
-    check("and back to the plugin's own folder, the list with it", g.get("back") == ["", ["b"]] and json.load(open(f"{d}/state/todos.json"))[0]["text"] == "b", g)
+    check("and back to the widget's own folder, the list with it", g.get("back") == ["", ["b"]] and json.load(open(f"{d}/state/todos.json"))[0]["text"] == "b", g)
     check("a folder that is gone is not made, and is found when it is back", g.get("gone") == [False, True] and g.get("found") == ["late"], g)
 
 def odd_files(rng):

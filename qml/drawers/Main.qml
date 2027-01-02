@@ -7,7 +7,6 @@ import Quickshell.Hyprland
 import shell.services as Ryoku
 import shell.modules.desktop.Singletons as Desktop
 import "kit"
-import "leader.js" as Leader
 import "settings.js" as Settings
 import "layout.js" as Layout
 
@@ -23,7 +22,6 @@ Item {
     id: svc
 
     // ── when it draws ──
-    // Three things that a prototype showed to go wrong, one rule each:
     // - A tile that exists is not one in use: Ryoku's widget list loads a real
     //   one as a preview. A monitor counts only if Ryoku has the tile on there.
     // - An update loads from a folder of its own, so it is a second set beside
@@ -39,25 +37,20 @@ Item {
     readonly property string folder: Qt.resolvedUrl("../..").toString().replace(/\/*$/, "/")
     readonly property bool current: Ryoku.Shells.contributions("desktopWidgets").some(c => c.itemId === "edge-drawers" && String(c.widgetUrl).startsWith(svc.folder))
     readonly property var wanted: svc.tiles.map(t => t.monitor).filter((m, i, all) => m !== "" && all.indexOf(m) === i && svc.tileOn(m))
-    // the plugin this comes from draws the same drawers and has the same IPC name
-    property bool pluginOn: false
-    function replacePlugin() { off.running = true; }     // it sees the file change
-    Process { id: off; command: ["ryoku-plugins-place", "edge-drawers", "enabled", "false"] }
-    readonly property bool barred: !svc.current || svc.pluginOn
     // nothing before the settings are known, or the strips would jump at login
-    readonly property bool asked: svc.wanted.length > 0 && !svc.barred && svc.known && rival.known
+    readonly property bool asked: svc.wanted.length > 0 && svc.current && svc.known
     property bool drawing: false
     property var monitors: []            // where they are drawn, kept while waiting
     readonly property var screens: Quickshell.screens.filter(s => svc.monitors.includes(s.name))
     onWantedChanged: if (svc.wanted.length > 0) svc.monitors = svc.wanted
     onAskedChanged: {
         if (svc.asked) { linger.stop(); Qt.callLater(svc.start); return; }
-        if (!svc.drawing || svc.barred) return;
+        if (!svc.drawing || !svc.current) return;
         // a monitor that sleeps or is plugged in again takes its tile along for a
         // moment; one the user turned off is not waited for
         if (svc.monitors.some(svc.tileOn)) linger.restart(); else svc.stop();
     }
-    onBarredChanged: if (svc.barred) svc.stop()
+    onCurrentChanged: if (!svc.current) svc.stop()
     Timer { id: linger; interval: 5000; onTriggered: if (!svc.asked) svc.stop() }
     function start() {
         if (!svc.asked || svc.drawing) return;
@@ -65,7 +58,6 @@ Item {
         svc.keep = keeper.item;
         windows.active = true;
         svc.drawing = true;
-        svc.moveStyle();
         svc.askReserved();
     }
     function stop() {
@@ -74,33 +66,10 @@ Item {
         svc.unpeek();
         if (svc.arrangeScreen !== "") svc.endArrange(); else svc.commit();
         svc.keep.flush();                // another version may read them next
-        Object.assign(Leader.state, { undo: [], undoEvents: [] });      // the files may be others' by the next start
         svc.drawing = false;
         windows.active = false;          // before what the drawers show
         keeper.active = false;
     }
-    FileView {
-        id: rival
-        property bool known: false
-        path: svc.config + "/ryoku/plugins.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: {
-            let all = null;
-            try { all = JSON.parse(rival.text()); } catch (e) {}      // half written: it is read again
-            if (all) rival.now(!!all["edge-drawers"] && all["edge-drawers"].enabled === true);
-            rival.known = true;
-        }
-        onLoadFailed: { svc.pluginOn = false; rival.known = true; }
-        // the plugin reads the same file, and still has the IPC name when it is
-        // turned off: it gets a moment to go
-        function now(on) {
-            if (on || !svc.pluginOn) { gone.stop(); svc.pluginOn = on; } else gone.restart();
-        }
-    }
-    Timer { id: gone; interval: 1000; onTriggered: svc.pluginOn = false }
-
     // ── drawers ──
     // To add a drawer: a DrawerCtl here and its defaults below. It starts off;
     // the user places it in the Arrange view.
@@ -178,7 +147,7 @@ Item {
             notes: Object.assign({}, svc.look, { width: 560, folder: "", vim: false, vimEscape: "" }),
             tray: Object.assign({}, svc.look, { stripShows: "icons", maxRows: 8 }),
             // no drawer, but kept like one's: what the tile shows on the desktop
-            tile: { shown: false, image: "", shape: "", click: "settings", command: "" }
+            tile: { shown: false, image: "", click: "settings", command: "" }
         }
     })
     readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
@@ -203,25 +172,12 @@ Item {
             return { damaged: !ok };
         }
         onProblem: text => { svc.problem = text; svc.known = true; }
-        onWritableChanged: if (settingsFile.writable) { svc.moveStyle(); svc.commit(); }
+        onWritableChanged: if (settingsFile.writable) svc.commit()
     }
-    // Ryoku's own switch for a widget, Ryoku or Original, the same on every monitor.
-    // Without Ryoku's library its style can't be drawn
-    readonly property string style: Desktop.Config.get(svc.prefix + "Style", "") === "ryoku" && Theme.ryoku !== null ? "ryoku" : "cyber"
-    // Until 1.1.0 the style was a setting of ours, with more of our own to choose from.
-    // Who had one of those gets Original, once: with the old setting gone, the switch is theirs
-    function moveStyle() {
-        const was = svc.stored.stripStyle;
-        if (was === undefined || !svc.drawing || !settingsFile.writable) return;
-        const next = Object.assign({}, svc.stored);
-        delete next.stripStyle;
-        if (!settingsFile.save(next)) return;
-        svc.stored = next;
-        if (was !== "ryoku") Desktop.Config.set(svc.prefix + "Style", "edge-drawers");
-    }
+    // Ryoku's own switch for a widget, Ryoku or Original, the same on every monitor
+    readonly property string style: Desktop.Config.get(svc.prefix + "Style", "") === "ryoku" ? "ryoku" : "cyber"
     // an edit shows at once and is dropped when the stored copy carries it
-    property var pending: Leader.state.pending
-    onPendingChanged: Leader.state.pending = svc.pending
+    property var pending: ({})
     onStoredChanged: {
         const left = Settings.settle(svc.stored, svc.pending);
         if (Object.keys(left).length !== Object.keys(svc.pending).length) svc.pending = left;
@@ -340,8 +296,7 @@ Item {
 
     // ── the Arrange view ──
     // shown on one screen; leaving it saves
-    property string arrangeScreen: Leader.state.arrangeScreen || ""
-    onArrangeScreenChanged: Leader.state.arrangeScreen = svc.arrangeScreen
+    property string arrangeScreen: ""
     function arrange() {
         if (!svc.drawing) return;        // there is nothing to show it on
         svc.unpeek();
@@ -398,6 +353,7 @@ Item {
     SystemClock { id: clock; precision: SystemClock.Minutes; enabled: svc.drawing && calendarCtl.isOn }
 
     // ── open state ──
+    property int turns: 0                // how often a drawer came to the front
     function drawer(name) { return svc.drawers.find(d => d.drawerId === name) || null; }
     function closeKeyed(except) {
         for (const d of svc.drawers) if (d.drawerId !== except && d.mode === "key") d.close();

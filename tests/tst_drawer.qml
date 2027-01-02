@@ -9,7 +9,7 @@ Item {
     width: 100; height: 100
 
     readonly property var settings: ({
-        width: 300, gap: 8, opacity: 96,
+        width: 300, gap: 8, opacity: 96, fontSize: 13,
         hoverThickness: 6, openDelay: 0, closeOnLeave: true, closeDelay: 0, pinOnClick: true,
         strip: true, stripStyle: "ryoku", stripClick: false, stripLabel: true, stripFill: true, stripThickness: 6,
         stripLength: 200, stripOpacity: 70
@@ -143,7 +143,7 @@ Item {
             compare(asked, 0);                    // later it may be another window's by right
             activate(); compare(win.letGo, false); other.destroy();
         }
-        function test_a_drawer_rebuilt_while_open_can_be_typed_in() {
+        function test_in_a_new_window_it_can_be_typed_in() {
             start("right", {}); fakeCtl.typed = ""; fakeCtl.open("TEST-1", "key"); wait(300);
             win.destroy(); wait(0); win = drawer.createObject(null); waitForRendering(win.contentItem); win.requestActivate(); wait(300);
             keyClick("z"); compare(fakeCtl.typed, "z");
@@ -225,16 +225,16 @@ Item {
             remaps.target = null;
         }
 
-        // Saving a setting makes Ryoku rebuild the plugin, open drawers and
-        // all. The new window never sees the pointer leave.
-        function test_rebuilt_while_open_data() {
+        // A monitor that wakes gets a new window while the drawer is still open. It
+        // never sees the pointer leave.
+        function test_a_new_window_while_open_data() {
             return [
                 { tag: "pointer gone: closes", mode: "hover", cfg: {}, want: "" },
                 { tag: "pinned: stays", mode: "pinned", cfg: {}, want: "pinned" },
                 { tag: "told to stay", mode: "hover", cfg: { closeOnLeave: false }, want: "hover" },
             ];
         }
-        function test_rebuilt_while_open(data) {
+        function test_a_new_window_while_open(data) {
             start("right", data.cfg);
             win.destroy(); wait(20);
             fakeCtl.openScreen = "TEST-1"; fakeCtl.mode = data.mode;
@@ -242,7 +242,7 @@ Item {
             wait(1500);
             compare(fakeCtl.mode, data.want);
         }
-        function test_rebuilt_under_the_pointer_stays_open() {
+        function test_a_new_window_under_the_pointer_stays_open() {
             start("right", {});
             win.destroy(); wait(20);
             fakeCtl.openScreen = "TEST-1"; fakeCtl.mode = "hover";
@@ -445,7 +445,7 @@ Item {
             start("right", {}); fakeCtl.open("TEST-1", "pinned"); wait(300);
             fakeSvc.closed = []; click("right", 450, 150); compare(fakeSvc.closed, ["todo"]); compare(fakeCtl.mode, "pinned");
         }
-        function test_rebuilt_while_open_it_is_in_its_place() {
+        function test_in_a_new_window_it_is_in_its_place() {
             start("right", {}); fakeCtl.open("TEST-1", "pinned"); wait(20); const p = JSON.stringify(fakeCtl.place), s = JSON.stringify(win.panelSpan);
             win.destroy(); wait(20); fakeCtl.place = null; win = drawer.createObject(null); wait(50);
             compare(JSON.stringify(fakeCtl.place), p); compare(JSON.stringify(win.panelSpan), s);

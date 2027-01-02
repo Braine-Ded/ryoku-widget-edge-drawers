@@ -47,19 +47,10 @@ Item {
 
     Loader {
         anchors.fill: parent
-        active: plate.drawn && plate.style !== "ryoku"
-        sourceComponent: cyber
+        active: plate.drawn
+        sourceComponent: plate.style === "ryoku" ? ryoku : cyber
     }
-    // by file name: it needs Ryoku's library
-    Loader {
-        id: own
-        anchors.fill: parent
-        readonly property bool on: plate.drawn && plate.style === "ryoku"
-        function show() { if (own.on) own.setSource("kit/RyokuPlate.qml", { plate: plate }); else own.source = ""; }
-        onOnChanged: own.show()
-        Component.onCompleted: own.show()
-    }
-
+    Component { id: ryoku; RyokuPlate { plate: plate.me } }
     Component { id: cyber; CyberPlate { plate: plate.me } }
     readonly property Item me: plate     // where a part's own `plate` hides the name
 }

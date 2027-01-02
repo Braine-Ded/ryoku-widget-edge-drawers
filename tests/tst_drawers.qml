@@ -6,9 +6,8 @@ import Lithic
 import shell.modules.desktop.Singletons as Desktop
 import "../qml/drawers"
 import "../qml/drawers/kit"
-import "../qml/drawers/leader.js" as Leader
 
-// What every drawer of the plugin has in common, whichever it is.
+// What every drawer has in common, whichever it is.
 Item {
     id: stage
     width: 420; height: 900
@@ -120,7 +119,7 @@ Item {
             mouseClick(part("set-Look")); compare(page.current, null);
             keyClick(Qt.Key_Right); compare(d.cfg.width, width);
         }
-        // saving rebuilds the service, and every drawer has a page of its own
+        // every drawer has a page of its own
         function test_an_open_look_stays_open_in_the_next_drawer() {
             let d = show("todo"); d.page = "settings"; wait(20); mouseClick(part("set-Look"));
             d.close(); slot.source = ""; wait(0);

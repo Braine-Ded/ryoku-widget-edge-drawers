@@ -9,13 +9,8 @@ QtObject {
     id: theme
 
     property string style: "cyber"      // the one in force; Main.qml sets it
-    // by file name, so that a Ryoku without the library only loses this style
-    property QtObject ryoku: null
-    Component.onCompleted: {
-        const look = Qt.createComponent("RyokuLook.qml");
-        if (look.status === Component.Ready) theme.ryoku = look.createObject(theme);
-    }
-    readonly property bool follows: theme.style === "ryoku" && theme.ryoku !== null
+    readonly property QtObject ryoku: RyokuLook {}
+    readonly property bool follows: theme.style === "ryoku"
 
     readonly property QtObject plain: Trim {}
     readonly property QtObject trim: theme.follows ? theme.ryoku : theme.plain

@@ -29,7 +29,8 @@ PanelWindow {
     onOutChanged: win.reveal = win.out ? 1 : 0
     readonly property real pad: Look.PAD
 
-    // set, not bound, so a drawer rebuilt while open appears in place
+    // Set, not bound: a monitor that wakes gets new windows, and a drawer that is still
+    // open appears in place there instead of sliding out again
     property real reveal: 0
     property bool animate: false
     Behavior on reveal { enabled: win.animate; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
@@ -173,7 +174,7 @@ PanelWindow {
                 win.ctl.close();
         }
     }
-    // Rebuilt while open: if the pointer has left meanwhile, this window never
+    // Made while the drawer is open: if the pointer has left meanwhile, this window never
     // sees it leave. One still inside is reported well within this time.
     Timer {
         id: rebuiltTimer

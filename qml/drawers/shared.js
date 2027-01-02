@@ -1,7 +1,6 @@
 .pragma library
-// The settings every drawer shares, as rows (see SettingsView.qml). The gears and
-// the tile's settings pane both show these, so they can't differ. A row's `group`
-// is its heading in the pane.
+// The settings every drawer shares, as rows (see SettingsView.qml), for the gears and for
+// the tile's settings pane. A row's `group` is its heading in the pane.
 function rows(cfg) {
     const strip = { group: "Strips", shared: true }, open = { group: "Opening", shared: true }, off = { hidden: !cfg.strip };
     return [

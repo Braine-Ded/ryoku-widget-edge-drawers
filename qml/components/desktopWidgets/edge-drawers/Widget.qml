@@ -30,17 +30,7 @@ Item {
     readonly property string monitor: tile.screen ? String(tile.screen.name || "") : ""
     property var set: DrawerSet
     readonly property var look: tile.set.cfg.tile
-    Component.onCompleted: { tile.set.join(tile); tile.carry(); }
-    // The shape is one of Ryoku's presets for a widget. It was a setting of ours up to 1.1.0:
-    // who had chosen one keeps it, as long as no preset is chosen here
-    readonly property string had: tile.look.shape
-    onHadChanged: tile.carry()
-    onMonitorChanged: tile.carry()
-    onPrefixChanged: tile.carry()
-    function carry() {
-        if (tile.had !== "" && tile.monitor !== "" && tile.prefix !== "" && !Desktop.Config.get(tile.prefix + "Size", tile.monitor))
-            Desktop.Config.setFor(tile.monitor, tile.prefix + "Size", tile.had);
-    }
+    Component.onCompleted: tile.set.join(tile)
     Component.onDestruction: tile.set.leave(tile)
 
     // Ryoku hands clicks over; while the desktop is edited they are its own
@@ -79,8 +69,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                 typeRole: "detail"
-                text: tile.set.pluginOn ? "Waiting: the old Edge drawers plugin is on. Open this tile's settings to switch over."
-                    : "Hidden. Open this tile's settings to turn drawers on or off."
+                text: "Hidden. Open this tile's settings to turn drawers on or off."
             }
         }
     }

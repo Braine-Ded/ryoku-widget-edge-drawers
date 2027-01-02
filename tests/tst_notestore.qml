@@ -512,14 +512,14 @@ Item {
             store.create(); store.edit(store.current, "fresh"); store.save();
             compare(disk.disk["/h/Obsidian/fresh.md"], "fresh");
         }
-        // Ryoku rebuilds the service when a setting is saved
+        // the store goes when the drawers stop, and comes back with them
         function test_a_folder_changed_while_it_was_away_is_noticed() {
             store.edit(store.current, "old"); store.save(); store.destroy(); wait(0);
             store = createTemporaryObject(stores, t, { files: disk, chosen: "/h/Obsidian" });
             store.refresh();
             compare(store.entries.map(e => e.path), ["/s/notes/old.md"]);
         }
-        function test_being_rebuilt_loses_no_typing() {
+        function test_stopping_loses_no_typing() {
             store.edit(store.current, "half a tho"); store.destroy(); wait(0);
             start(); compare(store.note.text, "half a tho");
         }

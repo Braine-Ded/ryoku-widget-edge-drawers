@@ -1,10 +1,9 @@
 import QtQuick
-import "leader.js" as Leader
 import "list.js" as List
 import "calendar.js" as Cal
 
 // Calendar events: an array of { id, date, time, endTime, text } in events.json,
-// in the plugin's own folder (JsonFile.qml). An event without a time is all day.
+// in the widget's own folder (JsonFile.qml). An event without a time is all day.
 Item {
     id: svc
 
@@ -64,19 +63,20 @@ Item {
     function remove(id) { return svc._remove(e => e.id === id); }
     // every event of a day, which one undo brings back
     function removeDay(day) { return svc._remove(e => e.date === day); }
+    property var undoable: []            // what was deleted, the last one last
     function _remove(which) {
         const r = List.take(svc.events, which);
         if (r.taken.length === 0 || !svc._commit(r.kept)) return false;
-        Leader.state.undoEvents = Leader.state.undoEvents.concat([r.taken]).slice(-20);
+        svc.undoable = svc.undoable.concat([r.taken]).slice(-20);
         return true;
     }
     // brings back the last one deleted, and returns it
     function undo() {
-        const stack = Leader.state.undoEvents;
+        const stack = svc.undoable;
         if (stack.length === 0) return null;
         const last = stack[stack.length - 1];
         if (!svc._commit(List.putBack(svc.events, last))) return null;
-        Leader.state.undoEvents = stack.slice(0, -1);
+        svc.undoable = stack.slice(0, -1);
         return last[0].item;
     }
 }

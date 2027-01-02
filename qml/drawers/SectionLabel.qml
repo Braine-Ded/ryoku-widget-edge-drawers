@@ -5,13 +5,13 @@ import "kit"
 // to the end of what it is in; an etched one ends on a pad.
 PlainLabel {
     id: label
-    readonly property bool own: Theme.follows
+    readonly property bool headed: Theme.trim.head.a > 0
     property bool dark: false        // on a row that is solid
-    property bool quiet: false       // only Ryoku's own style makes it stand out
+    property bool quiet: false       // stands out only where the style has a colour for it
     fs: label.cfg.fontSize - (Theme.trim.ruled ? 3 : label.quiet ? 1 : 2)
-    strong: label.quiet ? label.own && !label.cut : !label.cut
+    strong: label.quiet ? label.headed && !label.cut : !label.cut
     engraved: true
-    color: label.dark ? Theme.accentInk : label.own ? Theme.trim.head : label.quiet ? Theme.dim : Theme.accent
+    color: label.dark ? Theme.accentInk : label.headed ? Theme.trim.head : label.quiet ? Theme.dim : Theme.accent
     font.capitalization: label.cut || (label.look.shout && !label.quiet) ? Font.AllUppercase : Font.MixedCase
     font.letterSpacing: label.cut ? 1.2 : label.look.shout && !label.quiet ? 1 : 0
     readonly property bool etched: Theme.trim.etched && !label.quiet

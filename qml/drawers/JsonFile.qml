@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell.Io
 
-// One JSON file, in the plugin's own folder or one the user chose, watched, so
-// every instance and view sees the same. Nothing is written until it has been read, and a damaged
-// one is copied aside before it is replaced.
+// One JSON file, in the widget's own folder or one the user chose, watched for changes by
+// other programs. Nothing is written until it has been read, and a damaged one is copied
+// aside before it is replaced.
 //
 // `read(text)` takes what the file holds, "" if there is none yet, and returns
 // an object whose `damaged` says whether something in it could not be kept.
@@ -20,7 +20,7 @@ Item {
     required property string what       // as in "The task file is damaged"
     required property var read
     required property var value         // what to write again after a repair
-    // only the leading service instance repairs a damaged file
+    // an old version that an update replaced must not repair what the new one reads
     property bool lead: true
     signal problem(string text)         // "" when the last one is over
 

@@ -52,8 +52,8 @@ FocusScope {
         part: "menu"
         width: Math.min(220, menu.width)
         height: Math.min(menu.rows.length * menu.rowH + 12, menu.height)
-        // the page must not shine through; Ryoku's own menu is solid
-        Rectangle { visible: menu.cfg.stripStyle !== "ryoku"; anchors.fill: parent; anchors.margins: 4; z: -1; radius: Math.max(0, Look.of(menu.cfg.stripStyle).radius - 4); color: Theme.cardTop }
+        // the page must not shine through
+        Rectangle { visible: !Theme.trim.solidMenu; anchors.fill: parent; anchors.margins: 4; z: -1; radius: Math.max(0, Look.of(menu.cfg.stripStyle).radius - 4); color: Theme.cardTop }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         ListView {
             id: list

@@ -6,7 +6,8 @@ QtObject {
     property var changed: ({})
     readonly property var cfg: Object.assign({
         gap: 8, width: 360, height: 0, opacity: 96, fontSize: 13, stripStyle: "cyber", stripFill: true, stripColor: "accent",
-        hoverThickness: 6, stripLength: 180, strip: true, stripText: ""
+        hoverThickness: 6, stripLength: 180, strip: true, stripText: "", stripLabel: true, stripThickness: 6, stripOpacity: 70,
+        stripClick: false, openDelay: 120, closeOnLeave: true, closeDelay: 500, pinOnClick: true
     }, ctl.own, ctl.changed)
     property string name: "DRAWER"
     property real stripLeast: 40
@@ -18,7 +19,6 @@ QtObject {
     function resetShared() {}
     function resetSettings() { ctl.changed = {}; }
     function close() { ctl.calls = ctl.calls.concat(["close"]); }
-    function arrange() { ctl.calls = ctl.calls.concat(["arrange"]); }
     function openPane() { ctl.calls = ctl.calls.concat(["openPane"]); }
     function reset() { ctl.changed = {}; ctl.calls = []; ctl.page = "main"; ctl.mode = "key"; }
 }

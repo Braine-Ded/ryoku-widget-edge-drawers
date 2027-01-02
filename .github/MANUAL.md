@@ -18,13 +18,10 @@ rest of the gear is that drawer's own.
   the tile or a drawer's own settings, which have their own "Reset" in the gear.
 - A drawer you turn on slides out for a moment to show where it is. No other setting
   opens one.
-- Coming from the plugin: turn the plugin off, then run `.github/carry-over` from a clone. It copies your tasks,
-  notes, events and settings, and leaves the plugin's as they are.
+- If you still have the older Edge drawers **plugin**, turn it off first, or there are two sets of drawers. Its tasks
+  and notes stay in the plugin.
 - Removing the tile, or turning desktop widgets off, takes the drawers away. Nothing you
   wrote is lost.
-- **If the older Edge drawers plugin is on**, the widget waits, so that there are never two
-  sets. Its settings say so and have a button to turn the plugin off. The two keep their
-  tasks, notes and settings apart.
 - A drawer that cannot be loaded, or a settings file that cannot be read, is told of in a
   notification and in the widget's settings. The other drawers go on.
 
@@ -76,7 +73,7 @@ of tabs. The label button at the top makes the first one; until then there is no
   they are still under All. "Delete category and its tasks", or "its notes", deletes
   those too. One Ctrl+Z brings them all back, under All, since the category itself
   stays deleted.
-- Tasks can be brought back until the shell restarts, up to 20 deletes back. Notes
+- Tasks can be brought back until the drawers stop or the shell restarts, up to 20 deletes back. Notes
   come back with what you had typed and not saved, but only until you type in a
   note, delete another or restart the shell. After that they are in the trash.
 
@@ -108,7 +105,7 @@ of tabs. The label button at the top makes the first one; until then there is no
   | Ctrl+E | edit the selected task |
   | Ctrl+D, twice | delete the selected task |
   | Ctrl+Shift+M | a menu with "Clear done" (it asks if "Confirm before clearing" is on) |
-  | Ctrl+Z | undo the last delete or clear (up to 20, until the shell restarts) |
+  | Ctrl+Z | undo the last delete or clear (up to 20, until the drawers stop) |
   | Escape | clear the field, then close the drawer |
 
 - If the task file is ever damaged, it is copied to a dated
@@ -253,9 +250,6 @@ every drawer.
   | --- | --- | --- |
   | Ryoku (the default) | as Ryoku's own windows, in the style chosen in Ryoku Settings > Appearance > Style: Lithic, Material, Adwaita or Fluent. It changes with it at once | a button of that style, with the drawer's name |
   | Original | armour with a circuit on it: a stepped outline, hatching and traces; what is selected turns solid; code font | a plate with slanted ends, slashes before one of them and a line alongside |
-
-  If a Ryoku has no library to draw its style with, Original is drawn instead. Before 1.1.0 there were more styles of
-  ours. If you had chosen Tab, Cyber, Line or Bracket, you now have Original.
 - **Fill the strips**, on at first. Off, a strip is only its outline and its name, in either style.
 - **Fill**, while they are filled: **Accent** is Ryoku's accent, which follows your wallpaper.
   **Background** is the background of the drawers, with the outline and the name in the accent.
@@ -322,7 +316,7 @@ and the settings pane beside it. Every tile joins one set of drawers, made once 
 A tile lies on the wallpaper, under every window. So the set (`qml/drawers/Main.qml`) draws each
 drawer as a layer surface of its own, on the monitors that have a tile. It stops when the last tile
 is gone for 5 seconds (a reload brings it back sooner), at once when you turn the widget off, and
-it does not draw while the plugin is on or an update has replaced it.
+it does not draw once an update has replaced it.
 
 ## What it runs, reads and writes
 
@@ -336,8 +330,6 @@ it does not draw while the plugin is on or an update has replaced it.
 - Runs `mkdir -p` for its own folders and `cp` to back up a damaged file of its own.
 - Runs `notify-send` when a drawer or its settings file cannot be loaded.
 - Runs the command you typed for the tile, with `sh -c`, when you click the tile.
-- Runs `ryoku-plugins-place edge-drawers enabled false` when you press "Turn the plugin off and
-  use these". It reads `~/.config/ryoku/plugins.json` to know whether the plugin is on.
 - Reads and writes its settings in `$XDG_CONFIG_HOME/ryoku/subshells/edge-drawers/settings.json`. A
   change made there by another program shows at once.
 - Reads the image you choose for the tile, and lists the folders you browse to find it.
@@ -361,15 +353,15 @@ it does not draw while the plugin is on or an update has replaced it.
 
 ## Colours and Ryoku's library
 
-`qml/drawers/kit/` is the only place that knows them. `Theme` has the colours and fonts every
-view uses. The `Ryoku*.qml` files beside it draw the Ryoku style with `import Lithic`,
-and are loaded by file name, so nothing else depends on that library.
+In the drawers, `qml/drawers/kit/` is the only place that knows them. `Theme` has the colours and fonts every
+view uses, and the `Ryoku*.qml` files beside it draw the Ryoku style with Ryoku's `Lithic` library. The tile and its
+settings pane are in Ryoku's own windows, so they use `Lithic` directly.
 
 ## Adding a drawer
 
 Its content is a `DrawerBody` (`qml/drawers/DrawerBody.qml`): the drawer's own page,
 its settings and its keys as data. `qml/drawers/Main.qml` gets a `DrawerCtl` for it, with the
-file's name and what it is given, and its defaults. The header, settings, help, strip, window, layout and saving are
+file's name and what it is given, a place in the `drawers` list, its defaults, and a store if it keeps anything. The header, settings, help, strip, window, layout and saving are
 shared and need nothing more.
 
 ## Tests

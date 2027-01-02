@@ -1,5 +1,4 @@
 import QtQuick
-import "leader.js" as Leader
 import "layout.js" as Layout
 
 // One drawer's state and settings, as its window and views see them. Main.qml
@@ -26,8 +25,7 @@ QtObject {
     // where it sits: its edge, "" = off
     readonly property string edge: ctl.svc.edgeOf(ctl.drawerId)
     readonly property bool isOn: ctl.edge !== ""
-    onIsOnChanged: if (!ctl.isOn) ctl.close()
-    function arrange() { ctl.svc.arrange(); }
+    onIsOnChanged: if (!ctl.isOn) Qt.callLater(ctl.close)     // it saves, which changes what isOn comes from
     // closed first: opened by a key it holds the keyboard, which the pane needs
     function openPane() { ctl.close(); ctl.svc.openPane(); }
     function set(key, value) { ctl.svc.set(ctl.drawerId + "/" + key, value); }
@@ -61,29 +59,26 @@ QtObject {
     readonly property bool covered: ctl.overlapping.some(o => o.turn > ctl.turn)
     readonly property bool covers: ctl.overlapping.some(o => o.turn < ctl.turn)
     onCoveredChanged: if (ctl.covered && ctl.mode === "hover") Qt.callLater(ctl.close)
-    function toFront() { ctl.turn = ++Leader.state.turns; }
+    function toFront() { ctl.turn = ++ctl.svc.turns; }
 
     // "" closed | hover: until the pointer leaves | used: clicked in, until a
     // click elsewhere | key: the same, with the keyboard | pinned: until told
-    property string mode: Leader.drawer(ctl.drawerId).mode
-    property string page: Leader.drawer(ctl.drawerId).page   // main | settings | help
-    property string openScreen: Leader.drawer(ctl.drawerId).openScreen
+    property string mode: ""
+    property string page: "main"           // main | settings | help
+    property string openScreen: ""
     // save on closing and on leaving settings, never while being built: the
     // bindings above settle during construction
     property string lastMode: ""
     property string lastPage: ""
     onModeChanged: {
         const was = ctl.lastMode; ctl.lastMode = ctl.mode;
-        Leader.drawer(ctl.drawerId).mode = ctl.mode;
         if (ctl.mode === "") ctl.place = null;
         if (was !== "" && ctl.mode === "") ctl.commit();
     }
     onPageChanged: {
         const was = ctl.lastPage; ctl.lastPage = ctl.page;
-        Leader.drawer(ctl.drawerId).page = ctl.page;
         if (was === "settings" && ctl.page !== "settings") ctl.commit();
     }
-    onOpenScreenChanged: Leader.drawer(ctl.drawerId).openScreen = ctl.openScreen
     readonly property bool isOpen: ctl.mode !== ""
     // the screen it slides out on when it is turned on (Main.qml): it takes
     // no pointer and no keys, and counts as closed

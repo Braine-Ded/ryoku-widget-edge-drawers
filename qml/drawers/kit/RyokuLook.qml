@@ -31,10 +31,12 @@ QtObject {
     readonly property color card: look.material ? Lithic.stone4 : Lithic.paint("card")
     readonly property color cardLine: Lithic.design === "lithic" ? Lithic.vein : Lithic.paint("cardStroke")
 
-    // what Trim.qml is for the other styles
+    // the same names as Trim.qml
     readonly property bool ruled: Lithic.style.look.engraved
     readonly property bool etched: false
     readonly property bool tiled: ["segmented", "cards"].indexOf(Lithic.style.look.rows) >= 0
+    readonly property bool plated: true
+    readonly property bool solidMenu: true
     readonly property bool sheets: true
     readonly property color divider: look.ruled ? Lithic.vein
         : Lithic.style.look.rows === "boxed" ? Lithic.alpha(Lithic.fg, Lithic.dark ? 0.08 : 0.1) : "transparent"

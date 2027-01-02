@@ -2,7 +2,6 @@ import QtQuick
 import QtTest
 import Quickshell.Io
 import "../qml/drawers"
-import "../qml/drawers/leader.js" as Leader
 
 // The task file, through the store that keeps it: what is written when, and what
 // happens to one that is damaged. Events use the same JsonFile.
@@ -13,7 +12,7 @@ Item {
         name: "JsonFile"
         readonly property string path: "/s/todos.json"
         property var store
-        function init() { Fake.reset(); Leader.state.notice = ""; Leader.state.undo = []; }
+        function init() { Fake.reset(); }
         function start(text) {
             if (text !== undefined) Fake.files[path] = text;
             store = createTemporaryObject(stores, top);

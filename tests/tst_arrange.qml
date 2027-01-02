@@ -448,7 +448,7 @@ Item {
             fakeSvc.sizes = { side: 100, flat: 200 };
         }
 
-        // ── found in review ──
+        // ── onto another edge ──
         // brought from another edge it reaches both ends, past what is there
         function test_from_another_edge_to_the_very_end_data() {
             return [
@@ -530,7 +530,6 @@ Item {
             fakeSvc.sizes = { side: 100, flat: 200 };
         }
 
-        // ── the card in the middle ──
         // ── the card's buttons: all of it can be done with the mouse ──
         function middle(name) {
             const i = findChild(win.contentItem, name); verify(i, name); verify(i.visible, name);

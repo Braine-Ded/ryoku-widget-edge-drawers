@@ -1,12 +1,11 @@
 import QtQuick
 import Quickshell.Io
-import "leader.js" as Leader
 import "list.js" as List
 import "categories.js" as Categories
 import "notes.js" as Notes
 
 // Tasks: an array of { id, text, done, created, category } in todos.json, in the
-// plugin's own folder or the one the user chose (JsonFile.qml). One in no
+// widget's own folder or the one the user chose (JsonFile.qml). One in no
 // category has none of that name. Their categories (see categories.js) are { names, shown } in a file of their own.
 Item {
     id: svc
@@ -25,9 +24,7 @@ Item {
     readonly property int openCount: svc.shown.filter(t => !t.done).length
     readonly property int doneCount: svc.shown.length - svc.openCount
 
-    // a problem to show above the list; kept across service rebuilds
-    property string notice: Leader.state.notice
-    onNoticeChanged: Leader.state.notice = svc.notice
+    property string notice: ""           // a problem to show above the list
     function dismissNotice() { svc.notice = ""; }
 
     // unknown fields are kept, so a newer version's data survives
@@ -70,25 +67,26 @@ Item {
     }
     function remove(id) { return svc._take(t => t.id === id); }
     function clearDone() { return svc._take(t => t.done && svc._here(t)); }
+    property var undoable: []            // what was deleted, the last one last
     function _take(drop) {
         const r = List.take(svc.items, drop);
         if (r.taken.length === 0 || !svc._commit(r.kept)) return false;
-        Leader.state.undo = Leader.state.undo.concat([r.taken]).slice(-20);
+        svc.undoable = svc.undoable.concat([r.taken]).slice(-20);
         return true;
     }
     // brings back the last delete or clear, where it can be seen
     function undo() {
-        const stack = Leader.state.undo;
+        const stack = svc.undoable;
         if (stack.length === 0) return false;
         const back = stack[stack.length - 1].map(e => svc.categories.indexOf(e.item.category) >= 0 ? e : Object.assign({}, e, { item: svc._put(e.item, "") }));
         if (!svc._commit(List.putBack(svc.items, back))) return false;
-        Leader.state.undo = stack.slice(0, -1);
+        svc.undoable = stack.slice(0, -1);
         if (!back.some(e => svc._here(e.item))) svc.showCategory("");
         return true;
     }
 
     // ── another folder ──
-    // Takes the tasks to the folder the user typed, "" for the plugin's own, and
+    // Takes the tasks to the folder the user typed, "" for the widget's own, and
     // calls done() with what went wrong, or "": then `chosen` is to be set. A
     // list that is there already is used as it is, and this one stays behind.
     property bool moving: false
@@ -105,7 +103,7 @@ Item {
                 const found = text.split("\n");
                 if (!found.some(l => l.startsWith("0 "))) { end("That folder can't be written to"); return; }
                 if (found.indexOf("1 todos.json") >= 0) {
-                    Leader.state.undo = [];      // of the other list
+                    svc.undoable = [];      // of the other list
                     end("");
                     svc.notice = "The task list that was already in " + to + " is now used. The one from before is still " + from + "/todos.json";
                     return;

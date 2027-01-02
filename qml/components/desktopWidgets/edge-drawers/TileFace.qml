@@ -29,7 +29,7 @@ Item {
             sourceComponent: face.shape !== "Card" ? shaped : face.original ? plate : card
         }
         Component { id: shaped; Stage.MaterialShape { shapeString: face.shape; color: form.color } }
-        // as the plates of the drawers: two corners cut, in any design
+        // Original: two corners cut. CutRect cuts only in this design, the others round
         Component { id: plate; CutRect { design: "lithic"; cut: form.width * 0.16; cutTopLeft: 0; cutBottomRight: 0; fill: form.color; strokeWidth: 0 } }
         Component { id: card; CutRect { cut: face.corner >= 0 ? face.corner : Lithic.cut.mid; fill: form.color; strokeWidth: 0 } }
     }

@@ -9,6 +9,7 @@ QtObject {
     property color onSel
     readonly property color jasper: "#c04030"
     Component.onCompleted: onSel = "#101010"
+    readonly property color scrim: "#9e000000"
     readonly property color fg: "#eeeeee"
     readonly property color fg2: "#aaaaaa"
     readonly property color fg3: "#777777"

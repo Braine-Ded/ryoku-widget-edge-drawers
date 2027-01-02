@@ -60,15 +60,6 @@ Item {
             t.radiusCfg = 30; compare(face.corner, 30);
             findChild(p, "tile-clear").clicked(); compare(face.broken, false);
         }
-        // the shape was a setting of ours up to 1.1.0
-        function test_a_shape_chosen_before_is_kept_until_a_preset_is_chosen() {
-            Desktop.Config.size = { "B": "Circle" };
-            svc = host.start({ tile: { shown: true, shape: "SemiCircle" } });
-            for (const m of ["A", "B"]) { const t = createTemporaryObject(tile, top, { set: svc }); t.prefix = "edgeDrawers"; t.screen = { name: m }; }
-            compare(Desktop.Config.size, { A: "SemiCircle", B: "Circle" });
-            compare(host.saved().tile.shape, "SemiCircle");      // an older version finds it where it was
-            Desktop.Config.size = {};
-        }
         function test_the_pane_has_every_setting_the_drawers_share() {
             const p = open({});
             for (const k in svc.defaults.shared) verify(findChild(p, "set-" + k), k);
@@ -90,12 +81,6 @@ Item {
             const s = findChild(p, "set-stripThickness"); s.value = 14; s.moved();
             const f = findChild(p, "set-stripFill"); f.toggle(); f.toggled(); wait(400);
             compare(svc.drawers.filter(d => d.peek !== "" || d.isOpen).length, 0);
-        }
-        function test_it_says_that_the_plugin_is_on_and_can_switch_over() {
-            Fake.files[host.plugins] = JSON.stringify({ "edge-drawers": { enabled: true } });
-            const p = open({}); verify(findChild(p, "waiting").visible); findChild(p, "switch-over").clicked();
-            compare(Fake.ran("ryoku-plugins-place"), [["ryoku-plugins-place", "edge-drawers", "enabled", "false"]]);
-            Fake.write(host.plugins, "{}"); tryCompare(findChild(p, "waiting"), "visible", false, 3000);
         }
         function test_arrange_opens_from_there() {
             const p = open({}); findChild(p, "arrange").clicked(); compare(svc.arrangeScreen, "TEST-1");

@@ -1,16 +1,32 @@
 # Agent guide for the edge-drawers widget
 
-A Ryoku Store widget, once the `edge-drawers` plugin; that ends at the tag `plugin-final`. Push only
-when the user asks. Plan: `.scratch/edge-drawers-widget/spec.md` in the collection. What the Store
-takes: `docs/agents/ryostore.md` there.
+A Ryoku Store widget. Push only when the user asks. What the Store takes: `docs/agents/ryostore.md` in the
+collection. What is planned or decided: `.scratch/` there.
 
-- `qml/drawers/Main.qml` is the set: all logic, once per shell through the singleton in `qml/set/`. Its first
-  comment has the rules for when it draws; each stands for something that broke.
+## Where things are
+
+- `qml/drawers/Main.qml` is the set: made once per shell, through the singleton in `qml/set/`.
 - `qml/components/desktopWidgets/edge-drawers/`: the tile (`Widget.qml`) and its settings pane
-  (`EdgeDrawersOptions.qml`). Both are thin. `EdgeDrawers` in that name is the roster's prefix.
-- Colours come from `qml/drawers/kit/` only. No `Ryoku.PluginKit`.
-- Settings: `~/.config/ryoku/subshells/edge-drawers/settings.json`. Data:
-  `~/.local/state/ryoku/subshells/edge-drawers/`. Never the plugin's folder.
-- Tests: `tests/run`, `tests/run-disk`, `tests/run-update` (an update, in Quickshell itself),
-  `tests/run-carry`, `tests/run-sysinfo`, `tests/run-vim`, then `ryostore test . --check`.
-- `.github/carry-over` copies the plugin's data and settings here; `--replace` for data that is here already. Run on the real data 2026-12-29.
+  (`EdgeDrawersOptions.qml`). They hold no state: they show the set and change it.
+- Settings: `~/.config/ryoku/subshells/edge-drawers/settings.json`. Data: `~/.local/state/ryoku/subshells/edge-drawers/`.
+
+## Rules
+
+- **A comment is not a permission.** It says why the code beside it is needed, in terms that can be checked today: a
+  fault of Qt, Quickshell, Hyprland or Ryoku, or a danger to the user's data. If you can't confirm the reason, the
+  code is open to change. Never write one that points to history, to another file or to an earlier decision as the
+  reason, and never copy a workaround because it is used elsewhere.
+- **No code for a version or a case that does not exist:** no migration of what was never released in the Store, no
+  fallback for a part of Ryoku that the widget can't load without.
+- **Drawers take colours and fonts from `qml/drawers/kit/` only.** The tile, its pane and `ImageBrowser.qml` are
+  Ryoku's surfaces and use `Lithic`.
+- **A view never asks which style is on.** What differs is a value in `kit/Trim.qml` and `kit/RyokuLook.qml`, under the
+  same name, or a shape in `Plate`, `Strip`, `Meter` or `StyleSwitch`.
+- **State lives in `Main.qml` or a store.** `kept.js` is only for what the monitors' copies of one view share.
+- **A test uses the widget as a person does** and compares with a value written by hand. No colours, no inner parts,
+  nothing worked out the way the code does it.
+
+## Tests
+
+`tests/run`, `tests/run-disk`, `tests/run-update`, `tests/run-sysinfo`, `tests/run-vim`, then `ryostore test . --check`.
+They can run side by side. A fault gets a test that fails first.

@@ -60,13 +60,6 @@ Item {
             Ryoku.Shells.folder = "file:///elsewhere/";
             verify(Object.keys(Fake.files).some(f => f.includes("/drafts/") && Fake.files[f].includes("half a though")));
         }
-        function test_it_waits_while_the_plugin_is_on() {
-            Fake.files[host.plugins] = JSON.stringify({ "edge-drawers": { enabled: true } });
-            start({}); compare(svc.pluginOn, true); compare(svc.drawing, false);
-            Fake.write(host.plugins, JSON.stringify({ "edge-drawers": { enabled: false } })); later(); compare(svc.drawing, false);     // it has to let go of the keybinds first
-            tryCompare(svc, "drawing", true, 3000);
-            Fake.write(host.plugins, JSON.stringify({ "edge-drawers": { enabled: true } })); compare(svc.drawing, false);
-        }
 
         // ── the settings file ──
         function test_an_edit_shows_at_once_and_is_saved_with_the_rest() {
@@ -105,28 +98,6 @@ Item {
             Desktop.Config.style = "edge-drawers"; compare(svc.drawer("todo").cfg.stripStyle, "cyber"); tryCompare(Own.Theme, "follows", false); verify(String(Own.Theme.accent) !== ryokus);
             Desktop.Config.style = "ryoku"; tryCompare(Own.Theme, "follows", true); compare(String(Own.Theme.accent), ryokus);
         }
-        // the style was a setting of ours until 1.1.0
-        function test_a_style_chosen_before_becomes_ryoku_or_original_data() {
-            return [["ryoku", "ryoku"], ["tab", "edge-drawers"], ["cyber", "edge-drawers"], ["line", "edge-drawers"], ["bracket", "edge-drawers"]].map(r => ({ tag: r[0], was: r[0], now: r[1] }));
-        }
-        function test_a_style_chosen_before_becomes_ryoku_or_original(row) {
-            start({ stripStyle: row.was, openDelay: 20 }); compare(Desktop.Config.style, row.now); compare(host.saved(), { openDelay: 20 });
-        }
-        function test_that_is_done_once_and_the_switch_is_then_the_users() {
-            start({ stripStyle: "line" }); Desktop.Config.style = "ryoku"; svc.destroy(); wait(0);
-            svc = host.start(); compare(svc.drawing, true); compare(Desktop.Config.style, "ryoku"); compare(svc.cfg.shared.stripStyle, "ryoku");
-        }
-        function test_a_set_that_draws_nothing_changes_no_style() {
-            Desktop.Config.on = {}; svc = host.make({ stripStyle: "line" }); host.tile(svc); host.settle(); later();
-            compare(Desktop.Config.style, "ryoku"); compare(host.saved(), { stripStyle: "line" });
-        }
-        function test_without_ryokus_library_it_is_drawn_as_the_original() {
-            const had = Own.Theme.ryoku; Own.Theme.ryoku = null;
-            start({});
-            compare(svc.cfg.shared.stripStyle, "cyber"); compare(svc.drawer("todo").cfg.stripStyle, "cyber");
-            Own.Theme.ryoku = had;
-            compare(svc.cfg.shared.stripStyle, "ryoku");
-        }
 
         // ── showing a drawer that was turned on ──
         function test_a_drawer_turned_on_slides_out_for_a_moment() {
@@ -148,7 +119,7 @@ Item {
         }
         function test_one_turned_off_while_open_does_not_come_back_open() {
             start({}); const d = svc.drawer("todo"); d.open("TEST-1", "pinned");
-            svc.turn("todo", false); compare(d.isOpen, false); svc.turn("todo", true); compare(d.isOpen, false);
+            svc.turn("todo", false); wait(0); compare(d.isOpen, false); svc.turn("todo", true); compare(d.isOpen, false);
         }
         function test_one_moved_to_another_edge_stays_open() {
             start({}); const d = svc.drawer("todo"); d.open("TEST-1", "pinned");

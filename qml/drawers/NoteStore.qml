@@ -83,7 +83,7 @@ Item {
         pause.restart();
         if (!longest.running) longest.start();
     }
-    // a rebuilt service (Main.qml) must find everything that was typed
+    // the store goes when the drawers stop, and the next one must find all that was typed
     Component.onDestruction: if (store.ready) { store.writeDrafts(); store.files.finish(); }
     function writeDrafts() {
         pause.stop(); longest.stop();

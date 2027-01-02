@@ -4,7 +4,7 @@ import QtQuick.Controls
 import Quickshell.Io
 import "kit"
 import "sysinfo.js" as Sys
-import "leader.js" as Leader
+import "kept.js" as Kept
 
 // The system drawer's page: the machine at a glance, in compact rows.
 // It reads only while showing (`live`), once a second, through
@@ -15,6 +15,7 @@ FocusScope {
 
     required property var ctl
     property bool live: false
+    // the Store's check wants a repeating timer to run on a name like this one
     readonly property bool showing: root.live
 
     readonly property var cfg: root.ctl.cfg
@@ -32,11 +33,11 @@ FocusScope {
     property var downHist: []
     property var upHist: []
     // the graphs from when it last closed, which the readings push out
-    property var old: Leader.state.sysGraphs || { cpu: [], gpu: [], down: [], up: [] }
+    property var old: Kept.state.graphs || { cpu: [], gpu: [], down: [], up: [] }
     function keep() {
         const kept = (was, now) => Sys.before(was, now).concat(now);
         root.old = { cpu: kept(root.old.cpu, root.cpuHist), gpu: kept(root.old.gpu, root.gpuHist), down: kept(root.old.down, root.downHist), up: kept(root.old.up, root.upHist) };
-        Leader.state.sysGraphs = root.old;
+        Kept.state.graphs = root.old;
         root.cpuHist = []; root.gpuHist = []; root.downHist = []; root.upHist = [];
     }
     Component.onDestruction: if (root.live) root.keep()
@@ -45,7 +46,7 @@ FocusScope {
     // a shared edge) is known before any reading and does not change as
     // readings arrive. Learnt once per shell with one script run at load,
     // then kept up to date by live readings.
-    property var shape: Leader.state.sysShape || null
+    property var shape: Kept.state.hardware || null
     // a reading that could not tell the disks changes nothing about them
     function shapeOf(s) {
         const disks = s.disks ? s.disks.length : root.shape ? root.shape.disks : 0;
@@ -55,10 +56,9 @@ FocusScope {
         const next = root.shapeOf(s);
         if (JSON.stringify(next) === JSON.stringify(root.shape)) return;
         root.shape = next;
-        Leader.state.sysShape = next;
+        Kept.state.hardware = next;
     }
     Process {
-        id: probe
         command: [root.script]
         running: root.shape === null
         stdout: StdioCollector { onStreamFinished: root.learn(Sys.parse(this.text)) }
@@ -95,7 +95,7 @@ FocusScope {
     }
     onLiveChanged: if (root.live) {
         // it may have been open on another screen since
-        if (Leader.state.sysGraphs) root.old = Leader.state.sysGraphs;
+        if (Kept.state.graphs) root.old = Kept.state.graphs;
     } else {
         root.keep();
         root.prev = null; root.snap = null;
@@ -139,7 +139,7 @@ FocusScope {
 
     // ── pieces ──
     // rows on a card or a tile keep clear of its sides
-    readonly property real lead: Theme.follows ? 8 : 0
+    readonly property real lead: Theme.trim.sheets ? 8 : 0
     component Label: PlainLabel {
         cfg: root.cfg
         fs: root.fs - 1
@@ -223,7 +223,7 @@ FocusScope {
         height: root.rowH
         RowPlate { cfg: root.cfg; listed: true; last: r.last }
         Label { anchors.left: parent.left; anchors.leftMargin: root.lead; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.26 - x; text: r.label }
-        Item { id: mid; x: parent.width * 0.28; anchors.verticalCenter: parent.verticalCenter; width: Theme.follows ? Math.max(72, r.width * 0.72 - root.fs * (Theme.trim.ruled ? 16.5 : 14)) : 72; height: root.fs * 1.3 }
+        Item { id: mid; x: parent.width * 0.28; anchors.verticalCenter: parent.verticalCenter; width: Theme.trim.sheets ? Math.max(72, r.width * 0.72 - root.fs * (Theme.trim.ruled ? 16.5 : 14)) : 72; height: root.fs * 1.3 }
         Value { id: valueText; anchors.right: extraText.left; anchors.rightMargin: r.extra === "" ? 0 : 8; anchors.verticalCenter: parent.verticalCenter; text: r.value }
         Value { id: extraText; anchors.right: parent.right; anchors.rightMargin: root.lead; anchors.verticalCenter: parent.verticalCenter; text: r.extra; color: Theme.dim }
     }
@@ -309,7 +309,7 @@ FocusScope {
                 visible: root.cfg.showTop
                 width: flick.width
                 height: root.rowH
-                SectionLabel { cfg: root.cfg; fs: root.fs - 3; x: root.lead; width: parent.width - 2 * x; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.follows ? 6 : 2; text: "Top processes" }
+                SectionLabel { cfg: root.cfg; fs: root.fs - 3; x: root.lead; width: parent.width - 2 * x; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.trim.sheets ? 6 : 2; text: "Top processes" }
             }
             Repeater {
                 model: root.cfg.showTop ? 3 : 0

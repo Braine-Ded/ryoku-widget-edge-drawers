@@ -3,7 +3,6 @@ import QtTest
 import Quickshell.Io
 import "../qml/drawers"
 import "../qml/drawers/kit"
-import "../qml/drawers/leader.js" as Leader
 
 // The calendar as it is used: keys and clicks in, the chosen day and the
 // events out.
@@ -31,7 +30,7 @@ Item {
         function init() {
             Fake.finishAll();
             list.events = [];
-            Leader.state.undoEvents = [];
+            list.undoable = [];
             ctl.reset();
             body.now = new Date(2026, 11, 23, 14, 5);
             body.live = false; body.live = true;

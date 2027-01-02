@@ -31,12 +31,9 @@ Item {
             PathPolyline { path: bar.to(bar.lean + (bar.width - bar.lean) * bar.full) }
         }
     }
-    // by file name: it needs Ryoku's library
     Loader {
-        id: picture
         anchors.fill: parent
-        function show() { if (meter.own) picture.setSource("kit/RyokuMeter.qml", { meter: meter }); else picture.source = ""; }
-        Component.onCompleted: picture.show()
+        active: meter.own
+        sourceComponent: Component { RyokuMeter { part: meter.part; high: meter.high } }
     }
-    onOwnChanged: picture.show()
 }

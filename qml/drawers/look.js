@@ -7,7 +7,7 @@
 //   caps    titles are in capitals; the user's own words never are
 //   shout   the names of groups of rows are in capitals
 //   radius  the corners of a panel or a field, and of what is in one
-// There are two, and Ryoku's own switch for a widget chooses (Main.qml): "ryoku" is
+// Ryoku's own switch for a widget chooses one (Main.qml): "ryoku" is
 // drawn by Ryoku's library (kit/), in the style the desktop is in, and its numbers
 // here are for the few small shapes that are no part of Ryoku's. "cyber" is ours,
 // which the switch calls Original.
