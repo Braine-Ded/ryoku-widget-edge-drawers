@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | ![System and todo, in Material](screenshots/system-todo.webp) | ![Drawers in the Original look](screenshots/drawers-original.webp) |
-| ![Strips as outlines, and the calendar](screenshots/strips-outline.webp) | ![Arranging the drawers](screenshots/arrange.webp) |
+| ![Strips as outlines and the calendar, in Adwaita](screenshots/strips-outline.webp) | ![Arranging the drawers, in Fluent](screenshots/arrange.webp) |
 | ![Its settings](screenshots/settings.webp) | |
 
 ## What it does
